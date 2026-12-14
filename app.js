@@ -11,6 +11,26 @@
   const toDate = (v) => (v && v.toDate ? v.toDate() : v ? new Date(v) : null);
   const money = (n) => "NT$" + Number(n).toLocaleString("zh-TW");
 
+
+  // 功能卡片的示意圖（SVG，跟大屏同色系）
+  const INK = "#272343";
+  const seat = (x, y, g) => `<rect x="${x}" y="${y}" width="22" height="22" rx="6" fill="${g ? "#FFE1EC" : "#DCEBFF"}" stroke="${g ? "#F4B7CB" : "#B5CDF0"}" stroke-width="2.5"/>`;
+  const ART = {
+    seats: `<rect x="34" y="10" width="92" height="12" rx="6" fill="#fff"/>` +
+      [[34,30,0],[69,30,1],[104,30,0],[34,62,1],[69,62,0],[104,62,1]].map(([x,y,g]) => seat(x,y,g)).join("") +
+      `<rect x="66" y="27" width="28" height="28" rx="8" fill="none" stroke="#FFD803" stroke-width="3"/>`,
+    checkin: `<rect x="42" y="12" width="76" height="76" rx="14" fill="#fff"/><rect x="42" y="12" width="76" height="20" rx="10" fill="#FF9FBD"/>
+      <circle cx="80" cy="60" r="18" fill="#7fe0c0"/><path d="M71 60l6 6 12-13" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
+    diary: `<rect x="40" y="14" width="80" height="72" rx="10" fill="#FFE58A"/><rect x="80" y="14" width="40" height="72" rx="10" fill="#fff"/>
+      <path d="M80 14v72" stroke="${INK}" stroke-width="3"/><path d="M88 34h22M88 46h22M88 58h14M50 34h20M50 46h20" stroke="#b9a6ff" stroke-width="4" stroke-linecap="round"/>`,
+    stamp: `<rect x="66" y="12" width="28" height="30" rx="8" fill="#FF9FBD"/><rect x="54" y="42" width="52" height="16" rx="6" fill="#ff7aa5"/>
+      <circle cx="80" cy="78" r="14" fill="none" stroke="#FF9FBD" stroke-width="4" stroke-dasharray="6 4"/><path d="M73 78l5 5 9-10" fill="none" stroke="#FF9FBD" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
+    rating: [24,52,80,108,136].map((x,i) => `<path transform="translate(${x-12} 38)" d="M12 1l3.4 7 7.6 1.1-5.5 5.4 1.3 7.6L12 18.5l-6.8 3.6 1.3-7.6L1 9.1 8.6 8z" fill="${i < 4 ? "#FFD803" : "#3a3666"}" stroke="${i < 4 ? INK : "#3a3666"}" stroke-width="1.5" stroke-linejoin="round"/>`).join(""),
+    theme: `<rect x="30" y="16" width="100" height="64" rx="10" fill="#8fc0ff"/><circle cx="108" cy="34" r="9" fill="#FFD803"/>
+      <path d="M30 70l28-26 20 18 14-12 38 30v2a10 10 0 0 1-10 10H40a10 10 0 0 1-10-10z" fill="#7fe0c0"/>
+      <circle cx="44" cy="90" r="6" fill="#FFE58A"/><circle cx="60" cy="90" r="6" fill="#FF9FBD"/><circle cx="76" cy="90" r="6" fill="#b9a6ff"/>`
+  };
+
   let auth = null, db = null, user = null, isAdmin = false, billing = "month";
 
   // ---------- 文字 ----------
@@ -18,14 +38,15 @@
     $$("[data-t]").forEach((el) => { const v = get(el.dataset.t); if (typeof v === "string") el.textContent = v; });
     $("#ver").textContent = C.version;
     document.title = C.brand;
-    $("#features").innerHTML = C.home.features.map(([h, p]) => `<div class="feature"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("");
+    $("#hero-title").innerHTML = `${esc(C.home.titleA)}<br><span>${esc(C.home.titleB)}</span>`;
+    $("#features").innerHTML = C.home.features.map(([k, h]) => `<div class="feature"><div class="feature-art"><svg viewBox="0 0 160 100" aria-hidden="true">${ART[k] || ""}</svg></div><h3>${esc(h)}</h3></div>`).join("");
     $("#terms-box").innerHTML = C.terms.body.map((p) => `<p>${esc(p)}</p>`).join("");
   }
 
   // ---------- 方案卡片 ----------
   function renderPlans() {
     const P = C.plans;
-    $("#plan-cards").innerHTML = P.list.map((p) => {
+    $("#plan-cards").innerHTML = P.list.filter((p) => billing !== "year" || p.year != null).map((p) => {
       const yearly = billing === "year";
       const price = yearly ? p.year : p.month;
       const priceHtml = price == null
@@ -51,6 +72,7 @@
   function route() {
     const [name, query] = (location.hash.slice(1) || "home").split("?");
     const params = new URLSearchParams(query || "");
+    if (name === "login") { openLogin(); history.replaceState(null, "", "#home"); }
     const page = $(`[data-page="${name}"]`) ? name : "home";
     $$(".page").forEach((p) => (p.hidden = p.dataset.page !== page));
     $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.route === page));
@@ -58,7 +80,7 @@
     if (page === "apply") openApply(params);
     if (page === "my") renderMy();
     if (page === "admin") renderAdmin();
-    if (page === "login" && user) location.hash = "#my";
+
   }
   window.addEventListener("hashchange", route);
 
@@ -80,6 +102,7 @@
       if (user) {
         try { isAdmin = (await db.doc(`admins/${user.uid}`).get()).exists; } catch (e) { isAdmin = false; }
       }
+      if (user) closeLogin();
       $("#btn-login").hidden = !!user;
       $("#btn-logout").hidden = !user;
       $("#who").hidden = !user;
@@ -89,23 +112,54 @@
     });
   }
 
-  // ---------- 登入 ----------
+  // ---------- 登入（ShareACC 那種彈出視窗：先選登入方式） ----------
+  const modal = $("#login-modal");
+  let mode = "login";
+  function showMethods() {
+    $("#login-methods").hidden = false; $("#email-view").hidden = true; $("#login-back").hidden = true;
+    $("#login-title").textContent = C.login.title; $("#login-msg").textContent = "";
+  }
+  function openLogin() { if (user) return; showMethods(); modal.hidden = false; document.body.classList.add("lock"); }
+  function closeLogin() { modal.hidden = true; document.body.classList.remove("lock"); }
+  window.openLogin = openLogin;
+  $("#btn-login").addEventListener("click", openLogin);
+  $("#login-close").addEventListener("click", closeLogin);
+  modal.addEventListener("click", (e) => { if (e.target === modal) closeLogin(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) closeLogin(); });
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-open-login]")) { e.preventDefault(); openLogin(); } });
+  $("#choose-email").addEventListener("click", () => {
+    $("#login-methods").hidden = true; $("#email-view").hidden = false; $("#login-back").hidden = false;
+    $("#login-title").textContent = C.login.emailTitle; $("#login-msg").textContent = "";
+  });
+  $("#login-back").addEventListener("click", showMethods);
+  $$("#email-view .seg button").forEach((b) => b.addEventListener("click", () => {
+    mode = b.dataset.mode;
+    $$("#email-view .seg button").forEach((x) => x.classList.toggle("on", x === b));
+    $("#confirm-field").hidden = mode !== "register";
+    $("#email-submit").textContent = mode === "register" ? C.login.signup : C.login.signin;
+    $("#btn-reset").hidden = mode === "register";
+    $("#login-msg").textContent = "";
+  }));
   const loginErr = (e) => {
     const map = { "auth/invalid-credential": "帳號或密碼不對", "auth/wrong-password": "密碼不對", "auth/user-not-found": "找不到這個帳號",
       "auth/email-already-in-use": "這個 Email 已經註冊過了", "auth/weak-password": "密碼至少 6 個字", "auth/popup-closed-by-user": "登入視窗被關掉了",
-      "auth/operation-not-allowed": "Firebase 還沒開啟這種登入方式" };
+      "auth/invalid-email": "Email 格式不對", "auth/operation-not-allowed": "Firebase 還沒開啟這種登入方式", "auth/unauthorized-domain": "這個網址還沒加進 Firebase 授權網域" };
     $("#login-msg").textContent = map[e.code] || e.message;
   };
-  $("#btn-google").addEventListener("click", () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(loginErr));
+  $("#btn-google").addEventListener("click", () => auth && auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(loginErr));
   $("#email-form").addEventListener("submit", (ev) => {
     ev.preventDefault();
-    const f = ev.target;
-    auth.signInWithEmailAndPassword(f.email.value.trim(), f.password.value).catch(loginErr);
+    const f = ev.target, email = f.email.value.trim();
+    if (!auth) return;
+    if (mode === "register") {
+      if (f.password.value !== f.confirm.value) { $("#login-msg").textContent = C.login.mismatch; return; }
+      auth.createUserWithEmailAndPassword(email, f.password.value).catch(loginErr);
+    } else auth.signInWithEmailAndPassword(email, f.password.value).catch(loginErr);
   });
-  $("#btn-signup").addEventListener("click", () => {
-    const f = $("#email-form");
-    if (!f.reportValidity()) return;
-    auth.createUserWithEmailAndPassword(f.email.value.trim(), f.password.value).catch(loginErr);
+  $("#btn-reset").addEventListener("click", () => {
+    const email = $("#email-form").email.value.trim();
+    if (!email) { $("#login-msg").textContent = C.login.needEmail; return; }
+    auth.sendPasswordResetEmail(email).then(() => toast(C.login.resetSent)).catch(loginErr);
   });
   $("#btn-logout").addEventListener("click", () => auth.signOut().then(() => (location.hash = "#home")));
 
@@ -122,7 +176,7 @@
     ev.preventDefault();
     const f = ev.target, msg = $("#apply-msg");
     msg.className = "msg";
-    if (!user) { msg.textContent = C.apply.needLogin; location.hash = "#login"; return; }
+    if (!user) { msg.textContent = C.apply.needLogin; openLogin(); return; }
     const data = {
       uid: user.uid, email: user.email || "",
       school: f.school.value.trim(), className: f.className.value.trim(),
@@ -147,7 +201,7 @@
   // ---------- 我的班級 ----------
   async function renderMy() {
     const box = $("#my-box");
-    if (!user) { box.innerHTML = `<div class="card"><p>${esc(C.apply.needLogin)}</p><a class="btn" href="#login">${esc(C.nav.login)}</a></div>`; return; }
+    if (!user) { box.innerHTML = `<div class="card"><p>${esc(C.apply.needLogin)}</p><button class="btn" type="button" data-open-login>${esc(C.nav.login)}</button></div>`; return; }
     box.innerHTML = `<p class="muted">讀取中…</p>`;
     try {
       const snap = await db.collection("applications").where("uid", "==", user.uid).get();
@@ -185,7 +239,7 @@
 
   async function renderAdmin() {
     const box = $("#admin-box"), A = C.admin;
-    if (!user) { location.hash = "#login"; return; }
+    if (!user) { box.innerHTML = `<div class="card"><button class="btn" type="button" data-open-login>${esc(C.nav.login)}</button></div>`; openLogin(); return; }
     if (!isAdmin) { box.innerHTML = `<div class="card"><p>${esc(A.notAdmin)}</p><p class="muted">${esc(A.uidHint)}</p><p class="uid">${esc(user.uid)}</p></div>`; return; }
     box.innerHTML = `<div class="tabs"><button class="btn btn-small ${adminTab === "pending" ? "" : "btn-outline"}" data-tab="pending">${esc(A.pending)}</button>
       <button class="btn btn-small ${adminTab === "all" ? "" : "btn-outline"}" data-tab="all">${esc(A.all)}</button></div><div id="admin-list"><p class="muted">讀取中…</p></div>`;

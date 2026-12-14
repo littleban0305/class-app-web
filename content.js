@@ -1,20 +1,17 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.1.0",
+  version: "v0.2.0",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入", logout: "登出" },
   home: {
-    title: "讓教室的大屏\n變成班級小幫手",
-    lead: "簽到、座位表、選號、投票、聯絡簿、蓋章，全部放在教室大屏上。老師用網頁就能管理。",
+    titleA: "讓教室大屏變成",
+    titleB: "班級小幫手",
+    lead: "大屏上課用，網頁管理。",
     cta: "看方案",
     cta2: "免費試用 14 天",
     features: [
-      ["座位表", "點同學就看詳細資料，選號抽人一鍵完成"],
-      ["簽到", "早上在大屏簽到，遲到自動標記"],
-      ["聯絡簿", "老師寫好，大屏翻頁顯示"],
-      ["蓋章", "加章、扣章、兌換獎勵，紀錄都在雲端"],
-      ["教師評分", "下課跳出小視窗，任課老師幫班級打星星"],
-      ["自訂外觀", "換背景圖，大屏變成你們班的樣子"]
+      ["seats", "座位表"], ["checkin", "簽到"], ["diary", "聯絡簿"],
+      ["stamp", "蓋章"], ["rating", "教師評分"], ["theme", "自訂外觀"]
     ]
   },
   plans: {
@@ -34,7 +31,7 @@ window.CONTENT = {
   },
   apply: {
     title: "申請方案",
-    lead: "填好資料送出後，我們確認付款（試用不用付款）就會開通，並給你班級代碼和加入碼。",
+    lead: "審核通過後會給你班級代碼和加入碼。",
     school: "學校", className: "班級（例如 七年九班）", classId: "想用的班級代碼（英文和數字）",
     teacher: "老師稱呼", contact: "聯絡方式（LINE ID 或電話）",
     plan: "方案", billing: "繳費方式", trial: "先免費試用 14 天",
@@ -49,7 +46,7 @@ window.CONTENT = {
     classId: "班級代碼", joinKey: "加入碼", plan: "方案", expires: "到期日",
     expired: "已到期", daysLeft: "還有 {n} 天",
     manage: "進入班級管理", download: "下載大屏軟體",
-    howto: "大屏軟體第一次打開時，到設定輸入班級代碼和加入碼，就會連上你的班級。",
+    howto: "大屏軟體到設定輸入班級代碼和加入碼就會連上。",
     reapply: "重新申請", renew: "續約或升級"
   },
   admin: {
@@ -62,9 +59,10 @@ window.CONTENT = {
     done: "已開通，班級代碼和加入碼已經給老師", empty: "目前沒有申請"
   },
   login: {
-    title: "登入", google: "用 Google 登入", email: "Email", password: "密碼",
-    signin: "登入", signup: "註冊新帳號", or: "或",
-    hint: "登入後才能申請方案、查看你的班級"
+    title: "選擇登入方式", emailTitle: "電子郵件",
+    google: "使用 Google 繼續", email: "電子郵件", password: "密碼", confirm: "確認密碼",
+    signin: "登入", signup: "註冊", reset: "忘記密碼？",
+    mismatch: "兩次密碼不一樣", needEmail: "先填電子郵件", resetSent: "重設密碼信已寄出"
   },
   terms: {
     title: "服務條款",
