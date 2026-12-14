@@ -170,9 +170,9 @@
           ${approved ? `<p class="muted" style="margin:0">${esc(M.howto)}</p>
           <div class="row">
             <a class="btn" href="${esc(window.CLASS_APP_MANAGE_URL)}" target="_blank" rel="noopener">${esc(M.manage)}</a>
-            <a class="btn btn-white" href="${esc(window.CLASS_APP_DOWNLOAD_URL)}">${esc(M.download)}</a>
+            <a class="btn btn-outline" href="${esc(window.CLASS_APP_DOWNLOAD_URL)}">${esc(M.download)}</a>
             <a class="btn btn-ghost" href="#plans">${esc(M.renew)}</a>
-          </div>` : a.status === "rejected" ? `<div class="row"><a class="btn btn-white" href="#plans">${esc(M.reapply)}</a></div>` : ""}
+          </div>` : a.status === "rejected" ? `<div class="row"><a class="btn btn-outline" href="#plans">${esc(M.reapply)}</a></div>` : ""}
         </div>`;
       }).join("");
     } catch (e) { box.innerHTML = `<div class="card"><p class="msg">讀取失敗：${esc(e.message)}</p></div>`; }
@@ -187,8 +187,8 @@
     const box = $("#admin-box"), A = C.admin;
     if (!user) { location.hash = "#login"; return; }
     if (!isAdmin) { box.innerHTML = `<div class="card"><p>${esc(A.notAdmin)}</p><p class="muted">${esc(A.uidHint)}</p><p class="uid">${esc(user.uid)}</p></div>`; return; }
-    box.innerHTML = `<div class="tabs"><button class="btn btn-small ${adminTab === "pending" ? "" : "btn-white"}" data-tab="pending">${esc(A.pending)}</button>
-      <button class="btn btn-small ${adminTab === "all" ? "" : "btn-white"}" data-tab="all">${esc(A.all)}</button></div><div id="admin-list"><p class="muted">讀取中…</p></div>`;
+    box.innerHTML = `<div class="tabs"><button class="btn btn-small ${adminTab === "pending" ? "" : "btn-outline"}" data-tab="pending">${esc(A.pending)}</button>
+      <button class="btn btn-small ${adminTab === "all" ? "" : "btn-outline"}" data-tab="all">${esc(A.all)}</button></div><div id="admin-list"><p class="muted">讀取中…</p></div>`;
     $$("[data-tab]", box).forEach((b) => b.addEventListener("click", () => { adminTab = b.dataset.tab; renderAdmin(); }));
     try {
       let q = db.collection("applications");
