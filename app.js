@@ -15,20 +15,45 @@
   // 功能卡片的示意圖（SVG，跟大屏同色系）
   const INK = "#272343";
   const seat = (x, y, g) => `<rect x="${x}" y="${y}" width="22" height="22" rx="6" fill="${g ? "#FFE1EC" : "#DCEBFF"}" stroke="${g ? "#F4B7CB" : "#B5CDF0"}" stroke-width="2.5"/>`;
+  const T = (x, y, t, size, fill, w = 700) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Fredoka, 'Chiron GoRound TC', sans-serif" font-weight="${w}" font-size="${size}" fill="${fill}">${t}</text>`;
+  const star = (x, y, r, fill) => { let d = ""; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; d += (i ? "L" : "M") + (x + rr * Math.cos(a)).toFixed(1) + " " + (y + rr * Math.sin(a)).toFixed(1); } return `<path d="${d}Z" fill="${fill}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`; };
   const ART = {
-    seats: `<rect x="34" y="10" width="92" height="12" rx="6" fill="#fff"/>` +
-      [[34,30,0],[69,30,1],[104,30,0],[34,62,1],[69,62,0],[104,62,1]].map(([x,y,g]) => seat(x,y,g)).join("") +
-      `<rect x="66" y="27" width="28" height="28" rx="8" fill="none" stroke="#FFD803" stroke-width="3"/>`,
-    checkin: `<rect x="42" y="12" width="76" height="76" rx="14" fill="#fff"/><rect x="42" y="12" width="76" height="20" rx="10" fill="#FF9FBD"/>
-      <circle cx="80" cy="60" r="18" fill="#7fe0c0"/><path d="M71 60l6 6 12-13" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
-    diary: `<rect x="40" y="14" width="80" height="72" rx="10" fill="#FFE58A"/><rect x="80" y="14" width="40" height="72" rx="10" fill="#fff"/>
-      <path d="M80 14v72" stroke="${INK}" stroke-width="3"/><path d="M88 34h22M88 46h22M88 58h14M50 34h20M50 46h20" stroke="#b9a6ff" stroke-width="4" stroke-linecap="round"/>`,
-    stamp: `<rect x="66" y="12" width="28" height="30" rx="8" fill="#FF9FBD"/><rect x="54" y="42" width="52" height="16" rx="6" fill="#ff7aa5"/>
-      <circle cx="80" cy="78" r="14" fill="none" stroke="#FF9FBD" stroke-width="4" stroke-dasharray="6 4"/><path d="M73 78l5 5 9-10" fill="none" stroke="#FF9FBD" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
-    rating: [24,52,80,108,136].map((x,i) => `<path transform="translate(${x-12} 38)" d="M12 1l3.4 7 7.6 1.1-5.5 5.4 1.3 7.6L12 18.5l-6.8 3.6 1.3-7.6L1 9.1 8.6 8z" fill="${i < 4 ? "#FFD803" : "#3a3666"}" stroke="${i < 4 ? INK : "#3a3666"}" stroke-width="1.5" stroke-linejoin="round"/>`).join(""),
-    theme: `<rect x="30" y="16" width="100" height="64" rx="10" fill="#8fc0ff"/><circle cx="108" cy="34" r="9" fill="#FFD803"/>
-      <path d="M30 70l28-26 20 18 14-12 38 30v2a10 10 0 0 1-10 10H40a10 10 0 0 1-10-10z" fill="#7fe0c0"/>
-      <circle cx="44" cy="90" r="6" fill="#FFE58A"/><circle cx="60" cy="90" r="6" fill="#FF9FBD"/><circle cx="76" cy="90" r="6" fill="#b9a6ff"/>`
+    // 座位表：講台＋有座號的座位，點到的那格亮黃框
+    seats: `<rect x="20" y="6" width="120" height="88" rx="12" fill="#E3F4F4"/>
+      <rect x="52" y="13" width="56" height="13" rx="6.5" fill="#fff"/>${T(80, 23.5, "講台", 9, INK)}` +
+      [[1,0,0],[2,1,0],[3,2,0],[4,0,1],[5,1,1],[6,2,1]].map(([n,c,r]) => { const x = 36 + c * 32, y = 33 + r * 29, g = (n % 2 === 0); return `<rect x="${x}" y="${y}" width="24" height="24" rx="7" fill="${g ? "#FFE1EC" : "#DCEBFF"}" stroke="${n === 5 ? "#FFD803" : g ? "#F4B7CB" : "#B5CDF0"}" stroke-width="${n === 5 ? 3.5 : 2}"/>${T(x + 12, y + 16.5, n, 12, INK)}`; }).join("") +
+      `<path d="M98 78l6 14 3-6 6-1z" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`,
+    // 簽到：名單，前兩個打勾、第三個遲到
+    checkin: `<rect x="30" y="6" width="100" height="88" rx="12" fill="#fff"/>
+      <rect x="30" y="6" width="100" height="20" rx="10" fill="#7fe0c0"/><rect x="30" y="16" width="100" height="10" fill="#7fe0c0"/>${T(80, 20.5, "今日簽到", 10, INK)}` +
+      [["#7fe0c0", "check"], ["#7fe0c0", "check"], ["#FF9FBD", "late"]].map(([c, k], i) => { const y = 36 + i * 19; return `<circle cx="46" cy="${y + 6}" r="6" fill="#DCEBFF" stroke="#B5CDF0" stroke-width="1.5"/><rect x="57" y="${y + 3}" width="34" height="6" rx="3" fill="#d9d6ea"/>` +
+        (k === "check" ? `<circle cx="112" cy="${y + 6}" r="7" fill="${c}"/><path d="M108.5 ${y + 6}l2.5 2.5 4.5-5" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
+          : `<rect x="99" y="${y - 1}" width="26" height="14" rx="7" fill="${c}"/>${T(112, y + 9.5, "遲到", 8, INK)}`); }).join(""),
+    // 聯絡簿：線圈筆記本＋待辦打勾
+    diary: `<rect x="38" y="8" width="88" height="86" rx="10" fill="#FFE58A"/><rect x="44" y="12" width="78" height="78" rx="7" fill="#fff"/>` +
+      [0,1,2,3,4].map((i) => `<rect x="${50 + i * 15}" y="3" width="5" height="14" rx="2.5" fill="${INK}"/>`).join("") +
+      `${T(83, 34, "聯絡簿", 11, INK)}` +
+      [0,1,2].map((i) => { const y = 44 + i * 14; return `<rect x="54" y="${y}" width="9" height="9" rx="2" fill="${i < 2 ? "#7fe0c0" : "#fff"}" stroke="${INK}" stroke-width="1.5"/>${i < 2 ? `<path d="M56 ${y + 4.5}l2 2 3.5-4" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>` : ""}<rect x="68" y="${y + 2}" width="${[40, 30, 36][i]}" height="5" rx="2.5" fill="#d9d6ea"/>`; }).join(""),
+    // 蓋章：印章壓在紙上，旁邊一個紅色「讚」章印
+    stamp: `<rect x="22" y="58" width="116" height="36" rx="6" fill="#fff" transform="rotate(-3 80 76)"/>
+      <circle cx="104" cy="75" r="14" fill="none" stroke="#e5484d" stroke-width="3"/>${T(104, 80, "讚", 13, "#e5484d")}
+      <circle cx="56" cy="14" r="9" fill="#e5484d" stroke="${INK}" stroke-width="2"/>
+      <rect x="51" y="21" width="10" height="16" fill="#c9a15c" stroke="${INK}" stroke-width="2"/>
+      <rect x="38" y="36" width="36" height="12" rx="3" fill="#8a5a2b" stroke="${INK}" stroke-width="2"/>
+      <rect x="40" y="48" width="32" height="6" rx="2" fill="#e5484d" stroke="${INK}" stroke-width="2"/>
+      <path d="M30 60h8M74 60h8M36 54l-5-4M76 54l5-4" stroke="#FFD803" stroke-width="2.5" stroke-linecap="round"/>`,
+    // 教師評分：右下角跳出來的小視窗，LOGO＋星星
+    rating: `<rect x="14" y="22" width="132" height="56" rx="28" fill="#fff" stroke="#FFD803" stroke-width="3"/>
+      <circle cx="42" cy="50" r="20" fill="#FFD803" stroke="${INK}" stroke-width="2"/>${star(42, 51, 10, "#fff")}` +
+      [0,1,2,3,4].map((i) => star(72 + i * 16, 50, 7.5, i < 4 ? "#FFD803" : "#e8e6f2")).join("") +
+      `<path d="M118 70l6 14 3-6 6-1z" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`,
+    // 自訂外觀：大屏換成照片背景＋筆刷
+    theme: `<rect x="16" y="10" width="112" height="70" rx="8" fill="${INK}"/><rect x="21" y="15" width="102" height="60" rx="4" fill="#8fc0ff"/>
+      <circle cx="104" cy="28" r="7" fill="#FFD803"/><path d="M21 64l26-22 18 15 14-10 44 30v-2H21z" fill="#7fe0c0"/><path d="M21 75v-11l26-22 18 15 14-10 44 30" fill="none"/>
+      <rect x="30" y="26" width="38" height="30" rx="5" fill="rgba(255,255,255,.75)"/>` +
+      [0,1,2,3,4,5].map((i) => `<rect x="${34 + (i % 3) * 11}" y="${31 + Math.floor(i / 3) * 11}" width="8" height="8" rx="2" fill="${i % 2 ? "#FFE1EC" : "#DCEBFF"}"/>`).join("") +
+      `<rect x="62" y="80" width="20" height="8" fill="${INK}"/><rect x="52" y="88" width="40" height="5" rx="2.5" fill="${INK}"/>
+      <path d="M150 20l-30 36" stroke="#c9a15c" stroke-width="6" stroke-linecap="round"/><path d="M123 52l-8 10c-3 4 2 8 6 5l7-9z" fill="#FF9FBD" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`
   };
 
   let auth = null, db = null, user = null, isAdmin = false, billing = "month";
@@ -201,12 +226,12 @@
   // ---------- 我的班級 ----------
   async function renderMy() {
     const box = $("#my-box");
-    if (!user) { box.innerHTML = `<div class="card"><p>${esc(C.apply.needLogin)}</p><button class="btn" type="button" data-open-login>${esc(C.nav.login)}</button></div>`; return; }
+    if (!user) { box.innerHTML = `<div class="card center-card"><p>${esc(C.my.needLogin)}</p><button class="btn" type="button" data-open-login>${esc(C.nav.login)}</button></div>`; return; }
     box.innerHTML = `<p class="muted">讀取中…</p>`;
     try {
       const snap = await db.collection("applications").where("uid", "==", user.uid).get();
       const list = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0));
-      if (!list.length) { box.innerHTML = `<div class="card"><p>${esc(C.my.empty)}</p><a class="btn" href="#plans">${esc(C.home.cta)}</a></div>`; return; }
+      if (!list.length) { box.innerHTML = `<div class="card center-card"><p>${esc(C.my.empty)}</p><a class="btn" href="#plans">${esc(C.home.cta)}</a></div>`; return; }
       const M = C.my;
       box.innerHTML = list.map((a) => {
         const exp = toDate(a.expiresAt);
@@ -239,7 +264,7 @@
 
   async function renderAdmin() {
     const box = $("#admin-box"), A = C.admin;
-    if (!user) { box.innerHTML = `<div class="card"><button class="btn" type="button" data-open-login>${esc(C.nav.login)}</button></div>`; openLogin(); return; }
+    if (!user) { box.innerHTML = `<div class="card center-card"><button class="btn" type="button" data-open-login>${esc(C.nav.login)}</button></div>`; openLogin(); return; }
     if (!isAdmin) { box.innerHTML = `<div class="card"><p>${esc(A.notAdmin)}</p><p class="muted">${esc(A.uidHint)}</p><p class="uid">${esc(user.uid)}</p></div>`; return; }
     box.innerHTML = `<div class="tabs"><button class="btn btn-small ${adminTab === "pending" ? "" : "btn-outline"}" data-tab="pending">${esc(A.pending)}</button>
       <button class="btn btn-small ${adminTab === "all" ? "" : "btn-outline"}" data-tab="all">${esc(A.all)}</button></div><div id="admin-list"><p class="muted">讀取中…</p></div>`;
