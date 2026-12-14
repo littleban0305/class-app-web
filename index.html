@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>班級軟體</title>
+  <meta name="description" content="讓教室大屏變成班級小幫手：簽到、座位表、選號、投票、聯絡簿、蓋章">
+  <meta property="og:title" content="班級軟體">
+  <meta property="og:description" content="讓教室大屏變成班級小幫手">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700&display=swap">
+  <link rel="stylesheet" href="styles.css?v=1">
+  <script src="content.js?v=1" defer></script>
+  <script src="firebase-config.js?v=1" defer></script>
+  <script src="app.js?v=1" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="34" height="34"><rect x="4" y="4" width="40" height="40" rx="12" fill="#FFD803" stroke="#272343" stroke-width="3"/><path d="M24 13l3.2 6.6 7.3 1-5.3 5.1 1.3 7.2L24 29.5l-6.5 3.4 1.3-7.2-5.3-5.1 7.3-1z" fill="#fff" stroke="#272343" stroke-width="2.5" stroke-linejoin="round"/></svg>
+      </span>
+      <span data-t="brand"></span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="#home" data-route="home" data-t="nav.home"></a>
+      <a href="#plans" data-route="plans" data-t="nav.plans"></a>
+      <a href="#my" data-route="my" data-t="nav.my"></a>
+      <a href="#admin" data-route="admin" data-t="nav.admin" hidden id="nav-admin"></a>
+    </nav>
+    <div class="account">
+      <a class="btn btn-small" href="#login" id="btn-login" data-t="nav.login"></a>
+      <span class="who" id="who" hidden></span>
+      <button class="btn btn-small btn-ghost" id="btn-logout" hidden data-t="nav.logout"></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 首頁 -->
+    <section class="page" data-page="home">
+      <div class="hero">
+        <div class="hero-text">
+          <h1 data-t="home.title" class="pre"></h1>
+          <p class="lead" data-t="home.lead"></p>
+          <div class="row">
+            <a class="btn btn-big" href="#plans" data-t="home.cta"></a>
+            <a class="btn btn-big btn-white" href="#apply?trial=1" data-t="home.cta2"></a>
+          </div>
+        </div>
+        <div class="hero-screen" aria-hidden="true">
+          <div class="mini-seats"><b>講台</b><i></i><i class="g"></i><i></i><i class="g"></i><i class="g"></i><i></i><i></i><i class="g"></i><i></i></div>
+          <div class="mini-right"><div class="mini-clock">10:00</div><div class="mini-lesson">數學課</div>
+            <div class="mini-dots"><span style="background:#FFE58A"></span><span style="background:#FFC9D7"></span><span style="background:#BDEBD7"></span><span style="background:#D9CCFF"></span></div></div>
+        </div>
+      </div>
+      <div class="features" id="features"></div>
+    </section>
+
+    <!-- 方案 -->
+    <section class="page" data-page="plans" hidden>
+      <h2 data-t="plans.title"></h2>
+      <p class="lead" data-t="plans.lead"></p>
+      <div class="toggle" role="group">
+        <button class="on" data-billing="month" data-t="plans.month"></button>
+        <button data-billing="year" data-t="plans.year"></button>
+      </div>
+      <div class="plan-cards" id="plan-cards"></div>
+    </section>
+
+    <!-- 申請 -->
+    <section class="page" data-page="apply" hidden>
+      <h2 data-t="apply.title"></h2>
+      <p class="lead" data-t="apply.lead"></p>
+      <form class="card form" id="apply-form">
+        <label><span data-t="apply.school"></span><input name="school" required maxlength="40"></label>
+        <label><span data-t="apply.className"></span><input name="className" required maxlength="30"></label>
+        <label><span data-t="apply.classId"></span><input name="classId" required maxlength="30" pattern="[A-Za-z0-9_-]{2,30}"></label>
+        <label><span data-t="apply.teacher"></span><input name="teacher" required maxlength="30"></label>
+        <label><span data-t="apply.contact"></span><input name="contact" required maxlength="60"></label>
+        <div class="two">
+          <label><span data-t="apply.plan"></span><select name="plan"><option value="go">Go</option><option value="pro" selected>Pro</option><option value="vip">VIP</option></select></label>
+          <label><span data-t="apply.billing"></span><select name="billing"><option value="month" data-t="plans.month"></option><option value="year" data-t="plans.year"></option></select></label>
+        </div>
+        <label class="check"><input type="checkbox" name="trial"><span data-t="apply.trial"></span></label>
+        <label><span data-t="apply.note"></span><textarea name="note" rows="3" maxlength="300"></textarea></label>
+        <label class="check"><input type="checkbox" name="agree" required><span><a href="#terms" data-t="apply.agree"></a></span></label>
+        <p class="msg" id="apply-msg"></p>
+        <button class="btn btn-big" type="submit" data-t="apply.submit"></button>
+      </form>
+    </section>
+
+    <!-- 我的班級 -->
+    <section class="page" data-page="my" hidden>
+      <h2 data-t="my.title"></h2>
+      <div id="my-box"></div>
+    </section>
+
+    <!-- 管理 -->
+    <section class="page" data-page="admin" hidden>
+      <h2 data-t="admin.title"></h2>
+      <div id="admin-box"></div>
+    </section>
+
+    <!-- 登入 -->
+    <section class="page" data-page="login" hidden>
+      <div class="card login">
+        <h2 data-t="login.title"></h2>
+        <p class="muted" data-t="login.hint"></p>
+        <button class="btn btn-big btn-white" id="btn-google" data-t="login.google"></button>
+        <p class="or" data-t="login.or"></p>
+        <form id="email-form" class="form">
+          <label><span data-t="login.email"></span><input type="email" name="email" required autocomplete="email"></label>
+          <label><span data-t="login.password"></span><input type="password" name="password" required minlength="6" autocomplete="current-password"></label>
+          <p class="msg" id="login-msg"></p>
+          <div class="row">
+            <button class="btn" type="submit" data-t="login.signin"></button>
+            <button class="btn btn-ghost" type="button" id="btn-signup" data-t="login.signup"></button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 服務條款 -->
+    <section class="page" data-page="terms" hidden>
+      <h2 data-t="terms.title"></h2>
+      <div class="card" id="terms-box"></div>
+    </section>
+  </main>
+
+  <footer class="footer"><span data-t="footer"></span> <span id="ver"></span></footer>
+  <div class="toast" id="toast" hidden></div>
+</body>
+</html>
