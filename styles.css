@@ -460,3 +460,7 @@ body.lock { overflow: hidden; }
 .chip span { display: inline-block; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 14px; transition: all .15s; }
 .chip input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
 .msg a { color: var(--accent); text-decoration: underline; }
+
+/* 表單欄位不能比畫面寬（下拉選單、有學校清單的輸入框會自己撐開） */
+.form label, .two > *, .pf-block, .form { min-width: 0; }
+.form input, .form select, .form textarea { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
