@@ -219,16 +219,10 @@
     // 大屏上方跳出的通知
     g += `<g class="hs-notice">
           <rect x="52" y="20" width="106" height="18" rx="9" fill="#FFD803" stroke="${INK}" stroke-width="1.4"/>
-          <path d="M64 24.3a3.4 3.4 0 0 1 3.4 3.4v2.1l1.2 1.5h-9.2l1.2-1.5v-2.1a3.4 3.4 0 0 1 3.4-3.4z" fill="${INK}"/><circle cx="64" cy="32.9" r="1.1" fill="${INK}"/>
+          <g class="hs-bell"><path d="M64 24.3a3.4 3.4 0 0 1 3.4 3.4v2.1l1.2 1.5h-9.2l1.2-1.5v-2.1a3.4 3.4 0 0 1 3.4-3.4z" fill="${INK}"/><circle cx="64" cy="32.9" r="1.1" fill="${INK}"/></g>
           <rect x="74" y="26.5" width="70" height="5" rx="2.5" fill="rgba(39,35,67,.45)"/>
         </g>
       </g>
-      <!-- 紙飛機從手機飛到大屏 -->
-      <g class="hs-plane"><g transform="translate(-6 -5)">
-        <path d="M0 5L13 0 9 11 6.5 7z" fill="#FFD803" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"/>
-        <path d="M6.5 7L13 0" stroke="${INK}" stroke-width=".9"/>
-      </g></g>
-      <circle class="hs-pop" cx="105" cy="29" r="10" fill="none" stroke="#FFD803" stroke-width="2"/>
       <!-- 老師的手機 -->
       <g transform="rotate(-9 205 118)">
         <rect x="176" y="62" width="58" height="104" rx="11" fill="${INK}" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
@@ -239,9 +233,11 @@
         <rect class="hs-type" x="189" y="98" width="30" height="4.5" rx="2.25" fill="#9a97b8"/>
         <rect class="hs-type2" x="189" y="106" width="20" height="4.5" rx="2.25" fill="#9a97b8"/>
         <g class="hs-send"><rect x="185" y="130" width="40" height="14" rx="7" fill="#FFD803"/>
-          <path d="M199 137l12-5-4 11-2.5-4.5z" fill="${INK}" stroke="${INK}" stroke-width=".6" stroke-linejoin="round"/></g>
+          <path class="hs-btnplane" d="M199 137l12-5-4 11-2.5-4.5z" fill="${INK}" stroke="${INK}" stroke-width=".6" stroke-linejoin="round"/></g>
         <circle class="hs-tap" cx="205" cy="137" r="7" fill="rgba(39,35,67,.25)"/>
-      </g>`;
+      </g>
+      <!-- 手機按鈕上的黑色飛機直接飛出去，飛到大屏上面，再往下掉進通知變成鈴鐺 -->
+      <g class="hs-plane"><g transform="rotate(22)"><path d="M-6.4 -.4l12-5-4 11-2.5-4.5z" fill="${INK}" stroke="${INK}" stroke-width=".6" stroke-linejoin="round"/></g></g>`;
     $("#hero-sync").innerHTML = `<svg viewBox="0 0 240 172" aria-hidden="true">${g}</svg>`;
     const tick = () => { const d = new Date(), el = $("#hs-clock"); if (el) el.textContent = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
     tick(); setInterval(tick, 10000);
