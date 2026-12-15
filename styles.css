@@ -498,3 +498,55 @@ body.lock { overflow: hidden; }
   .account-layout { grid-template-columns: 1fr; }
   .header-avatar { width: 36px; height: 36px; font-size: 15px; }
 }
+
+/* ---------- 管理頁（照 ShareACC admin.css：分頁膠囊、工具列、卡片清單） ---------- */
+.admin-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.admin-indicator { margin: 0 0 8px; padding: 6px 12px; border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 12px; }
+.admin-indicator:empty { display: none; }
+.admin-indicator[data-kind="success"] { color: var(--mint); }
+.admin-indicator[data-kind="error"] { color: #ff8a8a; background: #2a1719; }
+.admin-tabs { display: inline-flex; gap: 4px; margin-bottom: 14px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; max-width: 100%; overflow-x: auto; }
+.admin-tab { position: relative; display: inline-flex; align-items: center; gap: 6px; min-width: 80px; justify-content: center; padding: 9px 16px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: 700 14px var(--font); cursor: pointer; transition: color .2s, background .2s; }
+.admin-tab:hover { color: var(--text); }
+.admin-tab.active { background: var(--accent); color: var(--on-accent); }
+.admin-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #ff6b6b; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.admin-tab.active .admin-badge { background: var(--on-accent); color: var(--accent); }
+.admin-card { padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; }
+.admin-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.admin-search { flex: 1 1 240px; min-height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 11px; }
+.admin-search svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+.admin-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: 400 15px var(--font); }
+.admin-select { min-height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--bg); color: var(--text); font: 400 14px var(--font); }
+.admin-count { color: var(--muted); font-size: 13px; }
+.admin-empty { margin: 20px 0; color: var(--muted); text-align: center; }
+.order-card { display: grid; gap: 10px; margin-bottom: 10px; padding: 14px 16px; background: var(--bg); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 12px; }
+.order-card.status-pending { border-left-color: var(--accent); }
+.order-card.status-approved { border-left-color: var(--mint); }
+.order-card.status-rejected { border-left-color: #5d6b72; opacity: .75; }
+.order-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tenant-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.tenant-card { display: grid; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--text); text-align: left; font: inherit; }
+button.tenant-card { cursor: pointer; transition: background .2s, border-color .2s; }
+button.tenant-card:hover { background: var(--surface-2); border-color: rgba(255,216,3,.35); }
+.tenant-card.soon { border-color: rgba(255,216,3,.5); }
+.tenant-card.expired { border-color: rgba(255,138,138,.5); }
+.tenant-card.expired .tenant-info b { color: #ff8a8a; }
+.tenant-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tenant-card.teacher .tenant-head { justify-content: flex-start; }
+.tenant-head strong { font-size: 15px; word-break: break-all; }
+.tenant-sub { color: var(--muted); font-size: 13px; word-break: break-all; }
+.tenant-info { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.tenant-info b { color: var(--mint); }
+.plan-chip { padding: 2px 10px; border-radius: 999px; font: 700 12px var(--num); background: var(--surface-2); color: #cfcde6; }
+.plan-chip.pro { background: rgba(127,224,192,.15); color: var(--mint); }
+.plan-chip.vip { background: rgba(255,216,3,.15); color: var(--accent); }
+.mini-avatar { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 14px; }
+.role-tags.left { justify-content: flex-start; }
+.role-tag.sub { background: rgba(185,166,255,.15); color: var(--lav); }
+.modal-body { padding: 18px; max-width: none; }
+.quick-days .btn { flex: 1; }
+@media (max-width: 760px) {
+  .admin-tabs { display: flex; }
+  .admin-tab { flex: 1; min-width: 0; padding: 9px 8px; }
+  .admin-toolbar .admin-select { flex: 1; }
+}

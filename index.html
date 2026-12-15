@@ -11,10 +11,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=36">
-  <script src="content.js?v=36" defer></script>
+  <link rel="stylesheet" href="styles.css?v=37">
+  <script src="content.js?v=37" defer></script>
   <script src="firebase-config.js?v=1" defer></script>
-  <script src="app.js?v=36" defer></script>
+  <script src="app.js?v=37" defer></script>
 </head>
 <body class="no-nav">
   <header class="topbar">
@@ -176,10 +176,49 @@
     </section>
 
     <!-- 管理 -->
-    <section class="page" data-page="admin" hidden>
-      <h2 data-t="admin.title"></h2>
-      <div id="admin-box"></div>
+    <section class="page admin-page" data-page="admin" hidden>
+      <div class="admin-heading"><h2 data-t="admin.title"></h2><p class="admin-indicator" id="admin-indicator"></p></div>
+      <div id="admin-guard"></div>
+      <div id="admin-body" hidden>
+        <div class="admin-tabs" role="tablist">
+          <button class="admin-tab active" type="button" data-admin-tab="apps"><span data-t="admin.tabApps"></span><span class="admin-badge" id="admin-badge" hidden></span></button>
+          <button class="admin-tab" type="button" data-admin-tab="classes" data-t="admin.tabClasses"></button>
+          <button class="admin-tab" type="button" data-admin-tab="teachers" data-t="admin.tabTeachers"></button>
+        </div>
+        <section class="admin-card" id="admin-panel">
+          <div class="admin-toolbar">
+            <label class="admin-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="admin-search" type="search"></label>
+            <select class="admin-select" id="admin-filter"></select>
+            <span class="admin-count" id="admin-count"></span>
+            <button class="btn btn-small btn-outline" id="admin-reload" type="button" data-t="admin.reload"></button>
+          </div>
+          <div id="admin-list"></div>
+          <p class="admin-empty" id="admin-empty" hidden></p>
+        </section>
+      </div>
     </section>
+
+    <!-- 管理：班級詳細（彈出視窗） -->
+    <div class="modal-backdrop" id="class-modal" hidden>
+      <section class="modal" role="dialog" aria-modal="true">
+        <header class="modal-head"><h2 id="class-modal-title"></h2>
+          <button class="icon-btn" id="class-modal-close" type="button" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <form class="form modal-body" id="class-form">
+          <p class="muted" id="class-modal-sub"></p>
+          <div class="two">
+            <label><span data-t="apply.plan"></span><select name="plan"><option value="go">GO</option><option value="pro">PRO</option><option value="vip">VIP</option></select></label>
+            <label><span data-t="admin.expiresAt"></span><input type="date" name="exp" required></label>
+          </div>
+          <div class="row quick-days">
+            <button class="btn btn-small btn-outline" type="button" data-add-days="31">+1 個月</button>
+            <button class="btn btn-small btn-outline" type="button" data-add-days="365">+1 年</button>
+          </div>
+          <label><span data-t="admin.joinKey"></span><input name="key" maxlength="20" placeholder="不改就留空"></label>
+          <p class="msg" id="class-msg"></p>
+          <button class="btn btn-big" type="submit" data-t="admin.save"></button>
+        </form>
+      </section>
+    </div>
 
     <!-- 服務條款 -->
     <section class="page" data-page="terms" hidden>

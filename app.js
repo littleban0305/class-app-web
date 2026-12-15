@@ -594,52 +594,119 @@
     } catch (e) { box.innerHTML = `<div class="card"><p class="msg">讀取失敗：${esc(e.message)}</p></div>`; }
   }
 
-  // ---------- 管理（只有 admins/{uid} 存在的人看得到） ----------
-  const randomKey = () => { const s = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let k = ""; const a = crypto.getRandomValues(new Uint32Array(8)); a.forEach((n) => (k += s[n % s.length])); return k; };
-  const addDays = (d) => { const x = new Date(); x.setDate(x.getDate() + d); return x; };
-  let adminTab = "pending";
+  // ---------- 管理（照 ShareACC：上面分頁＋搜尋／篩選／筆數，下面是卡片清單） ----------
+  const randomKey = () => { const s = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let k = ""; crypto.getRandomValues(new Uint32Array(8)).forEach((n) => (k += s[n % s.length])); return k; };
+  const addDays = (d, from) => { const x = from ? new Date(from) : new Date(); x.setDate(x.getDate() + d); return x; };
+  const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const daysLeft = (d) => (d ? Math.ceil((d - Date.now()) / 86400000) : null);
+  let adminTab = "apps", adminData = { apps: null, classes: null, teachers: null };
+
+  function indicator(text, kind) {
+    const el = $("#admin-indicator"); el.textContent = text || ""; el.dataset.kind = kind || "";
+    clearTimeout(indicator.t); if (text) indicator.t = setTimeout(() => (el.textContent = ""), 2500);
+  }
+
+  async function loadAdmin(tab, force) {
+    if (adminData[tab] && !force) return adminData[tab];
+    const col = { apps: "applications", classes: "plans", teachers: "users" }[tab];
+    const snap = await db.collection(col).get();
+    adminData[tab] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (tab === "apps") updateBadge();
+    return adminData[tab];
+  }
+  function updateBadge() {
+    const n = (adminData.apps || []).filter((a) => a.status === "pending").length, b = $("#admin-badge");
+    b.textContent = n; b.hidden = !n;
+  }
 
   async function renderAdmin() {
-    const box = $("#admin-box"), A = C.admin;
-    if (!user) { box.innerHTML = `<div class="card center-card"><button class="btn" type="button" data-open-login>${esc(C.nav.login)}</button></div>`; openLogin(); return; }
-    if (!isAdmin) { box.innerHTML = `<div class="card"><p>${esc(A.notAdmin)}</p><p class="muted">${esc(A.uidHint)}</p><p class="uid">${esc(user.uid)}</p></div>`; return; }
-    box.innerHTML = `<div class="tabs"><button class="btn btn-small ${adminTab === "pending" ? "" : "btn-outline"}" data-tab="pending">${esc(A.pending)}</button>
-      <button class="btn btn-small ${adminTab === "all" ? "" : "btn-outline"}" data-tab="all">${esc(A.all)}</button></div><div id="admin-list"><p class="muted">讀取中…</p></div>`;
-    $$("[data-tab]", box).forEach((b) => b.addEventListener("click", () => { adminTab = b.dataset.tab; renderAdmin(); }));
+    const A = C.admin;
+    if (!user) return;
+    $("#admin-guard").innerHTML = isAdmin ? "" : `<div class="card center-card"><p>${esc(A.notAdmin)}</p><p class="muted">${esc(A.uidHint)}</p><p class="uid">${esc(user.uid)}</p></div>`;
+    $("#admin-body").hidden = !isAdmin;
+    if (!isAdmin) return;
+    $$("[data-admin-tab]").forEach((b) => b.classList.toggle("active", b.dataset.adminTab === adminTab));
+    $("#admin-search").placeholder = A.search[adminTab];
+    const f = $("#admin-filter"), keep = f.dataset.tab === adminTab ? f.value : null;
+    f.innerHTML = A.filters[adminTab].map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
+    f.dataset.tab = adminTab; if (keep) f.value = keep;
+    $("#admin-list").innerHTML = `<p class="muted">${esc(A.loading)}</p>`;
     try {
-      let q = db.collection("applications");
-      if (adminTab === "pending") q = q.where("status", "==", "pending");
-      const snap = await q.get();
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0));
-      const el = $("#admin-list");
-      if (!list.length) { el.innerHTML = `<div class="card"><p>${esc(A.empty)}</p></div>`; return; }
-      el.innerHTML = list.map((a) => {
+      await loadAdmin(adminTab);
+      if (!adminData.apps) loadAdmin("apps").catch(() => {}); // 申請分頁的數字徽章
+      drawAdminList();
+    } catch (e) { $("#admin-list").innerHTML = `<p class="msg">${esc(A.failed + e.message)}</p>`; }
+  }
+
+  function drawAdminList() {
+    const A = C.admin, q = $("#admin-search").value.trim().toLowerCase(), filter = $("#admin-filter").value;
+    const match = (...xs) => !q || xs.some((x) => String(x || "").toLowerCase().includes(q));
+    let html = "", n = 0;
+    if (adminTab === "apps") {
+      const list = (adminData.apps || []).filter((a) => (filter === "all" || a.status === filter) && match(a.school, a.className, a.teacher, a.classId, a.email))
+        .sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0));
+      n = list.length;
+      html = list.map((a) => {
         const exp = toDate(a.expiresAt) || addDays(a.trial ? 14 : a.billing === "year" ? 365 : 31);
-        const iso = `${exp.getFullYear()}-${String(exp.getMonth() + 1).padStart(2, "0")}-${String(exp.getDate()).padStart(2, "0")}`;
-        return `<div class="card admin-item" data-id="${esc(a.id)}">
-          <div class="row"><h3 style="margin:0">${esc(a.school)} ${esc(a.className)}</h3><span class="status ${esc(a.status)}">${esc(C.my.status[a.status] || a.status)}</span></div>
+        return `<article class="order-card status-${esc(a.status)} admin-item" data-id="${esc(a.id)}">
+          <div class="order-head"><strong>${esc(a.school)} ${esc(a.className)}</strong><span class="status ${esc(a.status)}">${esc(C.my.status[a.status] || a.status)}</span></div>
           <div class="meta">${esc(a.teacher)}｜${esc(a.contact)}｜${esc(a.email)}<br>
-            代碼 <b>${esc(a.classId)}</b>｜${esc((a.plan || "").toUpperCase())} ${a.billing === "year" ? "年繳" : "月繳"}${a.trial ? "｜試用" : ""}｜${esc(fmtDate(toDate(a.createdAt)))}
+            代碼 <b>${esc(a.classId)}</b>｜${esc((a.plan || "").toUpperCase())} ${a.billing === "year" ? "年繳" : "月繳"}${a.trial ? `｜${esc(A.trial)}` : ""}｜${esc(fmtDate(toDate(a.createdAt)))}
             ${a.note ? `<br>備註：${esc(a.note)}` : ""}</div>
           <div class="edit">
             <label>${esc(C.apply.plan)}<select name="plan">${["go", "pro", "vip"].map((p) => `<option value="${p}" ${a.plan === p ? "selected" : ""}>${p.toUpperCase()}</option>`).join("")}</select></label>
-            <label>${esc(A.expiresAt)}<input type="date" name="exp" value="${iso}"></label>
+            <label>${esc(A.expiresAt)}<input type="date" name="exp" value="${isoDate(exp)}"></label>
             <label>${esc(A.joinKey)}<input name="key" value="${esc(a.joinKey || randomKey())}" maxlength="20"></label>
             <button class="btn btn-small" data-act="approve">${esc(a.status === "approved" ? A.save : A.approve)}</button>
-            ${a.status === "pending" ? `<button class="btn btn-small btn-pink" data-act="reject">${esc(A.reject)}</button>` : ""}
-          </div></div>`;
+            ${a.status === "pending" ? `<button class="btn btn-small btn-danger" data-act="reject">${esc(A.reject)}</button>` : ""}
+          </div></article>`;
       }).join("");
-      $$("[data-act]", el).forEach((b) => b.addEventListener("click", () => adminAction(b)));
-    } catch (e) { $("#admin-list").innerHTML = `<div class="card"><p class="msg">讀取失敗：${esc(e.message)}</p></div>`; }
+    } else if (adminTab === "classes") {
+      const list = (adminData.classes || []).filter((c) => {
+        const d = daysLeft(toDate(c.expiresAt));
+        const ok = filter === "all" || (filter === "expired" && d !== null && d < 0) || (filter === "soon" && d !== null && d >= 0 && d <= 7) || (filter === "active" && d !== null && d >= 0);
+        return ok && match(c.id, c.school, c.className);
+      }).sort((a, b) => (toDate(a.expiresAt) || 0) - (toDate(b.expiresAt) || 0));
+      n = list.length;
+      html = `<div class="tenant-grid">` + list.map((c) => {
+        const d = daysLeft(toDate(c.expiresAt));
+        const left = d === null ? "-" : d < 0 ? A.expired : A.daysLeft.replace("{n}", d);
+        return `<button class="tenant-card ${d !== null && d < 0 ? "expired" : d !== null && d <= 7 ? "soon" : ""}" type="button" data-class="${esc(c.id)}">
+          <span class="tenant-head"><strong>${esc(c.id)}</strong><span class="plan-chip ${esc(c.plan)}">${esc((c.plan || "").toUpperCase())}</span></span>
+          <span class="tenant-sub">${esc(c.school || "")} ${esc(c.className || "")}</span>
+          <span class="tenant-info"><span>${esc(fmtDate(toDate(c.expiresAt)))}</span><b>${esc(left)}</b></span></button>`;
+      }).join("") + `</div>`;
+    } else {
+      const list = (adminData.teachers || []).filter((t) => (filter === "all" || (filter === "homeroom" && t.homeroom) || (filter === "subject" && t.subject)) && match(t.name, t.school, t.email, t.county))
+        .sort((a, b) => String(a.school || "").localeCompare(String(b.school || ""), "zh-Hant"));
+      n = list.length;
+      html = `<div class="tenant-grid">` + list.map((t) => `<div class="tenant-card teacher">
+          <span class="tenant-head"><span class="mini-avatar">${esc((t.name || t.email || "?").replace(/老師$/, "").charAt(0))}</span><strong>${esc(t.name || "-")}</strong></span>
+          <span class="tenant-sub">${esc(t.county || "")} ${esc(t.school || "")}</span>
+          <span class="tenant-sub">${esc(t.email || "")}</span>
+          <span class="role-tags left">${t.homeroom ? `<span class="role-tag">${esc(A.homeroom)} ${esc(t.grade || "")}${esc(t.classNo || "")}班</span>` : ""}${t.subject ? `<span class="role-tag sub">${esc(A.subject)} ${esc((t.subjects || []).join("、"))}</span>` : ""}</span>
+        </div>`).join("") + `</div>`;
+    }
+    $("#admin-list").innerHTML = html;
+    $("#admin-count").textContent = A.count.replace("{n}", n);
+    $("#admin-empty").hidden = n > 0; $("#admin-empty").textContent = A.empty;
   }
 
+  $$("[data-admin-tab]").forEach((b) => b.addEventListener("click", () => { adminTab = b.dataset.adminTab; $("#admin-search").value = ""; renderAdmin(); }));
+  $("#admin-search").addEventListener("input", drawAdminList);
+  $("#admin-filter").addEventListener("change", drawAdminList);
+  $("#admin-reload").addEventListener("click", async () => { adminData[adminTab] = null; await renderAdmin(); indicator(C.admin.reloaded, "success"); });
+  $("#admin-list").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-act]"); if (btn) return adminAction(btn);
+    const card = e.target.closest("[data-class]"); if (card) openClassModal(card.dataset.class);
+  });
+
   async function adminAction(btn) {
-    const card = btn.closest(".admin-item"), id = card.dataset.id;
+    const card = btn.closest(".admin-item"), id = card.dataset.id, A = C.admin;
     btn.disabled = true;
     try {
       if (btn.dataset.act === "reject") {
         await db.doc(`applications/${id}`).update({ status: "rejected" });
-        toast("已設為不通過");
       } else {
         const app = (await db.doc(`applications/${id}`).get()).data();
         const plan = $("[name=plan]", card).value;
@@ -652,11 +719,46 @@
         batch.set(db.doc(`classSecrets/${app.classId}`), { joinKey: key });
         batch.update(db.doc(`applications/${id}`), { status: "approved", plan, expiresAt: ts, joinKey: key });
         await batch.commit();
-        toast(C.admin.done);
+        adminData.classes = null;
       }
-      renderAdmin();
-    } catch (e) { toast("失敗：" + e.message); btn.disabled = false; }
+      indicator(btn.dataset.act === "reject" ? A.saved : A.done, "success");
+      adminData.apps = null; renderAdmin();
+    } catch (e) { indicator(A.failed + e.message, "error"); btn.disabled = false; }
   }
+
+  // 班級詳細：改方案、延長到期日、換加入碼
+  let classEditing = null;
+  function openClassModal(id) {
+    const c = (adminData.classes || []).find((x) => x.id === id); if (!c) return;
+    classEditing = c;
+    const f = $("#class-form");
+    $("#class-modal-title").textContent = c.id;
+    $("#class-modal-sub").textContent = `${c.school || ""} ${c.className || ""}`;
+    f.plan.value = c.plan || "pro";
+    f.exp.value = isoDate(toDate(c.expiresAt) || new Date());
+    f.key.value = ""; $("#class-msg").textContent = "";
+    $("#class-modal").hidden = false; document.body.classList.add("lock");
+  }
+  const closeClassModal = () => { $("#class-modal").hidden = true; document.body.classList.remove("lock"); };
+  $("#class-modal-close").addEventListener("click", closeClassModal);
+  $("#class-modal").addEventListener("click", (e) => { if (e.target.id === "class-modal") closeClassModal(); });
+  $$("[data-add-days]").forEach((b) => b.addEventListener("click", () => {
+    const f = $("#class-form"), base = new Date(f.exp.value), from = isNaN(base) || base < new Date() ? new Date() : base;
+    f.exp.value = isoDate(addDays(+b.dataset.addDays, from));
+  }));
+  $("#class-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const f = ev.target, c = classEditing; if (!c) return;
+    try {
+      const ts = firebase.firestore.Timestamp.fromDate(new Date(f.exp.value + "T23:59:59"));
+      const batch = db.batch();
+      batch.set(db.doc(`plans/${c.id}`), { plan: f.plan.value, expiresAt: ts }, { merge: true });
+      if (f.key.value.trim()) batch.set(db.doc(`classSecrets/${c.id}`), { joinKey: f.key.value.trim() });
+      await batch.commit();
+      closeClassModal(); indicator(C.admin.saved, "success");
+      adminData.classes = null; renderAdmin();
+    } catch (e) { $("#class-msg").textContent = C.admin.failed + e.message; }
+  });
 
   // ---------- 開始 ----------
   fillText();

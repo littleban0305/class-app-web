@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.8.1",
+  version: "v0.9.0",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -81,11 +81,22 @@ window.CONTENT = {
     title: "管理",
     notAdmin: "你不是管理員",
     uidHint: "你的帳號 UID（要設成管理員，在 Firebase Console 建 admins/這串 UID）：",
-    pending: "待審核", all: "全部申請",
+    tabApps: "申請", tabClasses: "班級", tabTeachers: "老師",
+    reload: "重新整理", reloaded: "已更新", loading: "讀取中…", saved: "已儲存", failed: "失敗：",
+    search: { apps: "搜尋學校、班級、老師", classes: "搜尋班級代碼、學校", teachers: "搜尋名字、學校、Email" },
+    filters: {
+      apps: [["pending", "待審核"], ["approved", "已開通"], ["rejected", "不通過"], ["all", "全部"]],
+      classes: [["all", "全部"], ["active", "使用中"], ["soon", "7 天內到期"], ["expired", "已到期"]],
+      teachers: [["all", "全部"], ["homeroom", "班導"], ["subject", "科任"]]
+    },
+    count: "{n} 筆",
     approve: "開通", reject: "不通過", save: "儲存",
-    expiresAt: "到期日", joinKey: "加入碼", regen: "重新產生",
-    done: "已開通，班級代碼和加入碼已經給老師", empty: "目前沒有申請"
+    expiresAt: "到期日", joinKey: "加入碼",
+    done: "已開通，班級代碼和加入碼已經給老師", empty: "沒有資料",
+    daysLeft: "剩 {n} 天", expired: "已到期", trial: "試用",
+    homeroom: "班導", subject: "科任"
   },
+
   login: {
     title: "登入 / 註冊", emailTitle: "電子郵件", go: "繼續", autoHint: "沒有帳號會自動幫你註冊",
     google: "使用 Google 繼續", email: "電子郵件", password: "密碼", confirm: "確認密碼",
