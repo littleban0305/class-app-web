@@ -199,12 +199,23 @@
   const HERO_MS = { seats: 7000, pick: 7000, diary: 7000, checkin: 7000, vote: 4000, rating: 7000, theme: 7500 };
   let heroI = 0, heroTimer = null;
   function heroShow() {
-    const list = C.home.features, [k, name] = list[heroI];
+    const list = C.home.features, [k] = list[heroI];
     // 每次重新放一份 SVG，動畫才會從頭開始；id 加上 -h，不會跟下面輪播的撞到
-    const svg = (ART[k] || "").replace(/id="([^"]+)"/g, 'id="$1-h"').replace(/url\(#([^)]+)\)/g, "url(#$1-h)");
-    $("#hero-stage").innerHTML = `<svg viewBox="0 0 200 130">${svg}</svg>`;
-    $("#hero-label").textContent = name;
-    $("#hero-dots").innerHTML = list.map((_, i) => `<i class="${i === heroI ? "on" : ""}"></i>`).join("");
+    const svg = (ART[k] || "").replace(/id="([^"]+)"/g, 'id="$1-h' + heroI + '"').replace(/url\(#([^)]+)\)/g, "url(#$1-h" + heroI + ")")
+      .replace(/rx="14"/g, 'rx="0"'); // 整個長方形都填滿，四角不要留圓角
+    const stage = $("#hero-stage"), old = stage.querySelector(".hero-slide:last-child");
+    const slide = document.createElement("div");
+    slide.className = "hero-slide";
+    slide.innerHTML = `<svg viewBox="20 8 160 114" preserveAspectRatio="xMidYMid slice">${svg}</svg>`;
+    if (old) {
+      // 一張接一張往左滑
+      slide.style.transform = "translateX(100%)";
+      stage.appendChild(slide);
+      slide.getBoundingClientRect();
+      slide.style.transform = "translateX(0)";
+      old.style.transform = "translateX(-100%)";
+      setTimeout(() => old.remove(), 700);
+    } else stage.appendChild(slide);
     clearTimeout(heroTimer);
     heroTimer = setTimeout(() => { heroI = (heroI + 1) % list.length; heroShow(); }, HERO_MS[k] || 6000);
   }
