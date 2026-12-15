@@ -8,6 +8,7 @@ rules_version = '2';
 // - admins/{uid}：管理員名單（只能在 Firebase Console 手動新增）
 // - applications/{id}：官網的方案申請；老師只能看、只能新增自己的；審核只有管理員能做
 // - users/{uid}：老師的完善資料（身分可以同時是班導和科任）；只有本人能讀寫
+// - settings/chatbot：官網小幫手「小班」的設定；大家能讀，只有管理員能改
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -67,13 +68,13 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // 老師的完善資料：只有本人能讀寫；管理員可以讀
     // 小幫手設定：大家都能讀（聊天要用），只有管理員能改
     match /settings/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
+    // 老師的完善資料：只有本人能讀寫；管理員可以讀
     match /users/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
       allow create, update: if signedIn() && request.auth.uid == uid;
