@@ -198,12 +198,12 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 @keyframes ckLate { 0%, 46% { opacity: 0; transform: scale(.9); } 49% { opacity: 1; transform: scale(1.05); } 51%, 90% { opacity: 1; transform: scale(1); } 95%, 100% { opacity: 0; } }
 .a-ck-time { animation-name: ckTime; }
 @keyframes ckTime { 0%, 26% { transform: translateY(0); } 32%, 92% { transform: translateY(-28px); } 98%, 100% { transform: translateY(0); } }
-.a-vote-a { animation-name: barA; transform-origin: 0 50%; }
-.a-vote-b { animation-name: barB; transform-origin: 0 50%; }
-@keyframes barA { 0% { transform: scaleX(.05); } 55%, 88% { transform: scaleX(.78); } 100% { transform: scaleX(.05); } }
-@keyframes barB { 0% { transform: scaleX(.05); } 55%, 88% { transform: scaleX(.42); } 100% { transform: scaleX(.05); } }
-.a-vote-crown { animation-name: crown; opacity: 0; transform-origin: 50% 100%; }
-@keyframes crown { 0%, 55% { opacity: 0; transform: translateY(-6px); } 62%, 86% { opacity: 1; transform: translateY(0); } 95%, 100% { opacity: 0; } }
+.a-vote-a { animation-name: barA; }
+.a-vote-b { animation-name: barB; }
+@keyframes barA { 0% { width: 22px; } 55%, 88% { width: 87px; } 100% { width: 22px; } }
+@keyframes barB { 0% { width: 22px; } 55%, 88% { width: 47px; } 100% { width: 22px; } }
+.a-vote-crown { animation-name: crown; opacity: 0; transform-box: view-box !important; }
+@keyframes crown { 0%, 55% { opacity: 0; transform: translate(120px, 18px) scale(.6); } 60% { opacity: 1; transform: translate(120px, 26px) scale(1.15); } 64%, 86% { opacity: 1; transform: translate(120px, 26px) scale(1); } 95%, 100% { opacity: 0; transform: translate(120px, 26px); } }
 .a-star { animation-name: star; opacity: 0; transform-origin: 50% 50%; }
 .a-s0 { animation-delay: 0s; } .a-s1 { animation-delay: .25s; } .a-s2 { animation-delay: .5s; } .a-s3 { animation-delay: .75s; }
 .a-s4 { animation-name: none; }

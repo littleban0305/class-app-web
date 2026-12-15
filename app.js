@@ -110,11 +110,16 @@
       return g;
     })(),
     // 投票：兩邊長條一直長，贏的那邊戴皇冠
-    vote: `<rect x="30" y="8" width="140" height="114" rx="14" fill="#E3F4F4"/>${T(100, 28, "午餐吃什麼？", 12, INK)}
-      <rect x="44" y="40" width="112" height="22" rx="11" fill="#fff"/><rect class="a-vote-a" x="44" y="40" width="112" height="22" rx="11" fill="#FFD803"/>${T(62, 55.5, "麵", 11, INK)}
-      <rect x="44" y="72" width="112" height="22" rx="11" fill="#fff"/><rect class="a-vote-b" x="44" y="72" width="112" height="22" rx="11" fill="#b9a6ff"/>${T(62, 87.5, "飯", 11, INK)}
-      <g class="a-vote-crown"><path d="M140 30l4-9 4 6 4-6 4 9z" fill="#FFD803" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/></g>
-      ${T(100, 112, "全班 30 票", 10, "#7a7799")}`,
+    vote: `<rect x="30" y="8" width="140" height="114" rx="14" fill="#E3F4F4"/>
+      <rect x="44" y="22" width="50" height="9" rx="4.5" fill="#b9b6d3"/>
+      <rect x="44" y="46" width="112" height="22" rx="11" fill="#fff"/><rect class="a-vote-a" x="44" y="46" width="112" height="22" rx="11" fill="#FFD803"/>
+      <rect x="44" y="80" width="112" height="22" rx="11" fill="#fff"/><rect class="a-vote-b" x="44" y="80" width="112" height="22" rx="11" fill="#b9a6ff"/>
+      <g class="a-vote-crown" transform="translate(120 26)">
+        <path d="M2 17L0 4l7 5 5-9 5 9 7-5-2 13z" fill="#FFD803" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+        <rect x="1.5" y="16" width="21" height="4.5" rx="2" fill="#f5b700" stroke="${INK}" stroke-width="1.6"/>
+        <circle cx="0" cy="4" r="2" fill="#FF9FBD" stroke="${INK}" stroke-width="1.2"/><circle cx="12" cy="0" r="2.2" fill="#7fe0c0" stroke="${INK}" stroke-width="1.2"/><circle cx="24" cy="4" r="2" fill="#8fc0ff" stroke="${INK}" stroke-width="1.2"/>
+        <circle cx="12" cy="11" r="1.8" fill="#fff"/>
+      </g>`,
     // 教師評分：右下角小視窗，星星一顆一顆亮，最後按勾勾
     rating: `<rect x="14" y="40" width="172" height="62" rx="31" fill="#fff" stroke="#FFD803" stroke-width="3" class="a-rate-glow"/>
       <circle cx="46" cy="71" r="23" fill="#FFD803" stroke="${INK}" stroke-width="2"/><path class="a-rate-logo" d="${starPath(46, 72, 11)}" fill="#fff" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
