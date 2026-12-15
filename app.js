@@ -93,10 +93,10 @@
     checkin: (() => {
       const F = "'Chiron GoRound TC', sans-serif";
       let g = `<rect x="20" y="8" width="160" height="114" rx="14" fill="#E3F4F4"/>
-        <clipPath id="ckclip"><rect x="60" y="14" width="80" height="26"/></clipPath>
+        <clipPath id="ckclip"><rect x="40" y="12" width="120" height="28"/></clipPath>
         <g clip-path="url(#ckclip)"><g class="a-ck-time">
-          ${T(100, 35, "07:29", 20, "#FFD803", `stroke="${INK}" stroke-width="3.5" paint-order="stroke"`)}
-          ${T(100, 63, "07:30", 20, "#FFD803", `stroke="${INK}" stroke-width="3.5" paint-order="stroke"`)}
+          ${T(101, 35, "07:29", 20, "#FFD803", `stroke="${INK}" stroke-width="3.5" paint-order="stroke" letter-spacing="2"`)}
+          ${T(101, 63, "07:30", 20, "#FFD803", `stroke="${INK}" stroke-width="3.5" paint-order="stroke" letter-spacing="2"`)}
         </g></g>`;
       const card = (x, n, girl) => `<rect x="${x}" y="48" width="50" height="56" rx="11" fill="${girl ? "#FFE1EC" : "#DCEBFF"}" stroke="${girl ? "#F4B7CB" : "#B5CDF0"}" stroke-width="2"/>
         ${T(x + 25, 66, n, 12, INK)}<rect x="${x + 12}" y="74" width="26" height="7" rx="3.5" fill="#b9b6d3"/>`;
@@ -173,7 +173,7 @@
         `</g>
         <rect x="40" y="30" width="58" height="48" rx="7" fill="rgba(255,255,255,.8)"/>` +
         [0, 1, 2, 3, 4, 5].map((i) => `<rect x="${46 + (i % 3) * 16}" y="${38 + Math.floor(i / 3) * 18}" width="12" height="12" rx="3" fill="${i % 2 ? "#FFE1EC" : "#DCEBFF"}" stroke="${i % 2 ? "#F4B7CB" : "#B5CDF0"}" stroke-width="1"/>`).join("") +
-        `${T(135, 60, "10:00", 18, "#FFD803", 'stroke="' + INK + '" stroke-width="3" paint-order="stroke"')}
+        `${T(136, 60, "10:00", 18, "#FFD803", 'stroke="' + INK + '" stroke-width="3" paint-order="stroke" letter-spacing="1.8"')}
         <rect x="88" y="106" width="24" height="9" fill="#3a3566"/><rect x="72" y="115" width="56" height="6" rx="3" fill="#3a3566" stroke="rgba(255,255,255,.3)" stroke-width="1"/>`;
       return g;
     })()
@@ -213,7 +213,7 @@
       const x = 33 + c * 26, y = 54 + r * 28, girl = i % 2 === 1;
       g += `<rect x="${x}" y="${y}" width="20" height="20" rx="6" fill="${girl ? "#FFE1EC" : "#DCEBFF"}" stroke="${girl ? "#F4B7CB" : "#B5CDF0"}" stroke-width="1.6"/>${T(x + 10, y + 13.5, i + 1, 9, INK)}`;
     });
-    g += `<text id="hs-clock" x="142" y="66" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="24" fill="#FFD803" stroke="${INK}" stroke-width="3.5" paint-order="stroke">10:00</text>
+    g += `<text id="hs-clock" x="144" y="65" text-anchor="middle" letter-spacing="2" font-family="Fredoka, sans-serif" font-weight="700" font-size="21" fill="#FFD803" stroke="${INK}" stroke-width="3.5" paint-order="stroke">10:00</text>
         ${T(142, 80, "數學課", 8, INK)}`;
     ["#FFE58A", "#FFC9D7", "#BDEBD7", "#D9CCFF"].forEach((c, i) => { g += `<circle cx="${121 + i * 14}" cy="100" r="5.5" fill="${c}" stroke="${INK}" stroke-width="1.3"/>`; });
     // 大屏上方跳出的通知
