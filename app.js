@@ -218,9 +218,9 @@
       const x = 33 + c * 26, y = 54 + r * 28, girl = i % 2 === 1;
       g += `<rect x="${x}" y="${y}" width="20" height="20" rx="6" fill="${girl ? "#FFE1EC" : "#DCEBFF"}" stroke="${girl ? "#F4B7CB" : "#B5CDF0"}" stroke-width="1.6"/>${T(x + 10, y + 13.5, i + 1, 9, INK)}`;
     });
-    g += `<text id="hs-clock" x="144" y="65" text-anchor="middle" letter-spacing="2.6" font-family="Fredoka, sans-serif" font-weight="700" font-size="20" fill="#FFD803" stroke="${INK}" stroke-width="3" paint-order="stroke">10:00</text>
-        ${T(142, 80, "數學課", 8, INK)}`;
-    ["#FFE58A", "#FFC9D7", "#BDEBD7", "#D9CCFF"].forEach((c, i) => { g += `<circle cx="${121 + i * 14}" cy="100" r="5.5" fill="${c}" stroke="${INK}" stroke-width="1.3"/>`; });
+    g += `<text id="hs-clock" x="154" y="65" text-anchor="middle" letter-spacing="2.6" font-family="Fredoka, sans-serif" font-weight="700" font-size="20" fill="#FFD803" stroke="${INK}" stroke-width="3" paint-order="stroke">10:00</text>
+        ${T(153, 80, "數學課", 8, INK)}`;
+    ["#FFE58A", "#FFC9D7", "#BDEBD7", "#D9CCFF"].forEach((c, i) => { g += `<circle cx="${132 + i * 14}" cy="100" r="5.5" fill="${c}" stroke="${INK}" stroke-width="1.3"/>`; });
     // 大屏上方跳出的通知
     g += `<g class="hs-notice">
           <rect x="52" y="20" width="106" height="18" rx="9" fill="#FFD803" stroke="${INK}" stroke-width="1.4"/>
