@@ -464,3 +464,37 @@ body.lock { overflow: hidden; }
 /* 表單欄位不能比畫面寬（下拉選單、有學校清單的輸入框會自己撐開） */
 .form label, .two > *, .pf-block, .form { min-width: 0; }
 .form input, .form select, .form textarea { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+
+/* ---------- 頭像、個人頁面（照 ShareACC 的 account-card 版面） ---------- */
+.header-avatar { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font: 800 17px var(--font); box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px rgba(255,216,3,.45); transition: transform .15s, box-shadow .15s; }
+.header-avatar:hover { transform: scale(1.06); box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px rgba(255,216,3,.7); }
+.header-avatar img, .account-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.account-layout { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); align-items: start; gap: 16px; }
+.account-identity { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.account-avatar { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; margin-bottom: 6px; background: var(--accent); color: var(--on-accent); font: 800 38px var(--font); box-shadow: 0 0 0 4px var(--surface), 0 0 0 5px rgba(255,216,3,.45), 0 0 30px rgba(255,216,3,.18); }
+.account-identity h3 { margin: 0; max-width: 100%; font-size: 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.account-sub { margin: 0; max-width: 100%; color: var(--muted); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.account-provider { padding: 3px 10px; border-radius: 999px; background: rgba(255,216,3,.12); color: var(--accent); font-size: 11px; font-weight: 700; }
+.account-provider:empty { display: none; }
+.role-tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.role-tag { padding: 3px 10px; border-radius: 999px; background: rgba(127,224,192,.14); color: var(--mint); font-size: 12px; font-weight: 700; }
+.account-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.account-actions .btn { width: 100%; }
+.btn-danger { background: transparent; color: #ff8a8a; border-color: rgba(255,138,138,.6); box-shadow: none; }
+.btn-danger:hover { background: rgba(255,138,138,.08); box-shadow: none; }
+.account-main { display: grid; gap: 16px; min-width: 0; }
+.account-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.account-heading h3 { margin: 0; font-size: 16px; }
+.account-heading .more { color: var(--accent); font-size: 13px; }
+.kv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.kv-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.kv-list li:last-child { border-bottom: 0; }
+.kv-list span { color: var(--muted); }
+.kv-list strong { text-align: right; word-break: break-all; }
+.chip span.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+.page-head { display: flex; flex-direction: column; gap: 4px; }
+.back-link { color: var(--accent); font-size: 14px; }
+@media (max-width: 760px) {
+  .account-layout { grid-template-columns: 1fr; }
+  .header-avatar { width: 36px; height: 36px; font-size: 15px; }
+}

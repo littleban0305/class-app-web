@@ -180,8 +180,8 @@
   };
 
   let auth = null, db = null, user = null, isAdmin = false, billing = "month", authReady = false;
-  const NEED_LOGIN = ["plans", "apply", "my", "admin", "profile"];
-  const NEED_PROFILE = ["plans", "apply", "my"]; // 這幾頁要先完善資料
+  const NEED_LOGIN = ["plans", "apply", "my", "admin", "profile", "me"];
+  const NEED_PROFILE = ["plans", "apply", "my", "me"]; // 這幾頁要先完善資料
   let profile = null; // users/{uid}
   let pendingHash = ""; // 沒登入時想去的頁面，登入完成後自動跳過去
 
@@ -326,10 +326,11 @@
     }
     const page = $(`[data-page="${name}"]`) ? name : "home";
     $$(".page").forEach((p) => (p.hidden = p.dataset.page !== page));
-    $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.route === page));
+    $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.route === page || (page === "profile" && a.dataset.route === "me")));
     window.scrollTo(0, 0);
     if (page === "apply") openApply(params);
     if (page === "profile") renderProfile();
+    if (page === "me") renderMe();
     if (page === "my") renderMy();
     if (page === "admin") renderAdmin();
 
@@ -361,9 +362,7 @@
       document.body.classList.toggle("no-nav", !user);
       if (user && pendingHash) { const h = pendingHash; pendingHash = ""; history.replaceState(null, "", h); }
       $("#btn-login").hidden = !!user;
-      $("#btn-logout").hidden = !user;
-      $("#who").hidden = !user;
-      $("#who").textContent = user ? (user.displayName || user.email) : "";
+      renderHeaderAvatar();
       $("#nav-admin").hidden = !isAdmin;
       $("#nav").hidden = !user; // 沒登入不顯示分頁列
       route();
@@ -423,6 +422,42 @@
   });
   $("#btn-logout").addEventListener("click", () => auth.signOut().then(() => (location.hash = "#home")));
 
+  // ---------- 頭像、個人頁面（照 ShareACC：有 Google 大頭貼就用，沒有就顯示名字第一個字） ----------
+  function avatarInitial() {
+    const n = (profile && profile.name) || (user && (user.displayName || user.email)) || "?";
+    return n.replace(/老師$/, "").trim().charAt(0).toUpperCase() || "?";
+  }
+  function fillAvatar(el) {
+    el.replaceChildren();
+    const url = user && user.photoURL;
+    if (url) {
+      const img = document.createElement("img");
+      img.alt = ""; img.referrerPolicy = "no-referrer"; img.src = url;
+      img.addEventListener("error", () => { el.textContent = avatarInitial(); });
+      el.append(img);
+    } else el.textContent = avatarInitial();
+  }
+  function renderHeaderAvatar() {
+    const a = $("#header-avatar");
+    a.hidden = !user;
+    if (user) fillAvatar(a);
+  }
+  function renderMe() {
+    const p = profile || {}, M = C.me;
+    fillAvatar($("#me-avatar"));
+    $("#me-name").textContent = p.name || user.displayName || "";
+    $("#me-email").textContent = user.email || "";
+    const google = (user.providerData || []).some((x) => x.providerId === "google.com");
+    $("#me-provider").textContent = google ? M.providerGoogle : M.providerEmail;
+    $("#me-roles").innerHTML = [p.homeroom ? M.roleHomeroom : "", p.subject ? M.roleSubject : ""].filter(Boolean).map((r) => `<span class="role-tag">${esc(r)}</span>`).join("");
+    const kv = (k, v) => `<li><span>${esc(k)}</span><strong>${esc(v || "-")}</strong></li>`;
+    $("#me-basic").innerHTML = kv(M.county, p.county) + kv(M.school, p.school) + kv(M.contact, p.contact);
+    $("#me-homeroom-card").hidden = !p.homeroom;
+    $("#me-homeroom").innerHTML = p.homeroom ? kv(M.grade, `${p.grade}${p.classNo}班`) : "";
+    $("#me-subject-card").hidden = !p.subject;
+    $("#me-subjects").innerHTML = (p.subjects || []).map((x) => `<span class="chip"><span class="on">${esc(x)}</span></span>`).join("");
+  }
+
   // ---------- 完善資料（users/{uid}）：可以同時是班導和科任 ----------
   let schoolList = null; // schools.json：{ 縣市: [學校, ...] }
   async function loadSchools() {
@@ -452,6 +487,9 @@
     if (p.grade) f.grade.value = p.grade;
     f.classNo.value = p.classNo || "";
     $("#pf-school").placeholder = P.schoolHint;
+    // 已經填過 → 這頁變成「編輯資料」，上面有回個人頁面
+    $("#profile-title").textContent = profile ? C.me.editTitle : P.title;
+    $("#profile-back").hidden = !profile;
     $("#profile-msg").textContent = "";
     syncRoleBoxes();
     fillSchools();
@@ -477,7 +515,8 @@
       await db.doc(`users/${user.uid}`).set(data, { merge: true });
       profile = data;
       toast(P.saved);
-      const h = pendingHash || "#my"; pendingHash = "";
+      renderHeaderAvatar();
+      const h = pendingHash || "#me"; pendingHash = "";
       location.hash = h;
     } catch (e) { msg.textContent = "儲存失敗：" + e.message; }
   });

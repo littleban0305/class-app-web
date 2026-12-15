@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.7.3",
+  version: "v0.8.0",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -42,6 +42,14 @@ window.CONTENT = {
     note: "備註（選填）", agree: "我已閱讀並同意服務條款",
     submit: "送出申請", needLogin: "要先登入才能申請",
     sent: "申請已送出，開通後會在「我的班級」顯示", trialUsed: "這個帳號已經試用過了"
+  },
+  me: {
+    title: "個人頁面", edit: "編輯資料", back: "← 個人頁面", editTitle: "編輯資料",
+    basic: "基本資料", county: "縣市", school: "學校", contact: "聯絡方式",
+    homeroomTitle: "我帶的班級", grade: "班級", plan: "方案", viewClass: "查看班級",
+    subjectTitle: "任教科目",
+    roleHomeroom: "班導", roleSubject: "科任老師",
+    providerGoogle: "Google 帳號", providerEmail: "電子郵件帳號"
   },
   profile: {
     title: "完善資料",
