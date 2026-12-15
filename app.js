@@ -447,9 +447,6 @@
     fillAvatar($("#me-avatar"));
     $("#me-name").textContent = p.name || user.displayName || "";
     $("#me-email").textContent = user.email || "";
-    const google = (user.providerData || []).some((x) => x.providerId === "google.com");
-    $("#me-provider").textContent = google ? M.providerGoogle : M.providerEmail;
-    $("#me-roles").innerHTML = [p.homeroom ? M.roleHomeroom : "", p.subject ? M.roleSubject : ""].filter(Boolean).map((r) => `<span class="role-tag">${esc(r)}</span>`).join("");
     const kv = (k, v) => `<li><span>${esc(k)}</span><strong>${esc(v || "-")}</strong></li>`;
     $("#me-basic").innerHTML = kv(M.county, p.county) + kv(M.school, p.school) + kv(M.contact, p.contact);
     $("#me-homeroom-card").hidden = !p.homeroom;
