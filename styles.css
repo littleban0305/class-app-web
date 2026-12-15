@@ -561,3 +561,15 @@ button.tenant-card:hover { background: var(--surface-2); border-color: rgba(255,
 @media (max-width: 760px) {
   .admin-search { flex: 1 1 100%; }
 }
+
+/* 首頁「購買福利」＋方案卡：電腦版左右排，手機版只留購買福利 */
+.perks-row { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.perks-row .perks { max-width: none; margin: 0; }
+.perks-row .perks .checks { flex: 1; }
+.home-plans { padding-top: 12px; }
+@media (max-width: 1000px) {
+  .perks-row { grid-template-columns: 1fr; }
+  .perks-row .perks { max-width: 520px; margin: 0 auto; }
+  .home-plans { display: none; }
+}
+.plan-inner .checks, .perks .checks { align-content: start; }

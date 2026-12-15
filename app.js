@@ -283,8 +283,12 @@
 
   // ---------- 方案卡片 ----------
   function renderPlans() {
+    $("#plan-cards").innerHTML = planCardsHtml(billing);
+    $("#home-plans").innerHTML = planCardsHtml("month"); // 首頁電腦版：放在購買福利右邊
+  }
+  function planCardsHtml(billing) {
     const P = C.plans;
-    $("#plan-cards").innerHTML = P.list.filter((p) => billing !== "year" || p.year != null).map((p) => {
+    return P.list.filter((p) => billing !== "year" || p.year != null).map((p) => {
       const yearly = billing === "year";
       const price = yearly ? p.year : p.month;
       const priceHtml = price == null
