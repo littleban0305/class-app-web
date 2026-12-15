@@ -67,22 +67,24 @@
         <g class="a-pk-cur">${cursor}</g>`;
       return g;
     })(),
-    // 聯絡簿（跟大屏一樣、簡化）：封面往上翻開 → 今天的聯絡事項 → 封面蓋回去
+    // 聯絡簿（跟大屏一樣、簡化）：封面往上翻開 → 事項（灰色長條＋編號）一條條出現 → 封面蓋回去
     diary: (() => {
       const F = "'Chiron GoRound TC', sans-serif";
-      let g = `<path d="M40 20h120v94a8 8 0 0 1-8 8H48a8 8 0 0 1-8-8z" fill="#FFFDF5" stroke="${INK}" stroke-width=".8"/>`;
-      [62, 78, 94, 110].forEach((y) => { g += `<path d="M41 ${y}h118" stroke="#E7E1CF" stroke-width=".8"/>`; });
-      g += `<text x="52" y="46" font-family="${F}" font-weight="900" font-size="11" fill="${INK}">12 月 15 日</text>
-        <text x="113" y="46" font-family="${F}" font-weight="700" font-size="6.5" fill="#5A5F75">星期二</text>
-        <rect x="128" y="25" width="26" height="10" rx="5" fill="#FFD803"/>${T(141, 32.3, "＋ 新增", 5.5, INK)}`;
-      ["帶美術用具", "數學習作 p.32", "週五英文小考"].forEach((t, i) => {
-        g += `<g class="a-dl a-dl${i}"><text x="52" y="${59 + i * 16}" font-family="${F}" font-size="8" fill="#5A5F75">${i + 1}.</text>
-          <text x="62" y="${59 + i * 16}" font-family="${F}" font-weight="700" font-size="8" fill="${INK}">${t}</text></g>`;
+      const page = "M40 20h120v94a10 10 0 0 1-10 10H50a10 10 0 0 1-10-10z";
+      let g = `<path d="${page}" transform="translate(0 3)" fill="rgba(0,0,0,.25)"/>
+        <path d="${page}" fill="#FFFDF5"/>`;
+      [64, 82, 100].forEach((y) => { g += `<path d="M48 ${y}h104" stroke="#EFE9D8" stroke-width="1"/>`; });
+      g += `<text x="52" y="46" font-family="${F}" font-weight="900" font-size="12" fill="${INK}">12 月 15 日</text>
+        <circle cx="144" cy="38" r="8" fill="#FFD803"/><path d="M144 34.5v7M140.5 38h7" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>`;
+      [44, 32, 38].forEach((w, i) => {
+        const y = 52 + i * 18;
+        g += `<g class="a-dl a-dl${i}">${T(56, y + 8.5, i + 1, 8, "#9a97b8")}<rect x="64" y="${y + 2}" width="${w * 1.6}" height="8" rx="4" fill="#d9d6ea"/></g>`;
       });
-      g += `<g class="a-dcover"><path d="M40 20h120v94a8 8 0 0 1-8 8H48a8 8 0 0 1-8-8z" fill="${INK}" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
-        ${T(100, 58, "班級軟體", 10, "#fff")}${T(100, 80, "聯絡簿", 15, "#fff")}${T(100, 94, "12/15", 7, "#FFD803")}</g>`;
-      g += `<rect x="38" y="8" width="124" height="14" rx="6" fill="${INK}" stroke="rgba(255,255,255,.35)" stroke-width="1"/>`;
-      [56, 78, 100, 122, 144].forEach((x) => { g += `<rect x="${x - 2}" y="11" width="4" height="8" rx="2" fill="#E3F4F4"/>`; });
+      g += `<g class="a-dcover"><path d="${page}" fill="#3a3566"/>
+        <rect x="58" y="50" width="84" height="44" rx="10" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
+        ${T(100, 70, "聯絡簿", 15, "#fff")}${T(100, 85, "12/15", 7.5, "#FFD803")}</g>`;
+      g += `<rect x="36" y="9" width="128" height="14" rx="7" fill="${INK}"/>`;
+      [58, 79, 100, 121, 142].forEach((x) => { g += `<rect x="${x - 2.5}" y="4" width="5" height="14" rx="2.5" fill="#cfcde6"/>`; });
       return g;
     })(),
     // 簽到：名單一個一個打勾，最後一個遲到
