@@ -136,9 +136,9 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 @keyframes seat5 { 0%, 32% { stroke: #B5CDF0; fill: #DCEBFF; } 35%, 92% { stroke: #FFD803; fill: #FFF6C4; stroke-width: 3.5px; } 97%, 100% { stroke: #B5CDF0; fill: #DCEBFF; } }
 /* 詳細資料：旁邊變暗，卡片從中間冒出來 */
 .a-seat-dim { animation-name: seatDim; opacity: 0; }
-@keyframes seatDim { 0%, 38% { opacity: 0; } 46%, 88% { opacity: .45; } 95%, 100% { opacity: 0; } }
+@keyframes seatDim { 0%, 38% { opacity: 0; } 46%, 88% { opacity: .54; } 95%, 100% { opacity: 0; } }
 .a-seat-card { animation-name: seatCard; opacity: 0; transform-origin: 50% 50%; }
-@keyframes seatCard { 0%, 38% { opacity: 0; transform: scale(.4); } 46% { opacity: 1; transform: scale(1.06); } 50%, 86% { opacity: 1; transform: scale(1); } 93%, 100% { opacity: 0; transform: scale(.85); } }
+@keyframes seatCard { 0%, 38% { opacity: 0; transform: scale(.85); } 46%, 86% { opacity: 1; transform: scale(1); } 93%, 100% { opacity: 0; transform: scale(.95); } }
 .a-pick-roll { animation-name: roll; animation-timing-function: cubic-bezier(.2,.7,.3,1) !important; }
 @keyframes roll { 0% { transform: translateY(0); } 55%, 90% { transform: translateY(-310px); } 100% { transform: translateY(0); } }
 .a-pick-name { animation-name: fadeUp; opacity: 0; }

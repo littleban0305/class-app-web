@@ -17,21 +17,31 @@
   const T = (x, y, t, size, fill, extra = "") => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Fredoka, 'Chiron GoRound TC', sans-serif" font-weight="700" font-size="${size}" fill="${fill}" ${extra}>${t}</text>`;
   const starPath = (x, y, r) => { let d = ""; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; d += (i ? "L" : "M") + (x + rr * Math.cos(a)).toFixed(1) + " " + (y + rr * Math.sin(a)).toFixed(1); } return d + "Z"; };
   // 圓角游標（尖端在 0,0）
-  const cursor = `<path d="M1.2 1.6C1.2.4 2.4-.2 3.3.6l13.4 11.6c.9.8.4 2.2-.8 2.3l-5.1.4 2.9 5.8c.4.8.1 1.7-.7 2.1l-1.6.8c-.8.4-1.7.1-2.1-.7L6.4 17l-3.4 3.1c-.8.7-1.8.2-1.8-.9z" fill="#fff" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  const cursor = `<path d="M2.2 2.4C1.6.9 3 -.4 4.5.3l14.6 6.9c1.6.8 1.3 3-.4 3.4l-5.9 1.4c-.6.1-1 .5-1.2 1.1l-2.4 5.6c-.7 1.6-3 1.5-3.5-.2z" fill="#fff" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`;
   const seatBox = (x, y, n, g, extra = "") => `<rect x="${x}" y="${y}" width="28" height="28" rx="8" fill="${g ? "#FFE1EC" : "#DCEBFF"}" stroke="${g ? "#F4B7CB" : "#B5CDF0"}" stroke-width="2.5" ${extra}/>${T(x + 14, y + 19.5, n, 14, INK)}`;
   const ART = {
     // 座位表：滑鼠移到 5 號 → 亮黃框 → 跳出同學資料
     seats: `<rect x="20" y="8" width="160" height="114" rx="14" fill="#E3F4F4"/>
       <rect x="66" y="16" width="68" height="15" rx="7.5" fill="#fff"/>${T(100, 27.5, "講台", 10, INK)}` +
       [[1,0,0],[2,1,0],[3,2,0],[4,0,1],[5,1,1],[6,2,1]].map(([n, c, r]) => seatBox(44 + c * 40, 40 + r * 38, n, n % 2 === 0, n === 5 ? 'class="a-seat5"' : "")).join("") +
-      `<rect class="a-seat-dim" x="20" y="8" width="160" height="114" rx="14" fill="${INK}"/>
+      `<rect class="a-seat-dim" x="20" y="8" width="160" height="114" rx="14" fill="#000"/>
       <g class="a-seat-card">
-        <rect x="56" y="26" width="88" height="78" rx="12" fill="#fff" stroke="${INK}" stroke-width="2"/>
-        <circle cx="100" cy="48" r="13" fill="#DCEBFF" stroke="#B5CDF0" stroke-width="2.5"/>
-        <circle cx="100" cy="45" r="4.5" fill="#B5CDF0"/><path d="M92 56a8 7 0 0 1 16 0" fill="#B5CDF0"/>
-        ${T(100, 75, "5 號  小華", 11, INK)}
-        <rect x="66" y="83" width="30" height="13" rx="6.5" fill="#FFE58A"/>${T(81, 92.5, "詳細", 7.5, INK)}
-        <rect x="104" y="83" width="30" height="13" rx="6.5" fill="#e8e6f2"/>${T(119, 92.5, "關閉", 7.5, INK)}
+        <clipPath id="seatcardclip"><rect x="44" y="24" width="112" height="84" rx="11"/></clipPath>
+        <g clip-path="url(#seatcardclip)">
+          <rect x="44" y="24" width="112" height="84" fill="#fff"/>
+          <rect x="44" y="24" width="112" height="32" fill="#DCEBFF"/>
+          <circle cx="62" cy="40" r="10.5" fill="#fff" stroke="#9a97b8" stroke-width=".8"/>${T(62, 44.5, "5", 12, INK)}
+          <text x="78" y="45" font-family="'Chiron GoRound TC', sans-serif" font-weight="800" font-size="13" fill="${INK}">小華</text>
+          <path d="M141 36l7 7M148 36l-7 7" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>
+          <text x="54" y="70" font-family="'Chiron GoRound TC', sans-serif" font-size="6" fill="#7a7799">登記（直接傳給老師）</text>
+          <rect x="54" y="75" width="43" height="20" rx="10" fill="none" stroke="#9a97b8" stroke-width="1"/>
+          <circle cx="66" cy="85" r="4" fill="none" stroke="${INK}" stroke-width="1"/><path d="M64.3 87.2q1.7-1.4 3.4 0" fill="none" stroke="${INK}" stroke-width=".9" stroke-linecap="round"/><circle cx="64.6" cy="84" r=".6" fill="${INK}"/><circle cx="67.4" cy="84" r=".6" fill="${INK}"/>
+          <text x="73" y="88.5" font-family="'Chiron GoRound TC', sans-serif" font-weight="800" font-size="9" fill="${INK}">不乖</text>
+          <rect x="103" y="75" width="43" height="20" rx="10" fill="none" stroke="#9a97b8" stroke-width="1"/>
+          <circle cx="115" cy="85" r="4" fill="none" stroke="${INK}" stroke-width="1"/><path d="M115 82.6v2.6l1.8 1" fill="none" stroke="${INK}" stroke-width="1" stroke-linecap="round"/>
+          <text x="122" y="88.5" font-family="'Chiron GoRound TC', sans-serif" font-weight="800" font-size="9" fill="${INK}">遲到</text>
+        </g>
+        <rect x="44" y="24" width="112" height="84" rx="11" fill="none" stroke="#9a97b8" stroke-width=".8"/>
       </g>
       <g class="a-seat-cur">${cursor}</g>`,
     // 選號：數字一直跳，最後停在 4 號小明
