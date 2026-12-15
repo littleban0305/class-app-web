@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.63",
+  version: "v0.9.64",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -50,6 +50,28 @@ window.CONTENT = {
     subjectTitle: "任教科目",
     roleHomeroom: "班導", roleSubject: "科任老師",
     providerGoogle: "Google 帳號", providerEmail: "電子郵件帳號"
+  },
+  chat: {
+    botName: "小班", botRole: "班級軟體小幫手",
+    hello: "嗨！我是小班，幫你把帳號設定好，回答幾個問題就可以了。",
+    askName: "先問一下，要怎麼稱呼你呢？",
+    namePh: "例如 王老師",
+    askCounty: "{name}好！你在哪個縣市教書？",
+    askSchool: "學校是哪一間？打幾個字就會跳出來。",
+    schoolPh: "搜尋學校",
+    askRole: "你的身分是？可以兩個都選喔。",
+    roleHomeroom: "我是班導", roleSubject: "我有教科目", ok: "確定",
+    askGrade: "你帶的是幾年級？",
+    askClassNo: "{grade}的第幾班？",
+    classNoPh: "輸入數字，例如 9",
+    askSubjects: "你教哪些科目？可以複選。",
+    askContact: "最後一題！留個 LINE ID 或電話，開通班級的時候我們會用這個聯絡你。",
+    contactPh: "LINE ID 或電話",
+    summary: "幫你整理一下，沒問題的話我就存起來囉：",
+    save: "沒問題，儲存", redo: "重新填",
+    saved: "設定完成！",
+    needOne: "至少要選一個喔",
+    send: "送出"
   },
   profile: {
     title: "完善資料",
