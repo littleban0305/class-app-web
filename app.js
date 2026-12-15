@@ -12,51 +12,64 @@
   const money = (n) => "NT$" + Number(n).toLocaleString("zh-TW");
 
 
-  // 功能卡片的示意圖（SVG，跟大屏同色系）
+  // 功能介紹的示意動畫（SVG＋CSS 動畫，只有中間那張會動）
   const INK = "#272343";
-  const seat = (x, y, g) => `<rect x="${x}" y="${y}" width="22" height="22" rx="6" fill="${g ? "#FFE1EC" : "#DCEBFF"}" stroke="${g ? "#F4B7CB" : "#B5CDF0"}" stroke-width="2.5"/>`;
-  const T = (x, y, t, size, fill, w = 700) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Fredoka, 'Chiron GoRound TC', sans-serif" font-weight="${w}" font-size="${size}" fill="${fill}">${t}</text>`;
-  const star = (x, y, r, fill) => { let d = ""; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; d += (i ? "L" : "M") + (x + rr * Math.cos(a)).toFixed(1) + " " + (y + rr * Math.sin(a)).toFixed(1); } return `<path d="${d}Z" fill="${fill}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`; };
+  const T = (x, y, t, size, fill, extra = "") => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Fredoka, 'Chiron GoRound TC', sans-serif" font-weight="700" font-size="${size}" fill="${fill}" ${extra}>${t}</text>`;
+  const starPath = (x, y, r) => { let d = ""; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; d += (i ? "L" : "M") + (x + rr * Math.cos(a)).toFixed(1) + " " + (y + rr * Math.sin(a)).toFixed(1); } return d + "Z"; };
+  const cursor = `<path d="M0 0l7 17 3.5-7 7.5-1.5z" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
+  const seatBox = (x, y, n, g, extra = "") => `<rect x="${x}" y="${y}" width="28" height="28" rx="8" fill="${g ? "#FFE1EC" : "#DCEBFF"}" stroke="${g ? "#F4B7CB" : "#B5CDF0"}" stroke-width="2.5" ${extra}/>${T(x + 14, y + 19.5, n, 14, INK)}`;
   const ART = {
-    // 座位表：講台＋有座號的座位，點到的那格亮黃框
-    seats: `<rect x="20" y="6" width="120" height="88" rx="12" fill="#E3F4F4"/>
-      <rect x="52" y="13" width="56" height="13" rx="6.5" fill="#fff"/>${T(80, 23.5, "講台", 9, INK)}` +
-      [[1,0,0],[2,1,0],[3,2,0],[4,0,1],[5,1,1],[6,2,1]].map(([n,c,r]) => { const x = 36 + c * 32, y = 33 + r * 29, g = (n % 2 === 0); return `<rect x="${x}" y="${y}" width="24" height="24" rx="7" fill="${g ? "#FFE1EC" : "#DCEBFF"}" stroke="${n === 5 ? "#FFD803" : g ? "#F4B7CB" : "#B5CDF0"}" stroke-width="${n === 5 ? 3.5 : 2}"/>${T(x + 12, y + 16.5, n, 12, INK)}`; }).join("") +
-      `<path d="M98 78l6 14 3-6 6-1z" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`,
-    // 簽到：名單，前兩個打勾、第三個遲到
-    checkin: `<rect x="30" y="6" width="100" height="88" rx="12" fill="#fff"/>
-      <rect x="30" y="6" width="100" height="20" rx="10" fill="#7fe0c0"/><rect x="30" y="16" width="100" height="10" fill="#7fe0c0"/>${T(80, 20.5, "今日簽到", 10, INK)}` +
-      [["#7fe0c0", "check"], ["#7fe0c0", "check"], ["#FF9FBD", "late"]].map(([c, k], i) => { const y = 36 + i * 19; return `<circle cx="46" cy="${y + 6}" r="6" fill="#DCEBFF" stroke="#B5CDF0" stroke-width="1.5"/><rect x="57" y="${y + 3}" width="34" height="6" rx="3" fill="#d9d6ea"/>` +
-        (k === "check" ? `<circle cx="112" cy="${y + 6}" r="7" fill="${c}"/><path d="M108.5 ${y + 6}l2.5 2.5 4.5-5" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
-          : `<rect x="99" y="${y - 1}" width="26" height="14" rx="7" fill="${c}"/>${T(112, y + 9.5, "遲到", 8, INK)}`); }).join(""),
-    // 聯絡簿：線圈筆記本＋待辦打勾
-    diary: `<rect x="38" y="8" width="88" height="86" rx="10" fill="#FFE58A"/><rect x="44" y="12" width="78" height="78" rx="7" fill="#fff"/>` +
-      [0,1,2,3,4].map((i) => `<rect x="${50 + i * 15}" y="3" width="5" height="14" rx="2.5" fill="${INK}"/>`).join("") +
-      `${T(83, 34, "聯絡簿", 11, INK)}` +
-      [0,1,2].map((i) => { const y = 44 + i * 14; return `<rect x="54" y="${y}" width="9" height="9" rx="2" fill="${i < 2 ? "#7fe0c0" : "#fff"}" stroke="${INK}" stroke-width="1.5"/>${i < 2 ? `<path d="M56 ${y + 4.5}l2 2 3.5-4" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>` : ""}<rect x="68" y="${y + 2}" width="${[40, 30, 36][i]}" height="5" rx="2.5" fill="#d9d6ea"/>`; }).join(""),
-    // 蓋章：印章壓在紙上，旁邊一個紅色「讚」章印
-    stamp: `<rect x="22" y="58" width="116" height="36" rx="6" fill="#fff" transform="rotate(-3 80 76)"/>
-      <circle cx="104" cy="75" r="14" fill="none" stroke="#e5484d" stroke-width="3"/>${T(104, 80, "讚", 13, "#e5484d")}
-      <circle cx="56" cy="14" r="9" fill="#e5484d" stroke="${INK}" stroke-width="2"/>
-      <rect x="51" y="21" width="10" height="16" fill="#c9a15c" stroke="${INK}" stroke-width="2"/>
-      <rect x="38" y="36" width="36" height="12" rx="3" fill="#8a5a2b" stroke="${INK}" stroke-width="2"/>
-      <rect x="40" y="48" width="32" height="6" rx="2" fill="#e5484d" stroke="${INK}" stroke-width="2"/>
-      <path d="M30 60h8M74 60h8M36 54l-5-4M76 54l5-4" stroke="#FFD803" stroke-width="2.5" stroke-linecap="round"/>`,
-    // 教師評分：右下角跳出來的小視窗，LOGO＋星星
-    rating: `<rect x="14" y="22" width="132" height="56" rx="28" fill="#fff" stroke="#FFD803" stroke-width="3"/>
-      <circle cx="42" cy="50" r="20" fill="#FFD803" stroke="${INK}" stroke-width="2"/>${star(42, 51, 10, "#fff")}` +
-      [0,1,2,3,4].map((i) => star(72 + i * 16, 50, 7.5, i < 4 ? "#FFD803" : "#e8e6f2")).join("") +
-      `<path d="M118 70l6 14 3-6 6-1z" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`,
-    // 自訂外觀：大屏換成照片背景＋筆刷
-    theme: `<rect x="16" y="10" width="112" height="70" rx="8" fill="${INK}"/><rect x="21" y="15" width="102" height="60" rx="4" fill="#8fc0ff"/>
-      <circle cx="104" cy="28" r="7" fill="#FFD803"/><path d="M21 64l26-22 18 15 14-10 44 30v-2H21z" fill="#7fe0c0"/><path d="M21 75v-11l26-22 18 15 14-10 44 30" fill="none"/>
-      <rect x="30" y="26" width="38" height="30" rx="5" fill="rgba(255,255,255,.75)"/>` +
-      [0,1,2,3,4,5].map((i) => `<rect x="${34 + (i % 3) * 11}" y="${31 + Math.floor(i / 3) * 11}" width="8" height="8" rx="2" fill="${i % 2 ? "#FFE1EC" : "#DCEBFF"}"/>`).join("") +
-      `<rect x="62" y="80" width="20" height="8" fill="${INK}"/><rect x="52" y="88" width="40" height="5" rx="2.5" fill="${INK}"/>
-      <path d="M150 20l-30 36" stroke="#c9a15c" stroke-width="6" stroke-linecap="round"/><path d="M123 52l-8 10c-3 4 2 8 6 5l7-9z" fill="#FF9FBD" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`
+    // 座位表：滑鼠移到 5 號 → 亮黃框 → 跳出同學資料
+    seats: `<rect x="20" y="8" width="160" height="114" rx="14" fill="#E3F4F4"/>
+      <rect x="66" y="16" width="68" height="15" rx="7.5" fill="#fff"/>${T(100, 27.5, "講台", 10, INK)}` +
+      [[1,0,0],[2,1,0],[3,2,0],[4,0,1],[5,1,1],[6,2,1]].map(([n, c, r]) => seatBox(44 + c * 40, 40 + r * 38, n, n % 2 === 0)).join("") +
+      `<rect class="a-seat-hl" x="82" y="76" width="36" height="36" rx="10" fill="none" stroke="#FFD803" stroke-width="4"/>
+      <g class="a-seat-pop"><rect x="112" y="56" width="62" height="40" rx="10" fill="#fff" stroke="${INK}" stroke-width="2"/>${T(143, 73, "5 號", 11, "#7a7799")}${T(143, 89, "小美", 13, INK)}</g>
+      <g class="a-seat-cur">${cursor}</g>`,
+    // 選號：數字一直跳，最後停在 4 號小明
+    pick: `<rect x="30" y="10" width="140" height="110" rx="16" fill="#E3F4F4"/>
+      <rect x="62" y="24" width="76" height="62" rx="14" fill="#fff" stroke="${INK}" stroke-width="3"/>
+      <clipPath id="pickclip"><rect x="62" y="24" width="76" height="62" rx="14"/></clipPath>
+      <g clip-path="url(#pickclip)"><g class="a-pick-roll">` +
+      [17, 9, 23, 2, 15, 4].map((n, i) => T(100, 72 + i * 62, n, 42, i === 5 ? "#e8a400" : INK, 'stroke="' + INK + '" stroke-width="0"')).join("") +
+      `</g></g>
+      <g class="a-pick-name">${T(100, 108, "小明", 15, INK)}</g>
+      <g class="a-pick-boom">` + [[52,30,"#FF9FBD"],[148,34,"#7fe0c0"],[46,80,"#b9a6ff"],[154,84,"#FFD803"],[70,16,"#8fc0ff"],[132,14,"#FF9FBD"]].map(([x,y,c]) => `<circle cx="${x}" cy="${y}" r="4" fill="${c}"/>`).join("") + `</g>`,
+    // 聯絡簿：線圈本，三項依序打勾
+    diary: `<rect x="48" y="10" width="104" height="112" rx="12" fill="#FFE58A"/><rect x="55" y="15" width="90" height="102" rx="8" fill="#fff"/>` +
+      [0,1,2,3,4].map((i) => `<rect x="${64 + i * 17}" y="4" width="6" height="16" rx="3" fill="${INK}"/>`).join("") +
+      `${T(100, 42, "聯絡簿", 13, INK)}` +
+      [0,1,2].map((i) => { const y = 54 + i * 19; return `<rect x="66" y="${y}" width="12" height="12" rx="3" fill="#fff" stroke="${INK}" stroke-width="1.8"/><rect class="a-diary-fill a-d${i}" x="66" y="${y}" width="12" height="12" rx="3" fill="#7fe0c0" stroke="${INK}" stroke-width="1.8"/><path class="a-diary-tick a-d${i}" d="M68.5 ${y + 6}l2.5 2.5 4.5-5" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="84" y="${y + 3}" width="${[50, 38, 44][i]}" height="6" rx="3" fill="#d9d6ea"/>`; }).join(""),
+    // 簽到：名單一個一個打勾，最後一個遲到
+    checkin: `<rect x="36" y="8" width="128" height="114" rx="14" fill="#fff"/>
+      <path d="M36 22a14 14 0 0 1 14-14h100a14 14 0 0 1 14 14v8H36z" fill="#7fe0c0"/>${T(100, 25, "今日簽到", 12, INK)}` +
+      [0,1,2].map((i) => { const y = 42 + i * 25; return `<circle cx="56" cy="${y + 8}" r="8" fill="#DCEBFF" stroke="#B5CDF0" stroke-width="2"/><rect x="70" y="${y + 4}" width="42" height="8" rx="4" fill="#d9d6ea"/>` +
+        (i < 2 ? `<g class="a-chk a-c${i}"><circle cx="140" cy="${y + 8}" r="9" fill="#7fe0c0"/><path d="M135.5 ${y + 8}l3 3 6-6.5" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>`
+          : `<g class="a-chk a-c2"><rect x="122" y="${y - 1}" width="36" height="18" rx="9" fill="#FF9FBD"/>${T(140, y + 12, "遲到", 10, INK)}</g>`); }).join(""),
+    // 投票：兩邊長條一直長，贏的那邊戴皇冠
+    vote: `<rect x="30" y="8" width="140" height="114" rx="14" fill="#E3F4F4"/>${T(100, 28, "午餐吃什麼？", 12, INK)}
+      <rect x="44" y="40" width="112" height="22" rx="11" fill="#fff"/><rect class="a-vote-a" x="44" y="40" width="112" height="22" rx="11" fill="#FFD803"/>${T(62, 55.5, "麵", 11, INK)}
+      <rect x="44" y="72" width="112" height="22" rx="11" fill="#fff"/><rect class="a-vote-b" x="44" y="72" width="112" height="22" rx="11" fill="#b9a6ff"/>${T(62, 87.5, "飯", 11, INK)}
+      <g class="a-vote-crown"><path d="M140 30l4-9 4 6 4-6 4 9z" fill="#FFD803" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/></g>
+      ${T(100, 112, "全班 30 票", 10, "#7a7799")}`,
+    // 教師評分：右下角小視窗，星星一顆一顆亮，最後按勾勾
+    rating: `<rect x="14" y="40" width="172" height="62" rx="31" fill="#fff" stroke="#FFD803" stroke-width="3" class="a-rate-glow"/>
+      <circle cx="46" cy="71" r="23" fill="#FFD803" stroke="${INK}" stroke-width="2"/><path class="a-rate-logo" d="${starPath(46, 72, 11)}" fill="#fff" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+      <path class="a-rate-ok" d="M36 71l7 7 13-14" fill="none" stroke="#1e9e6a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+      [0,1,2,3,4].map((i) => `<path d="${starPath(84 + i * 21, 71, 9)}" fill="#e8e6f2" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><path class="a-star a-s${i}" d="${starPath(84 + i * 21, 71, 9)}" fill="#FFD803" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`).join("") +
+      `${T(100, 28, "這節課表現如何？", 11, "#cfcde6")}`,
+    // 自訂外觀：大屏背景一直換
+    theme: `<rect x="22" y="8" width="156" height="98" rx="10" fill="${INK}"/>
+      <rect x="28" y="14" width="144" height="86" rx="5" fill="#E3F4F4"/>
+      <g class="a-bg a-bg1"><rect x="28" y="14" width="144" height="86" rx="5" fill="#8fc0ff"/><circle cx="150" cy="32" r="9" fill="#FFD803"/><path d="M28 86l34-30 24 20 18-13 68 33v4H28z" fill="#7fe0c0"/></g>
+      <g class="a-bg a-bg2"><rect x="28" y="14" width="144" height="86" rx="5" fill="#ffb8cf"/><circle cx="62" cy="40" r="14" fill="#fff" opacity=".7"/><circle cx="140" cy="70" r="20" fill="#fff" opacity=".5"/><circle cx="110" cy="30" r="6" fill="#fff" opacity=".8"/></g>
+      <rect x="40" y="30" width="58" height="48" rx="7" fill="rgba(255,255,255,.8)"/>` +
+      [0,1,2,3,4,5].map((i) => `<rect x="${46 + (i % 3) * 16}" y="${38 + Math.floor(i / 3) * 18}" width="12" height="12" rx="3" fill="${i % 2 ? "#FFE1EC" : "#DCEBFF"}"/>`).join("") +
+      `${T(135, 60, "10:00", 18, "#FFD803", 'stroke="' + INK + '" stroke-width="3" paint-order="stroke"')}
+      <rect x="88" y="106" width="24" height="9" fill="${INK}"/><rect x="74" y="115" width="52" height="6" rx="3" fill="${INK}"/>`
   };
 
-  let auth = null, db = null, user = null, isAdmin = false, billing = "month";
+  let auth = null, db = null, user = null, isAdmin = false, billing = "month", authReady = false;
 
   // ---------- 文字 ----------
   function fillText() {
@@ -64,9 +77,45 @@
     $("#ver").textContent = C.version;
     document.title = C.brand;
     $("#hero-title").innerHTML = `${esc(C.home.titleA)}<br><span>${esc(C.home.titleB)}</span>`;
-    $("#features").innerHTML = C.home.features.map(([k, h]) => `<div class="feature"><div class="feature-art"><svg viewBox="0 0 160 100" aria-hidden="true">${ART[k] || ""}</svg></div><h3>${esc(h)}</h3></div>`).join("");
+    $("#car-track").innerHTML = C.home.features.map(([k, h], i) => `<div class="fcard" data-i="${i}"><div class="fcard-art"><svg viewBox="0 0 200 130" aria-hidden="true">${ART[k] || ""}</svg></div><h3>${esc(h)}</h3></div>`).join("");
+    $("#car-dots").innerHTML = C.home.features.map((_, i) => `<button type="button" data-i="${i}" aria-label="第 ${i + 1} 個"></button>`).join("");
+    $("#perks").innerHTML = C.home.perks.map((x) => `<li>${esc(x)}</li>`).join("");
     $("#terms-box").innerHTML = C.terms.body.map((p) => `<p>${esc(p)}</p>`).join("");
   }
+
+
+  // ---------- 功能介紹輪播：橫排、左右卡片往下彎、可以滑 ----------
+  let cur = 1;
+  function layoutCarousel() {
+    const cards = $$(".fcard"), n = cards.length;
+    cards.forEach((c, i) => {
+      let o = i - cur;
+      if (o > n / 2) o -= n; if (o < -n / 2) o += n;
+      const a = Math.abs(o);
+      c.style.transform = `translateX(calc(-50% + ${o * 74}%)) translateY(${a * a * 14 + a * 10}px) rotate(${o * 9}deg) scale(${1 - Math.min(a, 2) * .1})`;
+      c.style.zIndex = 10 - a;
+      c.style.opacity = a > 2 ? 0 : a === 2 ? .35 : 1;
+      c.style.pointerEvents = a > 1 ? "none" : "auto";
+      c.classList.toggle("active", o === 0);
+    });
+    $$("#car-dots button").forEach((d, i) => d.classList.toggle("on", i === cur));
+  }
+  const go = (d) => { const n = C.home.features.length; cur = (cur + d + n) % n; layoutCarousel(); };
+  $("#car-prev").addEventListener("click", () => go(-1));
+  $("#car-next").addEventListener("click", () => go(1));
+  $("#car-dots").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { cur = +b.dataset.i; layoutCarousel(); } });
+  $("#car-track").addEventListener("click", (e) => { const c = e.target.closest(".fcard"); if (c && !c.classList.contains("active")) { cur = +c.dataset.i; layoutCarousel(); } });
+  let sx = null, sy = null;
+  const car = $("#carousel");
+  car.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  car.addEventListener("touchend", (e) => {
+    if (sx == null) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+    sx = null;
+  });
+  car.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") sx = e.clientX; });
+  car.addEventListener("pointerup", (e) => { if (e.pointerType === "mouse" && sx != null) { const dx = e.clientX - sx; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); sx = null; } });
 
   // ---------- 方案卡片 ----------
   function renderPlans() {
@@ -80,10 +129,11 @@
       return `<div class="plan-card ${p.id}">
         ${p.tag ? `<span class="plan-tag">${esc(p.tag)}</span>` : ""}
         <div class="plan-inner">
-          <div class="plan-name">${esc(p.name)}</div>
+          <div class="plan-name">${p.id === "vip" ? `<svg class="crown" viewBox="0 0 24 24"><path d="M3 18l2-10 5 5 2-7 2 7 5-5 2 10z"/></svg>` : ""}${esc(p.name)}</div>
           ${priceHtml}
-          <ul>${p.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-          <a class="btn" href="#apply?plan=${p.id}&billing=${price == null ? "month" : billing}">${esc(P.choose)}</a>
+          <hr>
+          <ul class="checks">${p.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+          <a class="btn btn-big" href="#apply?plan=${p.id}&billing=${price == null ? "month" : billing}">${esc(P.choose)}</a>
         </div></div>`;
     }).join("");
   }
@@ -102,7 +152,8 @@
     $$(".page").forEach((p) => (p.hidden = p.dataset.page !== page));
     $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.route === page));
     window.scrollTo(0, 0);
-    if (page === "apply") openApply(params);
+    if (page === "plans" && authReady && !user) openLogin();
+    if (page === "apply") { if (authReady && !user) openLogin(); openApply(params); }
     if (page === "my") renderMy();
     if (page === "admin") renderAdmin();
 
@@ -123,6 +174,7 @@
     db = firebase.firestore();
     auth.onAuthStateChanged(async (u) => {
       user = u && !u.isAnonymous ? u : null;
+      authReady = true;
       isAdmin = false;
       if (user) {
         try { isAdmin = (await db.doc(`admins/${user.uid}`).get()).exists; } catch (e) { isAdmin = false; }
@@ -323,6 +375,7 @@
 
   // ---------- 開始 ----------
   fillText();
+  layoutCarousel();
   renderPlans();
   route();
   initFirebase().catch((e) => toast("Firebase 載入失敗：" + e.message));

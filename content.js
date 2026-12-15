@@ -1,17 +1,21 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.2.1",
+  version: "v0.3.0",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入", logout: "登出" },
   home: {
-    titleA: "讓教室大屏變成",
-    titleB: "班級小幫手",
-    lead: "大屏上課用，網頁管理。",
+    titleA: "讓教室的電子螢幕",
+    titleB: "成為數位化工具",
+    lead: "座位、選號、聯絡簿，一個大屏全搞定。",
+    featuresTitle: "功能介紹",
+    perksTitle: "購買福利",
+    perksBtn: "前往購買",
+    perks: ["座位表、選號、投票、聯絡簿全部能用", "早上大屏簽到，遲到自動標記", "雲端儲存，換電腦資料還在", "老師用手機或網頁就能管理", "教師評分、即時通知", "新版本自動更新", "新班級免費試用 14 天"],
     cta: "看方案",
     cta2: "免費試用 14 天",
     features: [
-      ["seats", "座位表"], ["checkin", "簽到"], ["diary", "聯絡簿"],
-      ["stamp", "蓋章"], ["rating", "教師評分"], ["theme", "自訂外觀"]
+      ["seats", "座位表"], ["pick", "選號"], ["diary", "聯絡簿"],
+      ["checkin", "簽到"], ["vote", "投票"], ["rating", "教師評分"], ["theme", "自訂外觀"]
     ]
   },
   plans: {
@@ -19,12 +23,12 @@ window.CONTENT = {
     lead: "所有方案都有 PIN 碼和安全功能。新班級可以免費試用 14 天。",
     month: "月繳", year: "年繳",
     perMonth: "／月", perYear: "／年", noYear: "沒有年繳",
-    choose: "申請這個方案",
+    choose: "前往結帳",
     list: [
       { id: "go", name: "Go", month: 199, year: null, tag: "",
-        points: ["一般功能：座位表、課表、選號、聯絡簿、投票、簽到", "只有本機儲存", "沒有雲端和手機管理"] },
+        points: ["座位表、選號、投票", "聯絡簿、課表、簽到", "大屏通知", "PIN 碼和安全功能"] },
       { id: "pro", name: "Pro", month: 399, year: 4299, tag: "最多人選",
-        points: ["Go 的全部功能", "雲端儲存、網頁管理", "教師詢問、教師評分、即時通知", "自動開電子書和 Chrome"] },
+        points: ["Go 的全部功能", "雲端儲存、網頁管理", "教師詢問、教師評分", "即時通知", "自動開電子書和 Chrome"] },
       { id: "vip", name: "VIP", month: 499, year: 5399, tag: "",
         points: ["Pro 的全部功能", "解鎖所有功能", "自訂軟體名稱和圖示"] }
     ]
