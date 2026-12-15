@@ -126,7 +126,7 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 /* ---------- 示意動畫（只有中間那張會動） ---------- */
 .fcard svg * { animation-play-state: paused; }
 .fcard.active svg * { animation-play-state: running; }
-.fcard svg .a-btn-a, .fcard svg .a-btn-b, .fcard svg .a-pick-roll, .fcard svg .a-pick-name, .fcard svg .a-pick-boom,
+.fcard svg .a-btn-a, .fcard svg .a-btn-b, 
 .fcard svg .a-diary-fill, .fcard svg .a-diary-tick, .fcard svg .a-chk, .fcard svg .a-vote-a, .fcard svg .a-vote-b, .fcard svg .a-vote-crown,
 .fcard svg .a-star, .fcard svg .a-rate-logo, .fcard svg .a-rate-ok, .fcard svg .a-bg { animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
 /* 座位表（7 秒一輪）：移到 5 號 → 點 → 卡片出現 → 停在「不乖」→ 停在「遲到」→ 點旁邊灰色處關掉 → 回到起點 */
@@ -154,12 +154,37 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 @keyframes btnA { 0%, 30% { opacity: 0; } 32%, 42% { opacity: .7; } 45%, 100% { opacity: 0; } }
 .a-btn-b { animation-name: btnB; opacity: 0; }
 @keyframes btnB { 0%, 49% { opacity: 0; } 51%, 61% { opacity: .7; } 64%, 100% { opacity: 0; } }
-.a-pick-roll { animation-name: roll; animation-timing-function: cubic-bezier(.2,.7,.3,1) !important; }
-@keyframes roll { 0% { transform: translateY(0); } 55%, 90% { transform: translateY(-310px); } 100% { transform: translateY(0); } }
-.a-pick-name { animation-name: fadeUp; opacity: 0; }
-@keyframes fadeUp { 0%, 52% { opacity: 0; transform: translateY(6px); } 60%, 88% { opacity: 1; transform: translateY(0); } 96%, 100% { opacity: 0; } }
-.a-pick-boom { animation-name: boom; opacity: 0; transform-origin: 50% 50%; }
-@keyframes boom { 0%, 54% { opacity: 0; transform: scale(.5); } 62% { opacity: 1; transform: scale(1.05); } 80% { opacity: 0; transform: scale(1.2); } 100% { opacity: 0; } }
+/* 選號（8 秒一輪） */
+.fcard svg .a-pk, .fcard svg .a-pk-cancel, .fcard svg .a-pk-dice, .fcard svg .a-pk-dim, .fcard svg .a-pk-sheet, .fcard svg .a-pk-go, .fcard svg .a-pk-cur { animation-duration: 8s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+.a-pk { opacity: 0; animation-timing-function: steps(1, end) !important; }
+.a-pk1 { animation-name: pk1; }
+@keyframes pk1 { 0% { opacity: 0; } 40.97% { opacity: 1; } 42.61% { opacity: 0; } 100% { opacity: 0; } }
+.a-pk2 { animation-name: pk2; }
+@keyframes pk2 { 0% { opacity: 0; } 46.62% { opacity: 1; } 49.15% { opacity: 0; } 100% { opacity: 0; } }
+.a-pk3 { animation-name: pk3; }
+@keyframes pk3 { 0% { opacity: 0; } 38.0% { opacity: 1; } 39.49% { opacity: 0; } 52.12% { opacity: 1; } 55.69% { opacity: 0; } 100% { opacity: 0; } }
+.a-pk4 { animation-name: pk4; }
+@keyframes pk4 { 0% { opacity: 0; } 60.0% { opacity: 1; } 83% { opacity: 0; } 100% { opacity: 0; } }
+.a-pk5 { animation-name: pk5; }
+@keyframes pk5 { 0% { opacity: 0; } 49.15% { opacity: 1; } 52.12% { opacity: 0; } 100% { opacity: 0; } }
+.a-pk6 { animation-name: pk6; }
+@keyframes pk6 { 0% { opacity: 0; } 42.61% { opacity: 1; } 44.47% { opacity: 0; } 100% { opacity: 0; } }
+.a-pk7 { animation-name: pk7; }
+@keyframes pk7 { 0% { opacity: 0; } 39.49% { opacity: 1; } 40.97% { opacity: 0; } 55.69% { opacity: 1; } 60.0% { opacity: 0; } 100% { opacity: 0; } }
+.a-pk8 { animation-name: pk8; }
+@keyframes pk8 { 0% { opacity: 0; } 44.47% { opacity: 1; } 46.62% { opacity: 0; } 100% { opacity: 0; } }
+.a-pk-cur { animation-name: pkCur; }
+@keyframes pkCur { 0% { transform: translate(176px, 122px); } 10% { transform: translate(128px, 86px); } 11.5% { transform: translate(128px, 86px) scale(.82); } 13% { transform: translate(128px, 86px) scale(1); } 22%, 30% { transform: translate(100px, 105px); } 31.5% { transform: translate(100px, 105px) scale(.82); } 33% { transform: translate(100px, 105px) scale(1); } 42%, 72% { transform: translate(168px, 112px); } 80% { transform: translate(64px, 90px); } 82% { transform: translate(64px, 90px) scale(.82); } 84%, 88% { transform: translate(64px, 90px) scale(1); } 100% { transform: translate(176px, 122px); } }
+.a-pk-dice { animation-name: pkDice; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes pkDice { 0%, 10.5% { transform: scale(1); } 11.5% { transform: scale(.85); } 13%, 100% { transform: scale(1); } }
+.a-pk-dim { animation-name: pkDim; opacity: 0; }
+@keyframes pkDim { 0%, 12% { opacity: 0; } 16%, 32% { opacity: .54; } 36%, 100% { opacity: 0; } }
+.a-pk-sheet { animation-name: pkSheet; opacity: 0; }
+@keyframes pkSheet { 0%, 12% { opacity: 0; transform: translateY(80px); } 17%, 32% { opacity: 1; transform: translateY(0); } 36%, 100% { opacity: 0; transform: translateY(80px); } }
+.a-pk-go { animation-name: pkGo; }
+@keyframes pkGo { 0%, 31% { fill: #FFD803; } 31.5%, 33% { fill: #e5c200; } 33.5%, 100% { fill: #FFD803; } }
+.a-pk-cancel { animation-name: pkCancel; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes pkCancel { 0%, 60% { opacity: 0; transform: scale(.6); } 63% { opacity: 1; transform: scale(1.08); } 65%, 84% { opacity: 1; transform: scale(1); } 87%, 100% { opacity: 0; transform: scale(.8); } }
 .a-diary-fill, .a-diary-tick { animation-name: tick; opacity: 0; }
 .a-d1 { animation-delay: .5s; } .a-d2 { animation-delay: 1s; }
 @keyframes tick { 0%, 15% { opacity: 0; } 22%, 85% { opacity: 1; } 95%, 100% { opacity: 0; } }
