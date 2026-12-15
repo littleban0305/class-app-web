@@ -187,12 +187,27 @@
     $("#ver").textContent = C.version;
     document.title = C.brand;
     $("#hero-title").innerHTML = `${esc(C.home.titleA)}<br><span>${esc(C.home.titleB)}</span>`;
-    $("#car-track").innerHTML = C.home.features.map(([k, h], i) => `<div class="fcard" data-i="${i}"><div class="fcard-art"><svg viewBox="0 0 200 130" aria-hidden="true">${ART[k] || ""}</svg></div><h3>${esc(h)}</h3></div>`).join("");
+    $("#car-track").innerHTML = C.home.features.map(([k, h], i) => `<div class="fcard anim" data-i="${i}"><div class="fcard-art"><svg viewBox="0 0 200 130" aria-hidden="true">${ART[k] || ""}</svg></div><h3>${esc(h)}</h3></div>`).join("");
     $("#car-dots").innerHTML = C.home.features.map((_, i) => `<button type="button" data-i="${i}" aria-label="第 ${i + 1} 個"></button>`).join("");
     $("#perks").innerHTML = C.home.perks.map((x) => `<li>${esc(x)}</li>`).join("");
     $("#terms-box").innerHTML = C.terms.body.map((p) => `<p>${esc(p)}</p>`).join("");
   }
 
+
+
+  // ---------- 首頁 Banner：所有功能的動畫輪流播 ----------
+  const HERO_MS = { seats: 7000, pick: 7000, diary: 7000, checkin: 7000, vote: 4000, rating: 7000, theme: 7500 };
+  let heroI = 0, heroTimer = null;
+  function heroShow() {
+    const list = C.home.features, [k, name] = list[heroI];
+    // 每次重新放一份 SVG，動畫才會從頭開始；id 加上 -h，不會跟下面輪播的撞到
+    const svg = (ART[k] || "").replace(/id="([^"]+)"/g, 'id="$1-h"').replace(/url\(#([^)]+)\)/g, "url(#$1-h)");
+    $("#hero-stage").innerHTML = `<svg viewBox="0 0 200 130">${svg}</svg>`;
+    $("#hero-label").textContent = name;
+    $("#hero-dots").innerHTML = list.map((_, i) => `<i class="${i === heroI ? "on" : ""}"></i>`).join("");
+    clearTimeout(heroTimer);
+    heroTimer = setTimeout(() => { heroI = (heroI + 1) % list.length; heroShow(); }, HERO_MS[k] || 6000);
+  }
 
   // ---------- 功能介紹輪播：橫排、左右卡片往下彎、可以滑 ----------
   let cur = 1;
@@ -485,6 +500,7 @@
 
   // ---------- 開始 ----------
   fillText();
+  heroShow();
   layoutCarousel();
   renderPlans();
   route();

@@ -11,10 +11,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=20">
-  <script src="content.js?v=20" defer></script>
+  <link rel="stylesheet" href="styles.css?v=21">
+  <script src="content.js?v=21" defer></script>
   <script src="firebase-config.js?v=1" defer></script>
-  <script src="app.js?v=20" defer></script>
+  <script src="app.js?v=21" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -49,10 +49,10 @@
             <a class="btn btn-big btn-outline" href="#apply?trial=1" data-t="home.cta2"></a>
           </div>
         </div>
-        <div class="hero-art" aria-hidden="true"><div class="hero-glow"></div><div class="hero-screen">
-          <div class="mini-seats"><b>講台</b><i></i><i class="g"></i><i></i><i class="g"></i><i class="g"></i><i></i><i class="g"></i><i></i></div>
-          <div class="mini-right"><div class="mini-clock">10:00</div><div class="mini-lesson">數學課</div>
-            <div class="mini-dots"><span style="background:#FFE58A"></span><span style="background:#FFC9D7"></span><span style="background:#BDEBD7"></span><span style="background:#D9CCFF"></span></div></div>
+        <div class="hero-art" aria-hidden="true"><div class="hero-glow"></div><div class="hero-show anim" id="hero-show">
+          <div class="hero-stage" id="hero-stage"></div>
+          <div class="hero-bar"><span class="hero-label" id="hero-label"></span><span class="hero-dots" id="hero-dots"></span></div>
+        </div></div>
         </div></div>
       </div>
       <section class="block">
