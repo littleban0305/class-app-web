@@ -58,7 +58,20 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 /* Banner：大屏＋手機連動（6 秒一輪） */
 .hero-sync { position: relative; width: 100%; }
 .hero-sync svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 24px 40px rgba(0,0,0,.45)); }
-.hero-sync .hs-type, .hero-sync .hs-type2, .hero-sync .hs-send, .hero-sync .hs-tap, .hero-sync .hs-dot, .hero-sync .hs-notice { animation-duration: 6s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+.hero-sync .hs-type, .hero-sync .hs-type2, .hero-sync .hs-send, .hero-sync .hs-tap, .hero-sync .hs-plane, .hero-sync .hs-pop, .hero-sync .hs-notice { animation-duration: 6s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+.hs-type { animation-name: hsType; }
+@keyframes hsType { 0%, 4% { width: 0px; } 12%, 90% { width: 30px; } 96%, 100% { width: 0px; } }
+.hs-type2 { animation-name: hsType2; }
+@keyframes hsType2 { 0%, 12% { width: 0px; } 18%, 90% { width: 20px; } 96%, 100% { width: 0px; } }
+.hs-send { animation-name: hsSend; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes hsSend { 0%, 22% { transform: scale(1); } 24% { transform: scale(.88); } 27%, 100% { transform: scale(1); } }
+.hs-tap { animation-name: hsTap; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes hsTap { 0%, 21% { opacity: 0; transform: scale(.4); } 23% { opacity: 1; transform: scale(.8); } 30%, 100% { opacity: 0; transform: scale(1.8); } }
+.hs-plane { animation-name: hsPlane; offset-path: path("M204 132 C 210 70, 160 22, 105 29"); offset-rotate: auto; opacity: 0; }
+@keyframes hsPlane { 0%, 24% { offset-distance: 0%; opacity: 0; } 26% { opacity: 1; } 39% { offset-distance: 100%; opacity: 1; } 41%, 100% { offset-distance: 100%; opacity: 0; } }
+.hs-pop { animation-name: hsPop; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes hsPop { 0%, 39% { opacity: 0; transform: scale(.3); } 41% { opacity: 1; } 48%, 100% { opacity: 0; transform: scale(2); } }
+.hs-notice { animation-duration: 6s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
 .hs-type { animation-name: hsType; }
 @keyframes hsType { 0%, 4% { width: 0px; } 12%, 90% { width: 30px; } 96%, 100% { width: 0px; } }
 .hs-type2 { animation-name: hsType2; }
