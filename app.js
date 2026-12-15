@@ -181,7 +181,7 @@
 
   let auth = null, db = null, user = null, isAdmin = false, billing = "month", authReady = false;
   const NEED_LOGIN = ["plans", "apply", "my", "admin", "profile", "me"];
-  const NEED_PROFILE = ["plans", "apply", "my", "me"]; // 這幾頁要先完善資料
+  const NEED_PROFILE = ["apply", "my", "me"]; // 方案頁可以先逛；按「前往結帳」（申請頁）才要先完善資料 // 這幾頁要先完善資料
   let profile = null; // users/{uid}
   let hasClass = false; // 有申請過（審核中或已開通）才顯示「我的班級」
   let pendingHash = ""; // 沒登入時想去的頁面，登入完成後自動跳過去
