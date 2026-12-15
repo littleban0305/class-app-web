@@ -188,18 +188,16 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 .a-dl { animation-name: dLine; opacity: 0; transform-box: fill-box; transform-origin: 0% 50%; }
 .a-dl1 { animation-delay: .1s; } .a-dl2 { animation-delay: .2s; }
 @keyframes dLine { 0%, 42% { opacity: 0; transform: scale(.6); } 46% { opacity: 1; transform: scale(1.06); } 48%, 84% { opacity: 1; transform: scale(1); } 87%, 100% { opacity: 0; transform: scale(1); } }
-/* 簽到（7 秒一輪）：點 2 號 → 確認視窗 → 按簽到 → 2 號變已簽到 */
-.fcard svg .a-ck-done, .fcard svg .a-ck-dim, .fcard svg .a-ck-dlg, .fcard svg .a-ck-ok, .fcard svg .a-ck-cur { animation-duration: 7s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+/* 簽到（7 秒一輪）：07:29 點第一張 → 準時；時間變 07:30 → 點第二張 → 遲到 */
+.fcard svg .a-ck-time, .fcard svg .a-ck-on, .fcard svg .a-ck-late, .fcard svg .a-ck-cur { animation-duration: 7s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
 .a-ck-cur { animation-name: ckCur; }
-@keyframes ckCur { 0% { transform: translate(176px, 124px); } 13% { transform: translate(102px, 55px); } 15% { transform: translate(102px, 55px) scale(.82); } 17%, 26% { transform: translate(102px, 55px) scale(1); } 36% { transform: translate(124px, 92px); } 38% { transform: translate(124px, 92px) scale(.82); } 40%, 46% { transform: translate(124px, 92px) scale(1); } 60%, 100% { transform: translate(176px, 124px); } }
-.a-ck-dim { animation-name: ckDim; opacity: 0; }
-@keyframes ckDim { 0%, 16% { opacity: 0; } 21%, 39% { opacity: .54; } 44%, 100% { opacity: 0; } }
-.a-ck-dlg { animation-name: ckDlg; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
-@keyframes ckDlg { 0%, 16% { opacity: 0; transform: scale(.85); } 21%, 39% { opacity: 1; transform: scale(1); } 44%, 100% { opacity: 0; transform: scale(.95); } }
-.a-ck-ok { animation-name: ckOk; }
-@keyframes ckOk { 0%, 37.5% { fill: #FFD803; } 38%, 40% { fill: #e5c200; } 40.5%, 100% { fill: #FFD803; } }
-.a-ck-done { animation-name: ckDone; opacity: 0; }
-@keyframes ckDone { 0%, 42% { opacity: 0; } 46%, 90% { opacity: 1; } 95%, 100% { opacity: 0; } }
+@keyframes ckCur { 0% { transform: translate(176px, 124px); } 13% { transform: translate(70px, 78px); } 15% { transform: translate(70px, 78px) scale(.82); } 17%, 22% { transform: translate(70px, 78px) scale(1); } 44% { transform: translate(132px, 78px); } 46% { transform: translate(132px, 78px) scale(.82); } 48%, 54% { transform: translate(132px, 78px) scale(1); } 70%, 100% { transform: translate(176px, 124px); } }
+.a-ck-on { animation-name: ckOn; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes ckOn { 0%, 15% { opacity: 0; transform: scale(.9); } 18% { opacity: 1; transform: scale(1.05); } 20%, 90% { opacity: 1; transform: scale(1); } 95%, 100% { opacity: 0; } }
+.a-ck-late { animation-name: ckLate; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes ckLate { 0%, 46% { opacity: 0; transform: scale(.9); } 49% { opacity: 1; transform: scale(1.05); } 51%, 90% { opacity: 1; transform: scale(1); } 95%, 100% { opacity: 0; } }
+.a-ck-time { animation-name: ckTime; }
+@keyframes ckTime { 0%, 26% { transform: translateY(0); } 32%, 92% { transform: translateY(-28px); } 98%, 100% { transform: translateY(0); } }
 .a-vote-a { animation-name: barA; transform-origin: 0 50%; }
 .a-vote-b { animation-name: barB; transform-origin: 0 50%; }
 @keyframes barA { 0% { transform: scaleX(.05); } 55%, 88% { transform: scaleX(.78); } 100% { transform: scaleX(.05); } }

@@ -89,34 +89,24 @@
       g += `<g class="a-dcur">${cursor}</g>`;
       return g;
     })(),
-    // 簽到（跟大屏一樣、簡化）：點自己的名字 → 跳出「準時」確認 → 按簽到 → 變成已簽到
+    // 簽到（簡化）：07:29 點第一張 → 準時；時間跳到 07:30 → 點第二張 → 遲到
     checkin: (() => {
       const F = "'Chiron GoRound TC', sans-serif";
       let g = `<rect x="20" y="8" width="160" height="114" rx="14" fill="#E3F4F4"/>
-        <text x="32" y="27" font-family="${F}" font-weight="900" font-size="11" fill="${INK}">簽到</text>
-        <text x="58" y="27" font-family="Fredoka, sans-serif" font-weight="700" font-size="8" fill="#5A5F75">07:25</text>`;
-      const tile = (n, c, r, kind) => {
-        const x = 32 + c * 48, y = 36 + r * 42;
-        const bg = kind === "done" ? "#ECEEF1" : kind === "late" ? "#FFE7C2" : [2, 4, 6].includes(n) ? "#FFE1EC" : "#DCEBFF";
-        let t = `<rect x="${x}" y="${y}" width="40" height="34" rx="8" fill="${bg}" stroke="#9a97b8" stroke-width=".8"/>
-          ${T(x + 20, y + 10, n, 6.5, "#5A5F75")}<rect x="${x + 9}" y="${y + 14}" width="22" height="6" rx="3" fill="${kind ? "#c9c7da" : "#b9b6d3"}"/>`;
-        if (kind) t += T(x + 20, y + 29, kind === "late" ? "已簽到・遲到" : "已簽到", 4.6, "#5A5F75", 'font-weight="400"');
-        return t;
-      };
-      [[1,0,0,"done"],[2,1,0,""],[3,2,0,""],[4,0,1,"late"],[5,1,1,""],[6,2,1,"done"]].forEach(([n,c,r,k]) => { g += tile(n, c, r, k); });
-      // 2 號簽到完變灰
-      g += `<g class="a-ck-done"><rect x="80" y="36" width="40" height="34" rx="8" fill="#ECEEF1" stroke="#9a97b8" stroke-width=".8"/>
-        ${T(100, 46, 2, 6.5, "#5A5F75")}<rect x="89" y="50" width="22" height="6" rx="3" fill="#c9c7da"/>${T(100, 65, "已簽到", 4.6, "#5A5F75", 'font-weight="400"')}</g>`;
-      // 確認視窗
-      g += `<rect class="a-ck-dim" x="20" y="8" width="160" height="114" rx="14" fill="#000"/>
-        <g class="a-ck-dlg">
-          <rect x="54" y="38" width="92" height="64" rx="12" fill="#fff" stroke="#9a97b8" stroke-width=".8"/>
-          <rect x="66" y="50" width="40" height="9" rx="4.5" fill="#b9b6d3"/>
-          <text x="66" y="75" font-family="${F}" font-weight="700" font-size="9" fill="#2E9E5B">準時</text>
-          ${T(96, 93.5, "取消", 7, "#6b5d00", 'font-weight="400"')}
-          <rect class="a-ck-ok" x="108" y="84" width="30" height="13" rx="6.5" fill="#FFD803"/>${T(123, 93.3, "簽到", 7, INK)}
-        </g>
-        <g class="a-ck-cur">${cursor}</g>`;
+        <clipPath id="ckclip"><rect x="60" y="14" width="80" height="26"/></clipPath>
+        <g clip-path="url(#ckclip)"><g class="a-ck-time">
+          ${T(100, 35, "07:29", 20, "#FFD803", `stroke="${INK}" stroke-width="3.5" paint-order="stroke"`)}
+          ${T(100, 63, "07:30", 20, "#FFD803", `stroke="${INK}" stroke-width="3.5" paint-order="stroke"`)}
+        </g></g>`;
+      const card = (x, n, girl) => `<rect x="${x}" y="48" width="50" height="56" rx="11" fill="${girl ? "#FFE1EC" : "#DCEBFF"}" stroke="${girl ? "#F4B7CB" : "#B5CDF0"}" stroke-width="2"/>
+        ${T(x + 25, 66, n, 12, INK)}<rect x="${x + 12}" y="74" width="26" height="7" rx="3.5" fill="#b9b6d3"/>`;
+      const result = (x, cls, bg, stroke, label, color) => `<g class="${cls}"><rect x="${x}" y="48" width="50" height="56" rx="11" fill="${bg}" stroke="${stroke}" stroke-width="2"/>
+        <rect x="${x + 12}" y="58" width="26" height="7" rx="3.5" fill="#c9c7da"/>
+        <rect x="${x + 8}" y="74" width="34" height="18" rx="9" fill="${color}"/>${T(x + 25, 86.5, label, 9, "#fff")}</g>`;
+      g += card(44, 1, false) + card(106, 2, true);
+      g += result(44, "a-ck-on", "#E6F7EE", "#8fd6ad", "準時", "#2E9E5B");
+      g += result(106, "a-ck-late", "#FFF0D9", "#f3c27a", "遲到", "#E07A00");
+      g += `<g class="a-ck-cur">${cursor}</g>`;
       return g;
     })(),
     // 投票：兩邊長條一直長，贏的那邊戴皇冠
