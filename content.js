@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.66",
+  version: "v0.9.67",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -56,7 +56,7 @@ window.CONTENT = {
     hello: "嗨！我是小班，幫你把帳號設定好，回答幾個問題就可以了。",
     askName: "先問一下，要怎麼稱呼你呢？",
     namePh: "例如 王老師",
-    askCounty: "{name}好！你在哪個縣市教書？",
+    askCounty: "{name}，你好！你在哪個縣市教書？",
     askSchool: "學校是哪一間？打幾個字就會跳出來。",
     schoolPh: "搜尋學校",
     askRole: "你的身分是？可以兩個都選喔。",
