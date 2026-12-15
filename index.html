@@ -11,10 +11,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=39">
-  <script src="content.js?v=39" defer></script>
+  <link rel="stylesheet" href="styles.css?v=40">
+  <script src="content.js?v=40" defer></script>
   <script src="firebase-config.js?v=1" defer></script>
-  <script src="app.js?v=39" defer></script>
+  <script src="app.js?v=40" defer></script>
 </head>
 <body class="no-nav">
   <header class="topbar">
@@ -27,7 +27,7 @@
     <nav class="nav" id="nav" hidden>
       <a href="#home" data-route="home" aria-label="首頁"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/></svg></a>
       <a href="#plans" data-route="plans" aria-label="方案"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8 15h3"/></svg></a>
-      <a href="#my" data-route="my" aria-label="我的班級"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="11" rx="2"/><path d="M9 20h6M12 16v4"/></svg></a>
+      <a href="#my" data-route="my" aria-label="我的班級" id="nav-my" hidden><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="11" rx="2"/><path d="M9 20h6M12 16v4"/></svg></a>
       <a href="#me" data-route="me" aria-label="個人頁面"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></a>
       <a href="#admin" data-route="admin" aria-label="管理" hidden id="nav-admin"><svg viewBox="0 0 24 24"><path d="M12 3.5l7 3v5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9v-5z"/><path d="M9 12l2 2 4-4"/></svg></a>
     </nav>
@@ -119,10 +119,6 @@
           <section class="card">
             <div class="account-heading"><h3 data-t="me.basic"></h3></div>
             <ul class="kv-list" id="me-basic"></ul>
-          </section>
-          <section class="card" id="me-homeroom-card" hidden>
-            <div class="account-heading"><h3 data-t="me.homeroomTitle"></h3><a class="more" href="#my" data-t="me.viewClass"></a></div>
-            <ul class="kv-list" id="me-homeroom"></ul>
           </section>
           <section class="card" id="me-subject-card" hidden>
             <div class="account-heading"><h3 data-t="me.subjectTitle"></h3></div>

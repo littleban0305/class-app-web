@@ -183,6 +183,7 @@
   const NEED_LOGIN = ["plans", "apply", "my", "admin", "profile", "me"];
   const NEED_PROFILE = ["plans", "apply", "my", "me"]; // 這幾頁要先完善資料
   let profile = null; // users/{uid}
+  let hasClass = false; // 有申請過（審核中或已開通）才顯示「我的班級」
   let pendingHash = ""; // 沒登入時想去的頁面，登入完成後自動跳過去
 
   // ---------- 文字 ----------
@@ -324,6 +325,7 @@
       history.replaceState(null, "", "#profile");
       name = "profile";
     }
+    if (user && authReady && name === "my" && !hasClass) { history.replaceState(null, "", "#plans"); name = "plans"; }
     const page = $(`[data-page="${name}"]`) ? name : "home";
     $$(".page").forEach((p) => (p.hidden = p.dataset.page !== page));
     $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.route === page || (page === "profile" && a.dataset.route === "me")));
@@ -353,10 +355,14 @@
       user = u && !u.isAnonymous ? u : null;
       authReady = true;
       isAdmin = false;
-      profile = null;
+      profile = null; hasClass = false;
       if (user) {
         try { isAdmin = (await db.doc(`admins/${user.uid}`).get()).exists; } catch (e) { isAdmin = false; }
         try { const d = await db.doc(`users/${user.uid}`).get(); profile = d.exists ? d.data() : null; } catch (e) { profile = null; }
+        try {
+          const apps = await db.collection("applications").where("uid", "==", user.uid).get();
+          hasClass = apps.docs.some((d) => ["approved", "pending"].includes(d.data().status));
+        } catch (e) { hasClass = false; }
       }
       if (user) closeLogin();
       document.body.classList.toggle("no-nav", !user);
@@ -365,6 +371,7 @@
       renderHeaderAvatar();
       $("#nav-admin").hidden = !isAdmin;
       $("#nav").hidden = !user; // 沒登入不顯示分頁列
+      $("#nav-my").hidden = !hasClass; // 沒買方案就不顯示「我的班級」
       route();
     });
   }
@@ -449,8 +456,6 @@
     $("#me-email").textContent = user.email || "";
     const kv = (k, v) => `<li><span>${esc(k)}</span><strong>${esc(v || "-")}</strong></li>`;
     $("#me-basic").innerHTML = kv(M.county, p.county) + kv(M.school, p.school) + kv(M.contact, p.contact);
-    $("#me-homeroom-card").hidden = !p.homeroom;
-    $("#me-homeroom").innerHTML = p.homeroom ? kv(M.grade, `${p.grade}${p.classNo}班`) : "";
     $("#me-subject-card").hidden = !p.subject;
     $("#me-subjects").innerHTML = (p.subjects || []).map((x) => `<span class="chip"><span class="on">${esc(x)}</span></span>`).join("");
   }
@@ -556,6 +561,7 @@
       await db.collection("applications").add(data);
       f.reset();
       toast(C.apply.sent);
+      hasClass = true; $("#nav-my").hidden = false;
       location.hash = "#my";
     } catch (e) { msg.textContent = "送出失敗：" + e.message; }
   });
