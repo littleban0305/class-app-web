@@ -55,11 +55,22 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 .hero-art { position: relative; display: grid; place-items: center; padding: 20px; }
 .hero-glow { position: absolute; inset: 10% 15%; border-radius: 50%; background: radial-gradient(circle, rgba(255,216,3,.28), rgba(127,224,192,.12) 45%, transparent 70%); filter: blur(30px); }
 .hero-screen { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #E3F4F4; border: 6px solid #2d2a4f; border-radius: 22px; box-shadow: 0 30px 60px rgba(0,0,0,.45); display: grid; grid-template-columns: 1.1fr 1fr; gap: 4%; padding: 4%; transform: perspective(1100px) rotateY(-8deg) rotateX(3deg); }
-.hero-show { position: relative; width: 100%; aspect-ratio: 160 / 114; border-radius: 22px; overflow: hidden; background: #E3F4F4;
-  border: 1px solid rgba(255,216,3,.35); box-shadow: 0 30px 60px rgba(0,0,0,.45), 0 0 40px rgba(255,216,3,.12); }
-.hero-stage { position: absolute; inset: 0; }
-.hero-slide { position: absolute; inset: 0; transition: transform .6s cubic-bezier(.65,0,.35,1); }
-.hero-slide svg { display: block; width: 100%; height: 100%; }
+/* Banner：大屏＋手機連動（6 秒一輪） */
+.hero-sync { position: relative; width: 100%; }
+.hero-sync svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 24px 40px rgba(0,0,0,.45)); }
+.hero-sync .hs-type, .hero-sync .hs-type2, .hero-sync .hs-send, .hero-sync .hs-tap, .hero-sync .hs-dot, .hero-sync .hs-notice { animation-duration: 6s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+.hs-type { animation-name: hsType; }
+@keyframes hsType { 0%, 4% { width: 0px; } 12%, 90% { width: 30px; } 96%, 100% { width: 0px; } }
+.hs-type2 { animation-name: hsType2; }
+@keyframes hsType2 { 0%, 12% { width: 0px; } 18%, 90% { width: 20px; } 96%, 100% { width: 0px; } }
+.hs-send { animation-name: hsSend; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes hsSend { 0%, 22% { transform: scale(1); } 24% { transform: scale(.88); } 27%, 100% { transform: scale(1); } }
+.hs-tap { animation-name: hsTap; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes hsTap { 0%, 21% { opacity: 0; transform: scale(.4); } 23% { opacity: 1; transform: scale(.8); } 30%, 100% { opacity: 0; transform: scale(1.8); } }
+.hs-dot { animation-name: hsDot; stroke-dashoffset: 4; opacity: 0; }
+@keyframes hsDot { 0%, 25% { stroke-dashoffset: 4; opacity: 0; } 27% { opacity: 1; } 40% { stroke-dashoffset: -98; opacity: 1; } 42%, 100% { stroke-dashoffset: -98; opacity: 0; } }
+.hs-notice { animation-name: hsNotice; transform: translateY(-30px); }
+@keyframes hsNotice { 0%, 40% { transform: translateY(-30px); } 45% { transform: translateY(3px); } 48%, 86% { transform: translateY(0); } 92%, 100% { transform: translateY(-30px); } }
 .mini-seats { background: rgba(255,255,255,.6); border-radius: 14px; padding: 7% 6%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; align-content: center; overflow: hidden; }
 .mini-seats b { grid-column: 1 / -1; text-align: center; background: #fff; color: #272343; border-radius: 999px; font-size: clamp(9px, 1.2vw, 12px); margin-bottom: 4px; }
 .mini-seats i { aspect-ratio: 1; border-radius: 22%; background: #DCEBFF; border: 2px solid #B5CDF0; }
@@ -402,7 +413,7 @@ body.lock { overflow: hidden; }
   .hero-art { order: 3; padding: 4px 0; }
   .hero-actions { order: 4; grid-template-columns: 1fr 1fr; gap: 12px; }
   .hero-actions .btn { width: 100%; padding: 0 10px; }
-  .hero-screen { transform: none; border-width: 4px; }
+  .hero-sync svg { overflow: visible; }
   .plan-cards { grid-template-columns: 1fr; }
   .carousel { height: 330px; }
   .fcard { width: 66vw; }

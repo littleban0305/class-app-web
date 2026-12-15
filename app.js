@@ -195,29 +195,54 @@
 
 
 
-  // ---------- 首頁 Banner：所有功能的動畫輪流播 ----------
-  const HERO_MS = { seats: 7000, pick: 7000, diary: 7000, checkin: 7000, vote: 4000, rating: 7000, theme: 7500 };
-  let heroI = 0, heroTimer = null;
-  function heroShow() {
-    const list = C.home.features, [k] = list[heroI];
-    // 每次重新放一份 SVG，動畫才會從頭開始；id 加上 -h，不會跟下面輪播的撞到
-    const svg = (ART[k] || "").replace(/id="([^"]+)"/g, 'id="$1-h' + heroI + '"').replace(/url\(#([^)]+)\)/g, "url(#$1-h" + heroI + ")")
-      .replace(/rx="14"/g, 'rx="0"'); // 整個長方形都填滿，四角不要留圓角
-    const stage = $("#hero-stage"), old = stage.querySelector(".hero-slide:last-child");
-    const slide = document.createElement("div");
-    slide.className = "hero-slide";
-    slide.innerHTML = `<svg viewBox="20 8 160 114" preserveAspectRatio="xMidYMid slice">${svg}</svg>`;
-    if (old) {
-      // 一張接一張往左滑
-      slide.style.transform = "translateX(100%)";
-      stage.appendChild(slide);
-      slide.getBoundingClientRect();
-      slide.style.transform = "translateX(0)";
-      old.style.transform = "translateX(-100%)";
-      setTimeout(() => old.remove(), 700);
-    } else stage.appendChild(slide);
-    clearTimeout(heroTimer);
-    heroTimer = setTimeout(() => { heroI = (heroI + 1) % list.length; heroShow(); }, HERO_MS[k] || 6000);
+  // ---------- 首頁 Banner：大屏＋老師手機連動（手機按送出 → 光點飛過去 → 大屏跳出通知） ----------
+  function heroSync() {
+    const F = "'Chiron GoRound TC', sans-serif";
+    let g = `<defs>
+        <clipPath id="hsScreen"><rect x="16" y="16" width="178" height="106" rx="4"/></clipPath>
+        <filter id="hsGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter>
+      </defs>
+      <!-- 大屏 -->
+      <rect x="9" y="9" width="192" height="120" rx="10" fill="#3a3566" stroke="rgba(255,255,255,.3)" stroke-width="1"/>
+      <rect x="96" y="129" width="18" height="12" fill="#3a3566"/><rect x="78" y="140" width="54" height="7" rx="3.5" fill="#3a3566" stroke="rgba(255,255,255,.3)" stroke-width="1"/>
+      <g clip-path="url(#hsScreen)">
+        <rect x="16" y="16" width="178" height="106" fill="#E3F4F4"/>
+        <rect x="24" y="32" width="88" height="82" rx="8" fill="rgba(255,255,255,.65)"/>
+        <rect x="50" y="37" width="36" height="9" rx="4.5" fill="#fff"/>${T(68, 43.6, "講台", 5.5, INK)}`;
+    [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]].forEach(([c, r], i) => {
+      const x = 33 + c * 26, y = 54 + r * 28, girl = i % 2 === 1;
+      g += `<rect x="${x}" y="${y}" width="20" height="20" rx="6" fill="${girl ? "#FFE1EC" : "#DCEBFF"}" stroke="${girl ? "#F4B7CB" : "#B5CDF0"}" stroke-width="1.6"/>${T(x + 10, y + 13.5, i + 1, 9, INK)}`;
+    });
+    g += `<text id="hs-clock" x="142" y="66" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="24" fill="#FFD803" stroke="${INK}" stroke-width="3.5" paint-order="stroke">10:00</text>
+        ${T(142, 80, "數學課", 8, INK)}`;
+    ["#FFE58A", "#FFC9D7", "#BDEBD7", "#D9CCFF"].forEach((c, i) => { g += `<circle cx="${121 + i * 14}" cy="100" r="5.5" fill="${c}" stroke="${INK}" stroke-width="1.3"/>`; });
+    // 大屏上方跳出的通知
+    g += `<g class="hs-notice">
+          <rect x="52" y="20" width="106" height="18" rx="9" fill="#FFD803" stroke="${INK}" stroke-width="1.4"/>
+          <path d="M64 25.5a4 4 0 0 1 4 4v2.5l1.3 1.6h-10.6l1.3-1.6v-2.5a4 4 0 0 1 4-4z" fill="${INK}"/><circle cx="64" cy="35" r="1.3" fill="${INK}"/>
+          <rect x="74" y="26.5" width="70" height="5" rx="2.5" fill="rgba(39,35,67,.45)"/>
+        </g>
+      </g>
+      <!-- 手機飛到大屏的光點 -->
+      <path id="hsPath" d="M200 128 C 196 70, 150 28, 112 28" fill="none" stroke="rgba(255,216,3,.25)" stroke-width="1.2" stroke-dasharray="2 4" class="hs-trail"/>
+      <path class="hs-dot" d="M200 128 C 196 70, 150 28, 112 28" fill="none" stroke="#FFD803" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="4 200" filter="url(#hsGlow)"/>
+      <path class="hs-dot" d="M200 128 C 196 70, 150 28, 112 28" fill="none" stroke="#fff6c4" stroke-width="2" stroke-linecap="round" pathLength="100" stroke-dasharray="3 200"/>
+      <!-- 老師的手機 -->
+      <g transform="rotate(-9 205 118)">
+        <rect x="176" y="62" width="58" height="104" rx="11" fill="${INK}" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+        <rect x="180" y="66" width="50" height="96" rx="8" fill="#fff"/>
+        <rect x="197" y="68" width="16" height="3" rx="1.5" fill="${INK}"/>
+        <rect x="186" y="80" width="26" height="5" rx="2.5" fill="#b9b6d3"/>
+        <rect x="185" y="92" width="40" height="30" rx="6" fill="#F4F3FA" stroke="#d9d6ea" stroke-width=".8"/>
+        <rect class="hs-type" x="189" y="98" width="30" height="4.5" rx="2.25" fill="#9a97b8"/>
+        <rect class="hs-type2" x="189" y="106" width="20" height="4.5" rx="2.25" fill="#9a97b8"/>
+        <g class="hs-send"><rect x="185" y="130" width="40" height="14" rx="7" fill="#FFD803"/>
+          <path d="M199 137l12-5-4 11-2.5-4.5z" fill="${INK}" stroke="${INK}" stroke-width=".6" stroke-linejoin="round"/></g>
+        <circle class="hs-tap" cx="205" cy="137" r="7" fill="rgba(39,35,67,.25)"/>
+      </g>`;
+    $("#hero-sync").innerHTML = `<svg viewBox="0 0 240 172" aria-hidden="true">${g}</svg>`;
+    const tick = () => { const d = new Date(), el = $("#hs-clock"); if (el) el.textContent = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+    tick(); setInterval(tick, 10000);
   }
 
   // ---------- 功能介紹輪播：橫排、左右卡片往下彎、可以滑 ----------
@@ -511,7 +536,7 @@
 
   // ---------- 開始 ----------
   fillText();
-  heroShow();
+  heroSync();
   layoutCarousel();
   renderPlans();
   route();
