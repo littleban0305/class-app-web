@@ -117,23 +117,22 @@
       <g class="a-vote-lose"><circle cx="43" cy="91" r="8" fill="#e5484d"/><path d="M40 88l6 6M46 88l-6 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></g>`,
     // 教師評分（跟軟體一樣）：右下角圓形 LOGO 跳出 → 星星卡片往左滑出 → 點第 4 顆 → LOGO 變勾勾 → 按勾勾綠色填滿 → 收起來
     rating: (() => {
-      const cx = 156, cy = 94, r = 16;
-      const stars = [74, 88, 102, 116, 130];
+      const cx = 139, cy = 65, r = 16, L = cx - 82;
+      const stars = [0, 14, 28, 42, 56].map((d) => L + d);
       let g = `<defs><linearGradient id="rtlogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a7dff"/><stop offset="1" stop-color="#4f7bff"/></linearGradient>
           <filter id="rtglow" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
-          <clipPath id="rtcard"><rect class="a-rt-clip" x="${cx}" y="76" width="0" height="36"/></clipPath>
+          <clipPath id="rtcard"><rect class="a-rt-clip" x="${cx}" y="${cy - 18}" width="0" height="36"/></clipPath>
           <clipPath id="rtcircle"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath></defs>
         <rect x="20" y="8" width="160" height="114" rx="14" fill="#E3F4F4"/>
-        <rect x="30" y="18" width="70" height="8" rx="4" fill="#cfe6e6"/><rect x="30" y="32" width="50" height="8" rx="4" fill="#cfe6e6"/>
         <g class="a-rt-all">
-          <g class="a-rt-glow" filter="url(#rtglow)"><circle cx="${cx}" cy="${cy}" r="${r + 2}" fill="#FFD803"/></g>
           <g clip-path="url(#rtcard)">
-            <g class="a-rt-glow" filter="url(#rtglow)"><path d="M74 82h${cx - 74}v24H74a12 12 0 0 1 0-24z" fill="#FFD803"/></g>
-            <path d="M74 82h${cx - 74}v24H74a12 12 0 0 1 0-24z" fill="#fff" stroke="${INK}" stroke-width="1.4"/>` +
-            stars.map((x) => `<path d="${starPath(x, 94.5, 6.5)}" fill="none" stroke="#B8B5C8" stroke-width="1.4" stroke-linejoin="round"/>`).join("") +
-            stars.slice(0, 4).map((x, i) => `<path class="a-rt-star a-rs${i}" d="${starPath(x, 94.5, 6.5)}" fill="#FFC400" stroke="#FFC400" stroke-width="1.4" stroke-linejoin="round"/>`).join("") +
+            <g class="a-rt-glow" filter="url(#rtglow)"><path d="M${L} ${cy - 12}h${cx - L}v24H${L}a12 12 0 0 1 0-24z" fill="#FFD803"/></g>
+            <path d="M${L} ${cy - 12}h${cx - L}v24H${L}a12 12 0 0 1 0-24z" fill="#fff" stroke="${INK}" stroke-width="1.4"/>` +
+            stars.map((x) => `<path d="${starPath(x, cy + .5, 6.5)}" fill="none" stroke="#B8B5C8" stroke-width="1.4" stroke-linejoin="round"/>`).join("") +
+            stars.slice(0, 4).map((x, i) => `<path class="a-rt-star a-rs${i}" d="${starPath(x, cy + .5, 6.5)}" fill="#FFC400" stroke="#FFC400" stroke-width="1.4" stroke-linejoin="round"/>`).join("") +
           `</g>
           <g class="a-rt-icon">
+            <g class="a-rt-glow" filter="url(#rtglow)"><circle cx="${cx}" cy="${cy}" r="${r + 2}" fill="#FFD803"/></g>
             <g clip-path="url(#rtcircle)">
               <rect x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" fill="url(#rtlogo)"/>
               <path d="${starPath(cx, cy + 1, 8.5)}" fill="#fff"/>
