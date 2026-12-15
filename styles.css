@@ -434,3 +434,9 @@ body.lock { overflow: hidden; }
   .footer { padding-bottom: 90px; }
   .toast { bottom: 84px; }
 }
+
+/* 沒登入（沒有底部分頁列）：頁尾直接貼到最底下，不留分頁列的空間 */
+@media (max-width: 760px) {
+  body.no-nav main { padding-bottom: 40px; }
+  body.no-nav .footer { padding-bottom: 22px; }
+}

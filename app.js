@@ -180,6 +180,8 @@
   };
 
   let auth = null, db = null, user = null, isAdmin = false, billing = "month", authReady = false;
+  const NEED_LOGIN = ["plans", "apply", "my", "admin"];
+  let pendingHash = ""; // 沒登入時想去的頁面，登入完成後自動跳過去
 
   // ---------- 文字 ----------
   function fillText() {
@@ -304,15 +306,22 @@
 
   // ---------- 切換頁面 ----------
   function route() {
-    const [name, query] = (location.hash.slice(1) || "home").split("?");
+    let [name, query] = (location.hash.slice(1) || "home").split("?");
     const params = new URLSearchParams(query || "");
     if (name === "login") { openLogin(); history.replaceState(null, "", "#home"); }
+    // 方案、申請、我的班級、管理都要先登入：沒登入就先回首頁、跳登入視窗，登入完再跳過去
+    if (NEED_LOGIN.includes(name) && !user) {
+      if (!authReady) return; // 還不知道有沒有登入，等 Firebase 回來再判斷
+      pendingHash = location.hash;
+      history.replaceState(null, "", "#home");
+      name = "home";
+      openLogin();
+    }
     const page = $(`[data-page="${name}"]`) ? name : "home";
     $$(".page").forEach((p) => (p.hidden = p.dataset.page !== page));
     $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.route === page));
     window.scrollTo(0, 0);
-    if (page === "plans" && authReady && !user) openLogin();
-    if (page === "apply") { if (authReady && !user) openLogin(); openApply(params); }
+    if (page === "apply") openApply(params);
     if (page === "my") renderMy();
     if (page === "admin") renderAdmin();
 
@@ -339,6 +348,8 @@
         try { isAdmin = (await db.doc(`admins/${user.uid}`).get()).exists; } catch (e) { isAdmin = false; }
       }
       if (user) closeLogin();
+      document.body.classList.toggle("no-nav", !user);
+      if (user && pendingHash) { const h = pendingHash; pendingHash = ""; history.replaceState(null, "", h); }
       $("#btn-login").hidden = !!user;
       $("#btn-logout").hidden = !user;
       $("#who").hidden = !user;
@@ -357,7 +368,7 @@
     $("#login-title").textContent = C.login.title; $("#login-msg").textContent = "";
   }
   function openLogin() { if (user) return; showMethods(); modal.hidden = false; document.body.classList.add("lock"); }
-  function closeLogin() { modal.hidden = true; document.body.classList.remove("lock"); }
+  function closeLogin() { modal.hidden = true; document.body.classList.remove("lock"); if (!user) pendingHash = ""; }
   window.openLogin = openLogin;
   $("#btn-login").addEventListener("click", openLogin);
   $("#login-close").addEventListener("click", closeLogin);
