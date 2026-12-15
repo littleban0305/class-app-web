@@ -618,8 +618,14 @@ button.tenant-card:hover { background: var(--surface-2); border-color: rgba(255,
 .chat-ok { width: 100%; min-height: 44px; }
 .chat-warn { margin: 0; color: #ff8a8a; font-size: 13px; }
 @media (max-width: 760px) {
-  .chat { height: calc(100vh - 230px); min-height: 420px; }
+  /* 整個對話框剛好放進一個畫面：扣掉上方列 60、底部分頁列 64、上下留白 */
+  .chat { height: calc(100vh - 172px); height: calc(100dvh - 172px); min-height: 320px; }
+  .chat-head { padding: 10px 14px; }
+  .chat-head .bot-avatar { width: 34px; height: 34px; }
+  .chat-log { padding: 12px; }
 }
+/* 聊天模式時不顯示「完善資料」大標題，空間留給對話 */
+.page[data-page="profile"].chatting .page-head { display: none; }
 /* 聊天輸入列不能被輸入框撐出去 */
 .chat-input > * { min-width: 0; }
 .chat-text { width: 100%; }

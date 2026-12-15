@@ -634,6 +634,7 @@
   function renderProfile() {
     // 第一次填：聊天機器人；已經填過（編輯資料）：表單
     $("#pf-chat").hidden = !!profile;
+    $('[data-page="profile"]').classList.toggle("chatting", !profile);
     $("#profile-form").hidden = !profile;
     if (!profile) { startChat(); return; }
     const f = $("#profile-form"), p = profile || {}, P = C.profile;
