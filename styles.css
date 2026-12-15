@@ -16,7 +16,7 @@ body { font-family: var(--font); color: var(--text); background: var(--bg); line
 a { color: inherit; text-decoration: none; }
 h1, h2, h3 { line-height: 1.25; margin: 0 0 .4em; letter-spacing: -.01em; }
 h2 { font-size: clamp(26px, 4vw, 34px); }
-main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; flex: 1; }
+main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 32px; }
 .pre { white-space: pre-line; }
 .lead { font-size: 15px; color: var(--muted); margin: 0 0 26px; }
 .muted { color: var(--muted); }
@@ -412,7 +412,7 @@ body.lock { overflow: hidden; }
   .nav a { flex: 1; min-width: 0; margin: 8px 4px; border-radius: 12px; }
   .nav a.on { background: rgba(255,216,3,.1); }
   .nav a.on::after { display: none; }
-  main { padding: 24px 16px 100px; }
+  main { padding: 24px 16px 24px; }
   .hero { grid-template-columns: 1fr; gap: 26px; min-height: 0; padding: 0 0 40px; }
   .hero-text { display: contents; }
   .hero h1 { order: 1; margin: 0; }
@@ -431,13 +431,13 @@ body.lock { overflow: hidden; }
   .plan-card.pro { order: -1; }
   .two { grid-template-columns: 1fr; }
   .card { padding: 20px 18px; }
-  .footer { padding-bottom: 90px; }
+  .footer { padding-bottom: 80px; } /* 底部分頁列 64px 的空間 */
   .toast { bottom: 84px; }
 }
 
 /* 沒登入（沒有底部分頁列）：頁尾直接貼到最底下，不留分頁列的空間 */
 @media (max-width: 760px) {
-  body.no-nav main { padding-bottom: 40px; }
+  body.no-nav main { padding-bottom: 24px; }
   body.no-nav .footer { padding-bottom: 22px; }
 }
 
