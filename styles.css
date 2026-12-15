@@ -126,19 +126,34 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 /* ---------- 示意動畫（只有中間那張會動） ---------- */
 .fcard svg * { animation-play-state: paused; }
 .fcard.active svg * { animation-play-state: running; }
-.fcard svg .a-seat-cur, .fcard svg .a-seat5, .fcard svg .a-seat-dim, .fcard svg .a-seat-card, .fcard svg .a-pick-roll, .fcard svg .a-pick-name, .fcard svg .a-pick-boom,
+.fcard svg .a-btn-a, .fcard svg .a-btn-b, .fcard svg .a-pick-roll, .fcard svg .a-pick-name, .fcard svg .a-pick-boom,
 .fcard svg .a-diary-fill, .fcard svg .a-diary-tick, .fcard svg .a-chk, .fcard svg .a-vote-a, .fcard svg .a-vote-b, .fcard svg .a-vote-crown,
 .fcard svg .a-star, .fcard svg .a-rate-logo, .fcard svg .a-rate-ok, .fcard svg .a-bg { animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
-.a-seat-cur { animation-name: seatCur; }
-@keyframes seatCur { 0% { transform: translate(172px, 124px); } 28%, 100% { transform: translate(102px, 96px); } 32% { transform: translate(102px, 96px) scale(.85); } 36% { transform: translate(102px, 96px) scale(1); } }
-/* 點下去直接把 5 號原本的框變黃色 */
+/* 座位表（7 秒一輪）：移到 5 號 → 點 → 卡片出現 → 停在「不乖」→ 停在「遲到」→ 點旁邊灰色處關掉 → 回到起點 */
+.fcard svg .a-seat-cur, .fcard svg .a-seat5, .fcard svg .a-seat-dim, .fcard svg .a-seat-card, .fcard svg .a-btn-a, .fcard svg .a-btn-b { animation-duration: 7s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
+.a-seat-cur { animation-name: seatCur; transform-box: view-box !important; }
+@keyframes seatCur {
+  0% { transform: translate(172px, 124px); }
+  12% { transform: translate(102px, 96px); }
+  14% { transform: translate(102px, 96px) scale(.82); }
+  16%, 24% { transform: translate(102px, 96px) scale(1); }
+  31%, 42% { transform: translate(76px, 80px); }
+  50%, 61% { transform: translate(125px, 80px); }
+  70% { transform: translate(32px, 112px); }
+  72% { transform: translate(32px, 112px) scale(.82); }
+  74%, 80% { transform: translate(32px, 112px) scale(1); }
+  100% { transform: translate(172px, 124px); }
+}
 .a-seat5 { animation-name: seat5; }
-@keyframes seat5 { 0%, 32% { stroke: #B5CDF0; fill: #DCEBFF; } 35%, 92% { stroke: #FFD803; fill: #FFF6C4; stroke-width: 3.5px; } 97%, 100% { stroke: #B5CDF0; fill: #DCEBFF; } }
-/* 詳細資料：旁邊變暗，卡片從中間冒出來 */
+@keyframes seat5 { 0%, 14% { stroke: #B5CDF0; fill: #DCEBFF; } 16%, 72% { stroke: #FFD803; fill: #FFF6C4; stroke-width: 3.5px; } 76%, 100% { stroke: #B5CDF0; fill: #DCEBFF; } }
 .a-seat-dim { animation-name: seatDim; opacity: 0; }
-@keyframes seatDim { 0%, 38% { opacity: 0; } 46%, 88% { opacity: .54; } 95%, 100% { opacity: 0; } }
+@keyframes seatDim { 0%, 17% { opacity: 0; } 22%, 72% { opacity: .54; } 77%, 100% { opacity: 0; } }
 .a-seat-card { animation-name: seatCard; opacity: 0; transform-origin: 50% 50%; }
-@keyframes seatCard { 0%, 38% { opacity: 0; transform: scale(.85); } 46%, 86% { opacity: 1; transform: scale(1); } 93%, 100% { opacity: 0; transform: scale(.95); } }
+@keyframes seatCard { 0%, 17% { opacity: 0; transform: scale(.85); } 22%, 72% { opacity: 1; transform: scale(1); } 77%, 100% { opacity: 0; transform: scale(.95); } }
+.a-btn-a { animation-name: btnA; opacity: 0; }
+@keyframes btnA { 0%, 30% { opacity: 0; } 32%, 42% { opacity: .7; } 45%, 100% { opacity: 0; } }
+.a-btn-b { animation-name: btnB; opacity: 0; }
+@keyframes btnB { 0%, 49% { opacity: 0; } 51%, 61% { opacity: .7; } 64%, 100% { opacity: 0; } }
 .a-pick-roll { animation-name: roll; animation-timing-function: cubic-bezier(.2,.7,.3,1) !important; }
 @keyframes roll { 0% { transform: translateY(0); } 55%, 90% { transform: translateY(-310px); } 100% { transform: translateY(0); } }
 .a-pick-name { animation-name: fadeUp; opacity: 0; }
