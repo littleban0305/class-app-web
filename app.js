@@ -89,12 +89,36 @@
       g += `<g class="a-dcur">${cursor}</g>`;
       return g;
     })(),
-    // 簽到：名單一個一個打勾，最後一個遲到
-    checkin: `<rect x="36" y="8" width="128" height="114" rx="14" fill="#fff"/>
-      <path d="M36 22a14 14 0 0 1 14-14h100a14 14 0 0 1 14 14v8H36z" fill="#7fe0c0"/>${T(100, 25, "今日簽到", 12, INK)}` +
-      [0,1,2].map((i) => { const y = 42 + i * 25; return `<circle cx="56" cy="${y + 8}" r="8" fill="#DCEBFF" stroke="#B5CDF0" stroke-width="2"/><rect x="70" y="${y + 4}" width="42" height="8" rx="4" fill="#d9d6ea"/>` +
-        (i < 2 ? `<g class="a-chk a-c${i}"><circle cx="140" cy="${y + 8}" r="9" fill="#7fe0c0"/><path d="M135.5 ${y + 8}l3 3 6-6.5" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>`
-          : `<g class="a-chk a-c2"><rect x="122" y="${y - 1}" width="36" height="18" rx="9" fill="#FF9FBD"/>${T(140, y + 12, "遲到", 10, INK)}</g>`); }).join(""),
+    // 簽到（跟大屏一樣、簡化）：點自己的名字 → 跳出「準時」確認 → 按簽到 → 變成已簽到
+    checkin: (() => {
+      const F = "'Chiron GoRound TC', sans-serif";
+      let g = `<rect x="20" y="8" width="160" height="114" rx="14" fill="#E3F4F4"/>
+        <text x="32" y="27" font-family="${F}" font-weight="900" font-size="11" fill="${INK}">簽到</text>
+        <text x="58" y="27" font-family="Fredoka, sans-serif" font-weight="700" font-size="8" fill="#5A5F75">07:25</text>`;
+      const tile = (n, c, r, kind) => {
+        const x = 32 + c * 48, y = 36 + r * 42;
+        const bg = kind === "done" ? "#ECEEF1" : kind === "late" ? "#FFE7C2" : [2, 4, 6].includes(n) ? "#FFE1EC" : "#DCEBFF";
+        let t = `<rect x="${x}" y="${y}" width="40" height="34" rx="8" fill="${bg}" stroke="#9a97b8" stroke-width=".8"/>
+          ${T(x + 20, y + 10, n, 6.5, "#5A5F75")}<rect x="${x + 9}" y="${y + 14}" width="22" height="6" rx="3" fill="${kind ? "#c9c7da" : "#b9b6d3"}"/>`;
+        if (kind) t += T(x + 20, y + 29, kind === "late" ? "已簽到・遲到" : "已簽到", 4.6, "#5A5F75", 'font-weight="400"');
+        return t;
+      };
+      [[1,0,0,"done"],[2,1,0,""],[3,2,0,""],[4,0,1,"late"],[5,1,1,""],[6,2,1,"done"]].forEach(([n,c,r,k]) => { g += tile(n, c, r, k); });
+      // 2 號簽到完變灰
+      g += `<g class="a-ck-done"><rect x="80" y="36" width="40" height="34" rx="8" fill="#ECEEF1" stroke="#9a97b8" stroke-width=".8"/>
+        ${T(100, 46, 2, 6.5, "#5A5F75")}<rect x="89" y="50" width="22" height="6" rx="3" fill="#c9c7da"/>${T(100, 65, "已簽到", 4.6, "#5A5F75", 'font-weight="400"')}</g>`;
+      // 確認視窗
+      g += `<rect class="a-ck-dim" x="20" y="8" width="160" height="114" rx="14" fill="#000"/>
+        <g class="a-ck-dlg">
+          <rect x="54" y="38" width="92" height="64" rx="12" fill="#fff" stroke="#9a97b8" stroke-width=".8"/>
+          <rect x="66" y="50" width="40" height="9" rx="4.5" fill="#b9b6d3"/>
+          <text x="66" y="75" font-family="${F}" font-weight="700" font-size="9" fill="#2E9E5B">準時</text>
+          ${T(96, 93.5, "取消", 7, "#6b5d00", 'font-weight="400"')}
+          <rect class="a-ck-ok" x="108" y="84" width="30" height="13" rx="6.5" fill="#FFD803"/>${T(123, 93.3, "簽到", 7, INK)}
+        </g>
+        <g class="a-ck-cur">${cursor}</g>`;
+      return g;
+    })(),
     // 投票：兩邊長條一直長，贏的那邊戴皇冠
     vote: `<rect x="30" y="8" width="140" height="114" rx="14" fill="#E3F4F4"/>${T(100, 28, "午餐吃什麼？", 12, INK)}
       <rect x="44" y="40" width="112" height="22" rx="11" fill="#fff"/><rect class="a-vote-a" x="44" y="40" width="112" height="22" rx="11" fill="#FFD803"/>${T(62, 55.5, "麵", 11, INK)}

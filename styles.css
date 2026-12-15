@@ -127,7 +127,7 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 .fcard svg * { animation-play-state: paused; }
 .fcard.active svg * { animation-play-state: running; }
 .fcard svg .a-btn-a, .fcard svg .a-btn-b, 
- .fcard svg .a-chk, .fcard svg .a-vote-a, .fcard svg .a-vote-b, .fcard svg .a-vote-crown,
+  .fcard svg .a-vote-a, .fcard svg .a-vote-b, .fcard svg .a-vote-crown,
 .fcard svg .a-star, .fcard svg .a-rate-logo, .fcard svg .a-rate-ok, .fcard svg .a-bg { animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
 /* 座位表（7 秒一輪）：移到 5 號 → 點 → 卡片出現 → 停在「不乖」→ 停在「遲到」→ 點旁邊灰色處關掉 → 回到起點 */
 .fcard svg .a-seat-cur, .fcard svg .a-seat5, .fcard svg .a-seat-dim, .fcard svg .a-seat-card, .fcard svg .a-btn-a, .fcard svg .a-btn-b { animation-duration: 7s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
@@ -188,9 +188,18 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 .a-dl { animation-name: dLine; opacity: 0; transform-box: fill-box; transform-origin: 0% 50%; }
 .a-dl1 { animation-delay: .1s; } .a-dl2 { animation-delay: .2s; }
 @keyframes dLine { 0%, 42% { opacity: 0; transform: scale(.6); } 46% { opacity: 1; transform: scale(1.06); } 48%, 84% { opacity: 1; transform: scale(1); } 87%, 100% { opacity: 0; transform: scale(1); } }
-.a-chk { animation-name: chk; opacity: 0; transform-origin: 50% 50%; }
-.a-c1 { animation-delay: .6s; } .a-c2 { animation-delay: 1.2s; }
-@keyframes chk { 0%, 12% { opacity: 0; transform: scale(.3); } 20% { opacity: 1; transform: scale(1.2); } 26%, 82% { opacity: 1; transform: scale(1); } 92%, 100% { opacity: 0; transform: scale(1); } }
+/* 簽到（7 秒一輪）：點 2 號 → 確認視窗 → 按簽到 → 2 號變已簽到 */
+.fcard svg .a-ck-done, .fcard svg .a-ck-dim, .fcard svg .a-ck-dlg, .fcard svg .a-ck-ok, .fcard svg .a-ck-cur { animation-duration: 7s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+.a-ck-cur { animation-name: ckCur; }
+@keyframes ckCur { 0% { transform: translate(176px, 124px); } 13% { transform: translate(102px, 55px); } 15% { transform: translate(102px, 55px) scale(.82); } 17%, 26% { transform: translate(102px, 55px) scale(1); } 36% { transform: translate(124px, 92px); } 38% { transform: translate(124px, 92px) scale(.82); } 40%, 46% { transform: translate(124px, 92px) scale(1); } 60%, 100% { transform: translate(176px, 124px); } }
+.a-ck-dim { animation-name: ckDim; opacity: 0; }
+@keyframes ckDim { 0%, 16% { opacity: 0; } 21%, 39% { opacity: .54; } 44%, 100% { opacity: 0; } }
+.a-ck-dlg { animation-name: ckDlg; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes ckDlg { 0%, 16% { opacity: 0; transform: scale(.85); } 21%, 39% { opacity: 1; transform: scale(1); } 44%, 100% { opacity: 0; transform: scale(.95); } }
+.a-ck-ok { animation-name: ckOk; }
+@keyframes ckOk { 0%, 37.5% { fill: #FFD803; } 38%, 40% { fill: #e5c200; } 40.5%, 100% { fill: #FFD803; } }
+.a-ck-done { animation-name: ckDone; opacity: 0; }
+@keyframes ckDone { 0%, 42% { opacity: 0; } 46%, 90% { opacity: 1; } 95%, 100% { opacity: 0; } }
 .a-vote-a { animation-name: barA; transform-origin: 0 50%; }
 .a-vote-b { animation-name: barB; transform-origin: 0 50%; }
 @keyframes barA { 0% { transform: scaleX(.05); } 55%, 88% { transform: scaleX(.78); } 100% { transform: scaleX(.05); } }
