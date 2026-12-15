@@ -550,3 +550,6 @@ button.tenant-card:hover { background: var(--surface-2); border-color: rgba(255,
   .admin-tab { flex: 1; min-width: 0; padding: 9px 8px; }
   .admin-toolbar .admin-select { flex: 1; }
 }
+
+/* 輪播自己一層：裡面卡片和箭頭的 z-index 不會蓋到上方列和底部分頁列 */
+.carousel { isolation: isolate; z-index: 0; }
