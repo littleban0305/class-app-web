@@ -497,13 +497,23 @@
     row.className = "msg-row me"; row.innerHTML = `<div class="bubble">${esc(text)}</div>`;
     chatLog().append(row); scrollChat();
   }
-  const setInput = (html) => { $("#chat-input").innerHTML = html; const i = $("#chat-input input"); if (i) i.focus({ preventScroll: true }); };
+  const BACK = Symbol("back");
+  let chatCanBack = false; // 第一題沒有「返回上一題」
+  const backBtn = () => (chatCanBack ? `<button type="button" class="qback">↩ ${esc(C.chat.back)}</button>` : "");
+  const setInput = (html) => {
+    $("#chat-input").innerHTML = html;
+    const i = $("#chat-input input"); if (i) i.focus({ preventScroll: true });
+    requestAnimationFrame(scrollChat); // 下面的按鈕變高後，對話還是要捲到最底
+    const b = $("#chat-input .qback");
+    if (b) b.addEventListener("click", () => { setInput(""); userSay(C.chat.back); setInput.resolve && setInput.resolve(BACK); });
+  };
   // 文字輸入：回傳老師打的字
   function askText(ph, opts = {}) {
     return new Promise((resolve) => {
       setInput(`<form class="chat-text"><input ${opts.type ? `type="${opts.type}" inputmode="numeric" min="1" max="40"` : ""} placeholder="${esc(ph)}" ${opts.list ? `list="${opts.list}"` : ""} value="${esc(opts.value || "")}" maxlength="40" autocomplete="off" required>
         <button class="send" type="submit" aria-label="${esc(C.chat.send)}"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></form>
-        ${(opts.chips || []).length ? `<div class="chat-chips">${opts.chips.map((c) => `<button type="button" class="qchip" data-v="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}`);
+        ${backBtn()}`);
+      setInput.resolve = resolve;
       const form = $("#chat-input form"), input = form.querySelector("input");
       const done = (v) => { v = String(v).trim(); if (!v) return; setInput(""); userSay(v); resolve(v); };
       form.addEventListener("submit", (e) => { e.preventDefault(); done(input.value); });
@@ -513,7 +523,8 @@
   // 選一個
   function askPick(options, cls = "") {
     return new Promise((resolve) => {
-      setInput(`<div class="chat-chips ${cls}">${options.map((o) => `<button type="button" class="qchip" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>`);
+      setInput(`<div class="chat-chips ${cls}">${options.map((o) => `<button type="button" class="qchip" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>${backBtn()}`);
+      setInput.resolve = resolve;
       $$("#chat-input .qchip").forEach((b) => b.addEventListener("click", () => { setInput(""); userSay(b.dataset.v); resolve(b.dataset.v); }));
     });
   }
@@ -521,7 +532,8 @@
   function askMulti(options, preset = []) {
     return new Promise((resolve) => {
       setInput(`<div class="chat-chips">${options.map((o) => `<button type="button" class="qchip toggle ${preset.includes(o) ? "on" : ""}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>
-        <p class="chat-warn" hidden>${esc(C.chat.needOne)}</p><button type="button" class="btn chat-ok">${esc(C.chat.ok)}</button>`);
+        <p class="chat-warn" hidden>${esc(C.chat.needOne)}</p><button type="button" class="btn chat-ok">${esc(C.chat.ok)}</button>${backBtn()}`);
+      setInput.resolve = resolve;
       $$("#chat-input .toggle").forEach((b) => b.addEventListener("click", () => b.classList.toggle("on")));
       $("#chat-input .chat-ok").addEventListener("click", () => {
         const v = $$("#chat-input .toggle.on").map((b) => b.dataset.v);
@@ -536,38 +548,40 @@
     chatBusy = true; chatAns = {};
     chatLog().innerHTML = ""; setInput("");
     const T = C.chat;
+    // 每一題一個 step；ask 回傳 BACK 就回到上一個「有問到」的題目，但不收回之前的訊息
+    const steps = [
+      { key: "name", run: async () => { await botSay(esc(T.askName)); return askText(T.namePh); } },
+      { key: "county", run: async () => { await botSay(esc(T.askCounty.replace("{name}", chatAns.name))); return askPick(C.counties, "county"); } },
+      { key: "school", run: async () => {
+          const list = (await loadSchools())[chatAns.county] || [];
+          $("#pf-schools").innerHTML = list.map((n) => `<option value="${esc(n)}"></option>`).join("");
+          await botSay(esc(T.askSchool)); return askText(T.schoolPh, { list: "pf-schools" }); } },
+      { key: "roles", run: async () => { await botSay(esc(T.askRole)); return askMulti([T.roleHomeroom, T.roleSubject]); },
+        set: (v) => { chatAns.homeroom = v.includes(T.roleHomeroom); chatAns.subject = v.includes(T.roleSubject); } },
+      { key: "grade", when: () => chatAns.homeroom, run: async () => { await botSay(esc(T.askGrade)); return askPick(C.grades, "grade"); } },
+      { key: "classNo", when: () => chatAns.homeroom, run: async () => {
+          await botSay(esc(T.askClassNo.replace("{grade}", chatAns.grade)));
+          for (;;) { const v = await askText(T.classNoPh, { type: "number" }); if (v === BACK) return BACK; const n = parseInt(v, 10); if (n >= 1 && n <= 40) return n; } } },
+      { key: "subjects", when: () => chatAns.subject, run: async () => { await botSay(esc(T.askSubjects)); return askMulti(C.subjects); } },
+      { key: "contact", run: async () => { await botSay(esc(T.askContact)); return askText(T.contactPh); } },
+      { key: "confirm", run: async () => {
+          const M = C.me, kv = (k, v) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`;
+          await botSay(`${esc(T.summary)}<ul class="chat-sum">${kv(C.profile.name.replace(/（.*）/, ""), chatAns.name)}${kv(M.county, chatAns.county)}${kv(M.school, chatAns.school)}${chatAns.homeroom ? kv(T.roleHomeroom, `${chatAns.grade}${chatAns.classNo}班`) : ""}${chatAns.subject ? kv(T.roleSubject, chatAns.subjects.join("、")) : ""}${kv(M.contact, chatAns.contact)}</ul>`);
+          return askPick([T.save, T.redo]); } }
+    ];
+    const active = (i) => !steps[i].when || steps[i].when();
     try {
       await botSay(esc(T.hello));
-      await botSay(esc(T.askName));
-      chatAns.name = await askText(T.namePh);
-      await botSay(esc(T.askCounty.replace("{name}", chatAns.name)));
-      chatAns.county = await askPick(C.counties, "county");
-      const list = (await loadSchools())[chatAns.county] || [];
-      $("#pf-schools").innerHTML = list.map((n) => `<option value="${esc(n)}"></option>`).join("");
-      await botSay(esc(T.askSchool));
-      chatAns.school = await askText(T.schoolPh, { list: "pf-schools" });
-      await botSay(esc(T.askRole));
-      const roles = await askMulti([T.roleHomeroom, T.roleSubject]);
-      chatAns.homeroom = roles.includes(T.roleHomeroom);
-      chatAns.subject = roles.includes(T.roleSubject);
-      if (chatAns.homeroom) {
-        await botSay(esc(T.askGrade));
-        chatAns.grade = await askPick(C.grades, "grade");
-        await botSay(esc(T.askClassNo.replace("{grade}", chatAns.grade)));
-        let n = 0;
-        while (!(n >= 1 && n <= 40)) n = parseInt(await askText(T.classNoPh, { type: "number" }), 10);
-        chatAns.classNo = n;
+      let i = 0;
+      while (i < steps.length) {
+        chatCanBack = i > 0;
+        const v = await steps[i].run();
+        if (v === BACK) { i--; while (i > 0 && !active(i)) i--; continue; }
+        if (steps[i].key === "confirm") { if (v === T.redo) { chatBusy = false; return startChat(); } break; }
+        if (steps[i].set) steps[i].set(v); else chatAns[steps[i].key] = v;
+        i++; while (i < steps.length && !active(i)) i++;
       }
-      if (chatAns.subject) {
-        await botSay(esc(T.askSubjects));
-        chatAns.subjects = await askMulti(C.subjects);
-      }
-      await botSay(esc(T.askContact));
-      chatAns.contact = await askText(T.contactPh);
-      const M = C.me, kv = (k, v) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`;
-      await botSay(`${esc(T.summary)}<ul class="chat-sum">${kv(C.profile.name.replace(/（.*）/, ""), chatAns.name)}${kv(M.county, chatAns.county)}${kv(M.school, chatAns.school)}${chatAns.homeroom ? kv(T.roleHomeroom, `${chatAns.grade}${chatAns.classNo}班`) : ""}${chatAns.subject ? kv(T.roleSubject, chatAns.subjects.join("、")) : ""}${kv(M.contact, chatAns.contact)}</ul>`);
-      const pick = await askPick([T.save, T.redo]);
-      if (pick === T.redo) { chatBusy = false; return startChat(); }
+      chatCanBack = false;
       const data = {
         name: chatAns.name, county: chatAns.county, school: chatAns.school, contact: chatAns.contact,
         homeroom: chatAns.homeroom, subject: chatAns.subject,
@@ -584,12 +598,13 @@
       const h = pendingHash || "#me"; pendingHash = "";
       location.hash = h;
     } catch (e) {
-      chatBusy = false;
+      chatBusy = false; chatCanBack = false;
       await botSay(`<span class="err">儲存失敗：${esc(e.message)}</span>`);
       setInput(`<div class="chat-chips"><button type="button" class="qchip" id="chat-retry">${esc(C.chat.redo)}</button></div>`);
       $("#chat-retry").addEventListener("click", startChat);
     }
   }
+
 
   function renderProfile() {
     // 第一次填：聊天機器人；已經填過（編輯資料）：表單

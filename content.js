@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.67",
+  version: "v0.9.68",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -71,7 +71,7 @@ window.CONTENT = {
     save: "沒問題，儲存", redo: "重新填",
     saved: "設定完成！",
     needOne: "至少要選一個喔",
-    send: "送出"
+    send: "送出", back: "返回上一題"
   },
   profile: {
     title: "完善資料",
