@@ -539,10 +539,7 @@
     try {
       await botSay(esc(T.hello));
       await botSay(esc(T.askName));
-      // Google 名字是中文才猜「姓＋老師」，英文名字（例如 ELO）就不猜
-      const dn = (user && user.displayName || "").trim();
-      const guess = /^[\u4e00-\u9fff]/.test(dn) ? [dn.charAt(0) + "老師"] : [];
-      chatAns.name = await askText(T.namePh, { chips: guess });
+      chatAns.name = await askText(T.namePh);
       await botSay(esc(T.askCounty.replace("{name}", chatAns.name)));
       chatAns.county = await askPick(C.counties, "county");
       const list = (await loadSchools())[chatAns.county] || [];

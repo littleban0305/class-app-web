@@ -1,4 +1,4 @@
-# 班級軟體網站 v0.9.65
+# 班級軟體網站 v0.9.66
 
 以 ShareACC 的一頁式架構改的官網，純 HTML/CSS/JS，可以直接放 GitHub Pages。
 
