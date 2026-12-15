@@ -68,6 +68,12 @@ service cloud.firestore {
     }
 
     // 老師的完善資料：只有本人能讀寫；管理員可以讀
+    // 小幫手設定：大家都能讀（聊天要用），只有管理員能改
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /users/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
       allow create, update: if signedIn() && request.auth.uid == uid;

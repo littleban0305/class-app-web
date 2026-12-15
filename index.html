@@ -11,10 +11,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=55">
-  <script src="content.js?v=55" defer></script>
+  <link rel="stylesheet" href="styles.css?v=57">
+  <script src="content.js?v=57" defer></script>
   <script src="firebase-config.js?v=1" defer></script>
-  <script src="app.js?v=55" defer></script>
+  <script src="app.js?v=57" defer></script>
 </head>
 <body class="no-nav">
   <header class="topbar">
@@ -83,9 +83,8 @@
 
     <!-- 申請 -->
     <section class="page" data-page="apply" hidden>
-      <h2 data-t="apply.title"></h2>
-      <p class="lead" data-t="apply.lead"></p>
-      <form class="card form" id="apply-form">
+      <div id="apply-chat-slot"></div>
+      <form class="card form" id="apply-form" hidden>
         <label><span data-t="apply.school"></span><input name="school" required maxlength="40"></label>
         <label><span data-t="apply.className"></span><input name="className" required maxlength="30"></label>
         <label><span data-t="apply.classId"></span><input name="classId" required maxlength="30" pattern="[A-Za-z0-9_-]{2,30}"></label>
@@ -132,7 +131,8 @@
     <!-- 完善資料 -->
     <section class="page" data-page="profile" hidden>
       <div class="page-head"><a class="back-link" href="#me" id="profile-back" hidden data-t="me.back"></a><h2 id="profile-title" data-t="profile.title"></h2></div>
-      <!-- 第一次完善資料：聊天機器人一題一題問 -->
+      <div id="profile-chat-slot">
+      <!-- 小幫手聊天框（完善資料、編輯資料、前往結帳共用，會被搬到要用的頁面） -->
       <div class="chat card" id="pf-chat" hidden>
         <div class="chat-head">
           <span class="bot-avatar"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.5l-5.2 2.7 1-5.8L3.6 9.3l5.8-.8z"/></svg></span>
@@ -140,6 +140,7 @@
         </div>
         <div class="chat-log" id="chat-log"></div>
         <div class="chat-input" id="chat-input"></div>
+      </div>
       </div>
       <form class="card form profile-form" id="profile-form">
         <label><span data-t="profile.name"></span><input name="name" required maxlength="20"></label>
@@ -190,6 +191,7 @@
           <button class="admin-tab active" type="button" data-admin-tab="apps"><span data-t="admin.tabApps"></span><span class="admin-badge" id="admin-badge" hidden></span></button>
           <button class="admin-tab" type="button" data-admin-tab="classes" data-t="admin.tabClasses"></button>
           <button class="admin-tab" type="button" data-admin-tab="teachers" data-t="admin.tabTeachers"></button>
+          <button class="admin-tab" type="button" data-admin-tab="bot" data-t="admin.tabBot"></button>
         </div>
         <section class="admin-card" id="admin-panel">
           <div class="admin-toolbar">

@@ -637,3 +637,11 @@ button.tenant-card:hover { background: var(--surface-2); border-color: rgba(255,
 .list-item { text-align: left; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); font: 400 15px var(--font); cursor: pointer; }
 .list-item:hover, .list-item:active { border-color: var(--accent); color: var(--accent); }
 .chat-empty { margin: 4px 2px; color: var(--muted); font-size: 13px; }
+
+/* 小幫手：連結、錯誤、設定頁 */
+.chat .chat-link { color: var(--accent, #FFD803); text-decoration: underline; }
+.chat .err { color: #ff8a8a; }
+.chat-chips a.qchip { text-decoration: none; }
+.bot-form h3 { margin: 8px 0 0; }
+.bot-form input[type=range] { width: 100%; accent-color: #FFD803; }
+.bot-actions { display: flex; gap: 10px; flex-wrap: wrap; }

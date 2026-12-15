@@ -355,6 +355,7 @@
     firebase.initializeApp(window.CLASS_APP_FIREBASE_CONFIG);
     auth = firebase.auth();
     db = firebase.firestore();
+    loadBotSettings();
     auth.onAuthStateChanged(async (u) => {
       user = u && !u.isAnonymous ? u : null;
       authReady = true;
@@ -480,16 +481,36 @@
     $("#pf-subject-box").hidden = !$("#pf-subject").checked;
   }
   // ---------- 完善資料聊天機器人「小班」：一題一題問，答完整理給老師確認再存 ----------
-  let chatAns = {}, chatBusy = false;
+  let chatAns = {}, chatBusy = false, chatToken = 0;
+  const CANCEL = new Error("chat-cancel"); // 換頁開新對話時，舊對話停下來
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const chatLog = () => $("#chat-log");
   function scrollChat() { const l = chatLog(); l.scrollTop = l.scrollHeight; }
+  // 小幫手說話：照後台設定的回覆方式和等待時長
   async function botSay(html) {
-    const typing = document.createElement("div");
-    typing.className = "msg-row bot"; typing.innerHTML = `<div class="bubble typing"><i></i><i></i><i></i></div>`;
-    chatLog().append(typing); scrollChat();
-    await sleep(500 + Math.min(html.length * 12, 700));
-    typing.querySelector(".bubble").className = "bubble"; typing.querySelector(".bubble").innerHTML = html;
+    const tok = chatToken;
+    const mode = C.chat.mode || "typing", wait = Math.max(0, Number(C.chat.delay) || 0);
+    const row = document.createElement("div");
+    row.className = "msg-row bot";
+    const bubble = document.createElement("div");
+    row.append(bubble); chatLog().append(row);
+    if (mode === "instant") {
+      row.hidden = true; await sleep(wait);
+      if (tok !== chatToken) { row.remove(); throw CANCEL; }
+      row.hidden = false;
+      bubble.className = "bubble"; bubble.innerHTML = html;
+    } else {
+      bubble.className = "bubble typing"; bubble.innerHTML = "<i></i><i></i><i></i>"; scrollChat();
+      await sleep(wait);
+      if (tok !== chatToken) { row.remove(); throw CANCEL; }
+      bubble.className = "bubble";
+      if (mode === "typewriter" && !html.includes("<")) {
+        // 一個字一個字打出來（有表格的整理訊息就整段出現）
+        const text = new DOMParser().parseFromString(html, "text/html").body.textContent;
+        bubble.textContent = "";
+        for (const ch of text) { bubble.textContent += ch; scrollChat(); await sleep(35); }
+      } else bubble.innerHTML = html;
+    }
     scrollChat();
   }
   function userSay(text) {
@@ -512,7 +533,7 @@
     return new Promise((resolve) => {
       setInput(`<form class="chat-text"><input ${opts.type ? `type="${opts.type}" inputmode="numeric" min="1" max="40"` : ""} placeholder="${esc(ph)}" ${opts.list ? `list="${opts.list}"` : ""} value="${esc(opts.value || "")}" maxlength="40" autocomplete="off" required>
         <button class="send" type="submit" aria-label="${esc(C.chat.send)}"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></form>
-        ${backBtn()}`);
+        ${keepChips(opts)}${backBtn()}`);
       setInput.resolve = resolve;
       const form = $("#chat-input form"), input = form.querySelector("input");
       const done = (v) => { v = String(v).trim(); if (!v) return; setInput(""); userSay(v); resolve(v); };
@@ -520,20 +541,26 @@
       $$("#chat-input .qchip").forEach((b) => b.addEventListener("click", () => done(b.dataset.v)));
     });
   }
+  // 快速選項：沿用原本的答案（編輯資料）、或「沒有」之類的捷徑
+  const keepChips = (opts) => {
+    const list = [...(opts.keep != null && opts.keep !== "" ? [[C.chat.keep.replace("{v}", opts.keep), opts.keep]] : []), ...(opts.quick || []).map((q) => [q, q])];
+    return list.length ? `<div class="chat-chips">${list.map(([t, v]) => `<button type="button" class="qchip" data-v="${esc(v)}">${esc(t)}</button>`).join("")}</div>` : "";
+  };
   // 選一個
   function askPick(options, cls = "") {
     return new Promise((resolve) => {
-      setInput(`<div class="chat-chips ${cls}">${options.map((o) => `<button type="button" class="qchip" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>${backBtn()}`);
+      const opts = options.map((o) => (Array.isArray(o) ? o : [o, o])); // [顯示文字, 回傳值]
+      setInput(`<div class="chat-chips ${cls}">${opts.map(([t, v]) => `<button type="button" class="qchip" data-v="${esc(v)}" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>${backBtn()}`);
       setInput.resolve = resolve;
-      $$("#chat-input .qchip").forEach((b) => b.addEventListener("click", () => { setInput(""); userSay(b.dataset.v); resolve(b.dataset.v); }));
+      $$("#chat-input .qchip").forEach((b) => b.addEventListener("click", () => { setInput(""); userSay(b.dataset.t); resolve(b.dataset.v); }));
     });
   }
   // 有搜尋欄的選單（學校）：打字篩選，點一下選；清單裡找不到也可以直接送出打的字
-  function askSearch(list, ph) {
+  function askSearch(list, ph, keep) {
     return new Promise((resolve) => {
       setInput(`<div class="chat-text"><input placeholder="${esc(ph)}" autocomplete="off" maxlength="40">
         <button class="send" type="button" aria-label="${esc(C.chat.send)}"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></div>
-        <div class="chat-list"></div>${backBtn()}`);
+        ${keepChips({ keep })}<div class="chat-list"></div>${backBtn()}`);
       setInput.resolve = resolve;
       const input = $("#chat-input input"), box = $("#chat-input .chat-list");
       const done = (v) => { v = String(v).trim(); if (!v) return; setInput(""); userSay(v); resolve(v); };
@@ -545,6 +572,7 @@
       };
       input.addEventListener("input", draw);
       box.addEventListener("click", (e) => { const b = e.target.closest(".list-item"); if (b) done(b.dataset.v); });
+      $$("#chat-input .chat-chips .qchip").forEach((b) => b.addEventListener("click", () => done(b.dataset.v)));
       $("#chat-input .send").addEventListener("click", () => done(input.value));
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); done(input.value); } });
       draw();
@@ -565,53 +593,78 @@
     });
   }
 
-  async function startChat() {
-    if (chatBusy) return;
-    chatBusy = true; chatAns = {};
-    chatLog().innerHTML = ""; setInput("");
-    const T = C.chat;
-    // 每一題一個 step；ask 回傳 BACK 就回到上一個「有問到」的題目，但不收回之前的訊息
-    const steps = [
-      { key: "name", run: async () => { await botSay(esc(T.askName)); return askText(T.namePh); } },
-      { key: "county", run: async () => { await botSay(esc(T.askCounty.replace("{name}", chatAns.name))); return askPick(C.counties, "county"); } },
-      { key: "school", run: async () => {
-          const list = (await loadSchools())[chatAns.county] || [];
-          await botSay(esc(T.askSchool)); return askSearch(list, T.schoolPh); } },
-      { key: "roles", run: async () => { await botSay(esc(T.askRole)); return askMulti([T.roleHomeroom, T.roleSubject]); },
-        set: (v) => { chatAns.homeroom = v.includes(T.roleHomeroom); chatAns.subject = v.includes(T.roleSubject); } },
-      { key: "grade", when: () => chatAns.homeroom, run: async () => { await botSay(esc(T.askGrade)); return askPick(C.grades, "grade"); } },
-      { key: "classNo", when: () => chatAns.homeroom, run: async () => {
-          await botSay(esc(T.askClassNo.replace("{grade}", chatAns.grade)));
-          for (;;) { const v = await askText(T.classNoPh, { type: "number" }); if (v === BACK) return BACK; const n = parseInt(v, 10); if (n >= 1 && n <= 40) return n; } } },
-      { key: "subjects", when: () => chatAns.subject, run: async () => { await botSay(esc(T.askSubjects)); return askMulti(C.subjects); } },
-      { key: "contact", run: async () => { await botSay(esc(T.askContact)); return askText(T.contactPh); } },
-      { key: "confirm", run: async () => {
-          const M = C.me, kv = (k, v) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`;
-          await botSay(`${esc(T.summary)}<ul class="chat-sum">${kv(C.profile.name.replace(/（.*）/, ""), chatAns.name)}${kv(M.county, chatAns.county)}${kv(M.school, chatAns.school)}${chatAns.homeroom ? kv(T.roleHomeroom, `${chatAns.grade}${chatAns.classNo}班`) : ""}${chatAns.subject ? kv(T.roleSubject, chatAns.subjects.join("、")) : ""}${kv(M.contact, chatAns.contact)}</ul>`);
-          return askPick([T.save, T.redo]); } }
-    ];
+  // 通用的一題一題問：steps 裡每題 run() 回傳答案或 BACK；confirm 題選「重新填」會從頭再問（不清對話）
+  async function runSteps(steps, ans, T) {
     const active = (i) => !steps[i].when || steps[i].when();
-    try {
-      await botSay(esc(T.hello));
-      let i = 0;
-      while (i < steps.length) {
-        chatCanBack = i > 0;
-        const v = await steps[i].run();
-        if (v === BACK) { i--; while (i > 0 && !active(i)) i--; continue; }
-        if (steps[i].key === "confirm") {
-          // 重新填：不清掉對話，接著從第一題再問一次
-          if (v === T.redo) { chatAns = {}; i = 0; await botSay(esc(T.again)); continue; }
-          break;
-        }
-        if (steps[i].set) steps[i].set(v); else chatAns[steps[i].key] = v;
-        i++; while (i < steps.length && !active(i)) i++;
+    let i = 0;
+    while (i < steps.length) {
+      chatCanBack = i > 0;
+      const v = await steps[i].run();
+      if (v === BACK) { i--; while (i > 0 && !active(i)) i--; continue; }
+      if (steps[i].key === "confirm") {
+        if (v === "redo") { for (const k in ans) delete ans[k]; i = 0; await botSay(esc(T.again)); continue; }
+        break;
       }
-      chatCanBack = false;
+      if (steps[i].set) steps[i].set(v); else ans[steps[i].key] = v;
+      i++; while (i < steps.length && !active(i)) i++;
+    }
+    chatCanBack = false;
+  }
+  function openChat(slot) {
+    const box = $("#pf-chat");
+    $(slot).append(box); box.hidden = false;
+    $(".chat-head b").textContent = C.chat.botName; $(".chat-head small").textContent = C.chat.botRole;
+    chatToken++; chatCanBack = false; chatLog().innerHTML = ""; setInput("");
+    return chatToken;
+  }
+  async function chatFail(e, retry) {
+    if (e === CANCEL) return;
+    chatCanBack = false;
+    try { await botSay(`<span class="err">失敗：${esc(e.message)}</span>`); } catch (x) { return; }
+    setInput(`<div class="chat-chips"><button type="button" class="qchip" id="chat-retry">${esc(C.chat.retry)}</button></div>`);
+    $("#chat-retry").addEventListener("click", retry);
+  }
+  const sumRow = (k, v) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`;
+
+  // 完善資料／編輯資料
+  async function startChat() {
+    openChat("#profile-chat-slot");
+    const T = C.chat, old = profile || null, ans = {};
+    chatAns = ans;
+    const oldType = old && old.contact ? (T.contactTypes.find((t) => old.contact.startsWith(t + "：")) || "其他") : "";
+    const oldContact = old && old.contact ? old.contact.replace(/^[^：]+：/, "") : "";
+    const steps = [
+      { key: "name", run: async () => { await botSay(esc(T.askName)); return askText(T.namePh, { keep: old && old.name }); } },
+      { key: "county", run: async () => { await botSay(esc(T.askCounty.replace("{name}", ans.name))); return askPick(C.counties, "county"); } },
+      { key: "school", run: async () => {
+          const list = (await loadSchools())[ans.county] || [];
+          await botSay(esc(T.askSchool)); return askSearch(list, T.schoolPh, old && old.county === ans.county ? old.school : ""); } },
+      { key: "roles", run: async () => { await botSay(esc(T.askRole)); return askMulti([T.roleHomeroom, T.roleSubject], old ? [old.homeroom ? T.roleHomeroom : "", old.subject ? T.roleSubject : ""] : []); },
+        set: (v) => { ans.homeroom = v.includes(T.roleHomeroom); ans.subject = v.includes(T.roleSubject); } },
+      { key: "grade", when: () => ans.homeroom, run: async () => { await botSay(esc(T.askGrade)); return askPick(C.grades, "grade"); } },
+      { key: "classNo", when: () => ans.homeroom, run: async () => {
+          await botSay(esc(T.askClassNo.replace("{grade}", ans.grade)));
+          for (;;) { const v = await askText(T.classNoPh, { type: "number", keep: old && old.grade === ans.grade && old.classNo ? String(old.classNo) : "" }); if (v === BACK) return BACK; const n = parseInt(v, 10); if (n >= 1 && n <= 40) return n; } } },
+      { key: "subjects", when: () => ans.subject, run: async () => { await botSay(esc(T.askSubjects)); return askMulti(C.subjects, (old && old.subjects) || []); } },
+      { key: "contactType", run: async () => { await botSay(esc(T.askContactType)); return askPick(T.contactTypes); } },
+      { key: "contact", run: async () => {
+          const t = ans.contactType, label = t === "其他" ? "聯絡方式" : t;
+          await botSay(esc(T.askContact.replace("{type}", label)));
+          const v = await askText((T.contactPh || {})[t] || "聯絡方式", { keep: oldType === t ? oldContact : "" });
+          return v === BACK ? BACK : (t === "其他" ? v : `${t}：${v}`); } },
+      { key: "confirm", run: async () => {
+          const M = C.me;
+          await botSay(`${esc(T.summary)}<ul class="chat-sum">${sumRow(C.profile.name.replace(/（.*）/, ""), ans.name)}${sumRow(M.county, ans.county)}${sumRow(M.school, ans.school)}${ans.homeroom ? sumRow(T.roleHomeroom, `${ans.grade}${ans.classNo}班`) : ""}${ans.subject ? sumRow(T.roleSubject, ans.subjects.join("、")) : ""}${sumRow(M.contact, ans.contact)}</ul>`);
+          return askPick([[T.save, "ok"], [T.redo, "redo"]]); } }
+    ];
+    try {
+      await botSay(esc(old ? T.helloEdit : T.hello));
+      await runSteps(steps, ans, T);
       const data = {
-        name: chatAns.name, county: chatAns.county, school: chatAns.school, contact: chatAns.contact,
-        homeroom: chatAns.homeroom, subject: chatAns.subject,
-        grade: chatAns.homeroom ? chatAns.grade : "", classNo: chatAns.homeroom ? chatAns.classNo : 0,
-        subjects: chatAns.subject ? chatAns.subjects : [],
+        name: ans.name, county: ans.county, school: ans.school, contact: ans.contact,
+        homeroom: ans.homeroom, subject: ans.subject,
+        grade: ans.homeroom ? ans.grade : "", classNo: ans.homeroom ? ans.classNo : 0,
+        subjects: ans.subject ? ans.subjects : [],
         email: user.email || "", updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
       await db.doc(`users/${user.uid}`).set(data, { merge: true });
@@ -619,24 +672,77 @@
       await botSay(esc(T.saved));
       renderHeaderAvatar();
       await sleep(700);
-      chatBusy = false;
       const h = pendingHash || "#me"; pendingHash = "";
       location.hash = h;
-    } catch (e) {
-      chatBusy = false; chatCanBack = false;
-      await botSay(`<span class="err">儲存失敗：${esc(e.message)}</span>`);
-      setInput(`<div class="chat-chips"><button type="button" class="qchip" id="chat-retry">${esc(C.chat.redo)}</button></div>`);
-      $("#chat-retry").addEventListener("click", startChat);
-    }
+    } catch (e) { chatFail(e, startChat); }
+  }
+
+  // 前往結帳（申請方案）
+  async function startApplyChat(params) {
+    openChat("#apply-chat-slot");
+    const T = C.chat, P = C.plans, p = profile || {}, ans = {};
+    try {
+      if (!p.homeroom) {
+        await botSay(esc(T.applyNeedHomeroom));
+        setInput(`<div class="chat-chips"><a class="qchip" href="#profile">${esc(C.profile.goProfile)}</a></div>`);
+        return;
+      }
+      let trialUsed = false;
+      try { trialUsed = !(await db.collection("applications").where("uid", "==", user.uid).where("trial", "==", true).limit(1).get()).empty; } catch (e) { /* 查不到就當沒用過 */ }
+      const planOf = (id) => P.list.find((x) => x.id === id) || P.list[1];
+      const want = params.get("plan");
+      const steps = [
+        { key: "plan", run: async () => {
+            await botSay(esc(want ? T.askPlanPicked.replace("{plan}", planOf(want).name) : T.askPlan));
+            return askPick(P.list.map((x) => [`${x.name}（NT$${x.month}／月）`, x.id])); } },
+        { key: "billing", when: () => planOf(ans.plan).year != null, run: async () => {
+            const x = planOf(ans.plan);
+            await botSay(esc(T.askBilling));
+            return askPick([[`月繳 NT$${x.month}`, "month"], [`年繳 NT$${x.year.toLocaleString("zh-TW")}`, "year"]]); } },
+        { key: "trial", when: () => !trialUsed, run: async () => { await botSay(esc(T.askTrial)); return askPick([[T.trialYes, "yes"], [T.trialNo, "no"]]); },
+          set: (v) => { ans.trial = v === "yes"; } },
+        { key: "classId", run: async () => {
+            await botSay(esc(T.askClassId));
+            for (;;) {
+              const v = await askText(T.classIdPh);
+              if (v === BACK) return BACK;
+              const id = v.trim().toLowerCase();
+              if (/^[a-z0-9_-]{2,30}$/.test(id)) return id;
+              await botSay(esc(T.classIdBad));
+            } } },
+        { key: "note", run: async () => { await botSay(esc(T.askNote)); const v = await askText(T.notePh, { quick: [T.noNote] }); return v === T.noNote ? "" : v; } },
+        { key: "agree", run: async () => {
+            await botSay(`${esc(T.askAgree)}<br><a href="#terms" target="_blank" class="chat-link">${esc(C.terms.title)}</a>`);
+            return askPick([[T.agree, "yes"]]); } },
+        { key: "confirm", run: async () => {
+            const x = planOf(ans.plan), bill = ans.billing === "year" ? "年繳" : "月繳";
+            await botSay(`${esc(T.applySummary)}<ul class="chat-sum">${sumRow("學校", p.school)}${sumRow("班級", `${p.grade}${p.classNo}班`)}${sumRow("方案", `${x.name}（${bill}）`)}${ans.trial ? sumRow("試用", "先免費試用 14 天") : ""}${sumRow("班級代碼", ans.classId)}${ans.note ? sumRow("備註", ans.note) : ""}</ul>`);
+            return askPick([[T.submit, "ok"], [T.redo, "redo"]]); } }
+      ];
+      await botSay(esc(T.helloApply.replace("{name}", p.name || "")));
+      await runSteps(steps, ans, T);
+      await db.collection("applications").add({
+        uid: user.uid, email: user.email || "",
+        school: p.school || "", className: `${p.grade}${p.classNo}班`, classId: ans.classId,
+        teacher: p.name || "", contact: p.contact || "",
+        plan: ans.plan, billing: planOf(ans.plan).year != null ? (ans.billing || "month") : "month",
+        trial: !!ans.trial, note: ans.note || "",
+        status: "pending", createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      hasClass = true; $("#nav-my").hidden = false;
+      await botSay(esc(T.applyDone));
+      await sleep(900);
+      location.hash = "#my";
+    } catch (e) { chatFail(e, () => startApplyChat(params)); }
   }
 
 
+
   function renderProfile() {
-    // 第一次填：聊天機器人；已經填過（編輯資料）：表單
-    $("#pf-chat").hidden = !!profile;
-    $('[data-page="profile"]').classList.toggle("chatting", !profile);
-    $("#profile-form").hidden = !profile;
-    if (!profile) { startChat(); return; }
+    // 第一次填和編輯資料都用小幫手聊天
+    $("#profile-form").hidden = true;
+    $('[data-page="profile"]').classList.add("chatting");
+    startChat(); return;
     const f = $("#profile-form"), p = profile || {}, P = C.profile;
     $("#pf-county").innerHTML = `<option value="">${esc(P.pickCounty)}</option>` + C.counties.map((c) => `<option>${esc(c)}</option>`).join("");
     $("#pf-grade").innerHTML = C.grades.map((g) => `<option>${esc(g)}</option>`).join("");
@@ -686,6 +792,9 @@
 
   // ---------- 申請 ----------
   function openApply(params) {
+    $("#apply-form").hidden = true;
+    startApplyChat(params);
+    return;
     const f = $("#apply-form"), p = profile || {};
     $("#apply-msg").textContent = "";
     $("#apply-msg").className = "msg";
@@ -786,6 +895,46 @@
     b.textContent = n; b.hidden = !n;
   }
 
+  // ---------- 小幫手設定（settings/chatbot）：名稱、回覆方式、等待時長、提示文字 ----------
+  const BOT_DEFAULT = JSON.parse(JSON.stringify(C.chat));
+  const BOT_KEYS = ["botName", "botRole", "mode", "delay", ...C.admin.botTexts.map(([k]) => k)];
+  function applyBot(data) { BOT_KEYS.forEach((k) => { C.chat[k] = data && data[k] !== undefined && data[k] !== "" ? data[k] : BOT_DEFAULT[k]; }); }
+  async function loadBotSettings() {
+    try { const d = await db.doc("settings/chatbot").get(); if (d.exists) applyBot(d.data()); } catch (e) { /* 讀不到就用預設 */ }
+  }
+  function drawBotSettings() {
+    const A = C.admin.bot, c = C.chat;
+    $("#admin-list").innerHTML = `<form class="form bot-form" id="bot-form">
+      <h3>${esc(A.basic)}</h3>
+      <div class="two">
+        <label>${esc(A.name)}<input name="botName" maxlength="12" value="${esc(c.botName)}"></label>
+        <label>${esc(A.role)}<input name="botRole" maxlength="20" value="${esc(c.botRole)}"></label>
+      </div>
+      <label>${esc(A.mode)}<select name="mode">${A.modes.map(([v, t]) => `<option value="${v}" ${c.mode === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+      <label>${esc(A.delay)}：<b id="bot-delay-v">${(c.delay / 1000).toFixed(1)}</b> ${esc(A.seconds)}<input type="range" name="delay" min="0" max="3000" step="100" value="${Number(c.delay) || 0}"></label>
+      <h3>${esc(A.texts)}</h3>
+      <p class="muted small">${esc(A.hint)}</p>
+      ${C.admin.botTexts.map(([k, label]) => `<label>${esc(label)}<textarea name="${k}" rows="2" maxlength="200">${esc(c[k])}</textarea></label>`).join("")}
+      <div class="row bot-actions">
+        <button class="btn" type="submit">${esc(A.save)}</button>
+        <button class="btn btn-outline" type="button" id="bot-reset">${esc(A.reset)}</button>
+      </div>
+    </form>`;
+    $("#admin-count").textContent = ""; $("#admin-empty").hidden = true;
+    const f = $("#bot-form");
+    f.delay.addEventListener("input", () => { $("#bot-delay-v").textContent = (f.delay.value / 1000).toFixed(1); });
+    $("#bot-reset").addEventListener("click", () => { applyBot(null); drawBotSettings(); indicator(C.admin.bot.reset + "（還沒儲存）", ""); });
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = {};
+      BOT_KEYS.forEach((k) => { if (f[k]) data[k] = k === "delay" ? Number(f[k].value) : f[k].value.trim(); });
+      try {
+        await db.doc("settings/chatbot").set(data);
+        applyBot(data); indicator(C.admin.saved, "success");
+      } catch (err) { indicator(C.admin.failed + err.message, "error"); }
+    });
+  }
+
   async function renderAdmin() {
     const A = C.admin;
     if (!user) return;
@@ -793,6 +942,8 @@
     $("#admin-body").hidden = !isAdmin;
     if (!isAdmin) return;
     $$("[data-admin-tab]").forEach((b) => b.classList.toggle("active", b.dataset.adminTab === adminTab));
+    $(".admin-toolbar").hidden = adminTab === "bot";
+    if (adminTab === "bot") { drawBotSettings(); return; }
     $("#admin-search").placeholder = A.search[adminTab];
     const f = $("#admin-filter"), keep = f.dataset.tab === adminTab ? f.value : null;
     f.innerHTML = A.filters[adminTab].map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");

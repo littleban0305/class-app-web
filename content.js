@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.71",
+  version: "v0.9.72",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -37,7 +37,7 @@ window.CONTENT = {
     title: "申請方案",
     lead: "審核通過後會給你班級代碼和加入碼。",
     school: "學校", className: "班級（例如 七年九班）", classId: "想用的班級代碼（英文和數字）",
-    teacher: "老師稱呼", contact: "聯絡方式（LINE ID 或電話）",
+    teacher: "老師稱呼", contact: "聯絡方式（LINE、Email…）",
     plan: "方案", billing: "繳費方式", trial: "先免費試用 14 天",
     note: "備註（選填）", agree: "我已閱讀並同意服務條款",
     submit: "送出申請", needLogin: "要先登入才能申請",
@@ -53,7 +53,20 @@ window.CONTENT = {
   },
   chat: {
     botName: "小班", botRole: "班級軟體小幫手",
+    mode: "typing", delay: 800, // 回覆方式（typing 先打字再出現／typewriter 一個字一個字／instant 直接出現）、等待時長（毫秒）
     hello: "嗨！我是小班，幫你把帳號設定好，回答幾個問題就可以了。",
+    helloEdit: "要更新資料嗎？沒有要改的題目，按「沿用」就好。",
+    keep: "沿用：{v}", retry: "再試一次",
+    helloApply: "{name}，我們來申請方案吧！",
+    applyNeedHomeroom: "只有班導可以申請方案喔，先到資料裡勾「我是班導」吧。",
+    askPlan: "想要哪個方案？", askPlanPicked: "你剛剛選了 {plan}，確認一下要哪個方案？",
+    askBilling: "要月繳還是年繳？",
+    askTrial: "新班級可以先免費試用 14 天，要先試用嗎？", trialYes: "先試用 14 天", trialNo: "直接付費",
+    askClassId: "幫班級取一個代碼吧，大屏要輸入這個代碼才連得上（英文小寫和數字）。", classIdPh: "例如 fh729", classIdBad: "代碼只能用英文小寫、數字、- 或 _，2 到 30 個字，再試一次。",
+    askNote: "有什麼要備註的嗎？", notePh: "備註", noNote: "沒有",
+    askAgree: "送出前請看一下服務條款：", agree: "我同意服務條款",
+    applySummary: "幫你整理一下申請內容：", submit: "送出申請",
+    applyDone: "申請送出了！開通之後會在「我的班級」看到班級代碼和加入碼。",
     askName: "先問一下，要怎麼稱呼你呢？",
     namePh: "例如 王老師",
     askCounty: "{name}，你好！你在哪個縣市教書？",
@@ -65,8 +78,10 @@ window.CONTENT = {
     askClassNo: "{grade}的第幾班？",
     classNoPh: "輸入數字，例如 9",
     askSubjects: "你教哪些科目？可以複選。",
-    askContact: "最後一題！留個 LINE ID 或電話，開通班級的時候我們會用這個聯絡你。",
-    contactPh: "LINE ID 或電話",
+    askContactType: "最後一題！開通班級的時候要怎麼聯絡你？",
+    askContact: "請留下你的{type}：",
+    contactTypes: ["LINE", "Email", "Instagram", "Facebook", "Discord", "其他"],
+    contactPh: { LINE: "LINE ID", Email: "Email 地址", Instagram: "Instagram 帳號", Facebook: "Facebook 名稱或網址", Discord: "Discord 使用者名稱", "其他": "聯絡方式" },
     summary: "幫你整理一下，沒問題的話我就存起來囉：",
     save: "沒問題，儲存", redo: "重新填", again: "好，我們從頭再來一次！",
     saved: "設定完成！",
@@ -75,7 +90,7 @@ window.CONTENT = {
   },
   profile: {
     title: "完善資料",
-    name: "稱呼（例如 王老師）", county: "縣市", school: "學校", contact: "聯絡方式（LINE ID 或電話）",
+    name: "稱呼（例如 王老師）", county: "縣市", school: "學校", contact: "聯絡方式（LINE、Email…）",
     pickCounty: "請選縣市", schoolHint: "打字搜尋學校",
     roleTitle: "你的身分（可以兩個都勾）",
     homeroom: "我是班導", subject: "我有教科目",
@@ -103,7 +118,7 @@ window.CONTENT = {
     title: "管理",
     notAdmin: "你不是管理員",
     uidHint: "你的帳號 UID（要設成管理員，在 Firebase Console 建 admins/這串 UID）：",
-    tabApps: "申請", tabClasses: "班級", tabTeachers: "老師",
+    tabApps: "申請", tabClasses: "班級", tabTeachers: "老師", tabBot: "小幫手",
     reload: "重新整理", reloaded: "已更新", loading: "讀取中…", saved: "已儲存", failed: "失敗：",
     search: { apps: "搜尋學校、班級、老師", classes: "搜尋班級代碼、學校", teachers: "搜尋名字、學校、Email" },
     filters: {
@@ -116,7 +131,24 @@ window.CONTENT = {
     expiresAt: "到期日", joinKey: "加入碼",
     done: "已開通，班級代碼和加入碼已經給老師", empty: "沒有資料",
     daysLeft: "剩 {n} 天", expired: "已到期", trial: "試用",
-    homeroom: "班導", subject: "科任"
+    homeroom: "班導", subject: "科任",
+    bot: {
+      basic: "基本設定", name: "名稱", role: "名稱下面的小字",
+      mode: "回覆方式", modes: [["typing", "先顯示「…」再整段出現"], ["typewriter", "一個字一個字打出來"], ["instant", "直接出現"]],
+      delay: "等待時長", seconds: "秒",
+      texts: "提示文字", hint: "{name} 會換成老師的稱呼、{grade} 換成年級、{type} 換成聯絡方式種類、{plan} 換成方案名稱",
+      save: "儲存設定", reset: "恢復預設", preview: "試聊看看"
+    },
+    botTexts: [
+      ["hello", "打招呼"], ["askName", "問稱呼"], ["namePh", "稱呼輸入框提示"],
+      ["askCounty", "問縣市"], ["askSchool", "問學校"], ["schoolPh", "學校搜尋框提示"],
+      ["askRole", "問身分"], ["askGrade", "問年級"], ["askClassNo", "問第幾班"], ["classNoPh", "班級輸入框提示"],
+      ["askSubjects", "問科目"], ["askContactType", "問聯絡方式種類"], ["askContact", "問聯絡方式"],
+      ["summary", "整理答案"], ["again", "重新填"], ["saved", "完成"], ["helloEdit", "編輯資料開頭"],
+      ["helloApply", "申請方案開頭"], ["askPlan", "問方案"], ["askPlanPicked", "問方案（已選）"], ["askBilling", "問繳費方式"],
+      ["askTrial", "問要不要試用"], ["askClassId", "問班級代碼"], ["classIdPh", "班級代碼輸入框提示"], ["askNote", "問備註"],
+      ["askAgree", "服務條款"], ["applySummary", "整理申請"], ["applyDone", "申請完成"]
+    ]
   },
 
   login: {
