@@ -180,7 +180,9 @@
   };
 
   let auth = null, db = null, user = null, isAdmin = false, billing = "month", authReady = false;
-  const NEED_LOGIN = ["plans", "apply", "my", "admin"];
+  const NEED_LOGIN = ["plans", "apply", "my", "admin", "profile"];
+  const NEED_PROFILE = ["plans", "apply", "my"]; // 這幾頁要先完善資料
+  let profile = null; // users/{uid}
   let pendingHash = ""; // 沒登入時想去的頁面，登入完成後自動跳過去
 
   // ---------- 文字 ----------
@@ -317,11 +319,17 @@
       name = "home";
       openLogin();
     }
+    if (user && authReady && !profile && NEED_PROFILE.includes(name)) {
+      pendingHash = location.hash;
+      history.replaceState(null, "", "#profile");
+      name = "profile";
+    }
     const page = $(`[data-page="${name}"]`) ? name : "home";
     $$(".page").forEach((p) => (p.hidden = p.dataset.page !== page));
     $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.route === page));
     window.scrollTo(0, 0);
     if (page === "apply") openApply(params);
+    if (page === "profile") renderProfile();
     if (page === "my") renderMy();
     if (page === "admin") renderAdmin();
 
@@ -344,8 +352,10 @@
       user = u && !u.isAnonymous ? u : null;
       authReady = true;
       isAdmin = false;
+      profile = null;
       if (user) {
         try { isAdmin = (await db.doc(`admins/${user.uid}`).get()).exists; } catch (e) { isAdmin = false; }
+        try { const d = await db.doc(`users/${user.uid}`).get(); profile = d.exists ? d.data() : null; } catch (e) { profile = null; }
       }
       if (user) closeLogin();
       document.body.classList.toggle("no-nav", !user);
@@ -413,11 +423,76 @@
   });
   $("#btn-logout").addEventListener("click", () => auth.signOut().then(() => (location.hash = "#home")));
 
+  // ---------- 完善資料（users/{uid}）：可以同時是班導和科任 ----------
+  let schoolList = null; // schools.json：{ 縣市: [學校, ...] }
+  async function loadSchools() {
+    if (schoolList) return schoolList;
+    try { schoolList = await (await fetch("schools.json?v=1")).json(); } catch (e) { schoolList = {}; }
+    return schoolList;
+  }
+  async function fillSchools() {
+    const county = $("#pf-county").value, list = (await loadSchools())[county] || [];
+    $("#pf-schools").innerHTML = list.map((n) => `<option value="${esc(n)}"></option>`).join("");
+  }
+  function syncRoleBoxes() {
+    $("#pf-homeroom-box").hidden = !$("#pf-homeroom").checked;
+    $("#pf-subject-box").hidden = !$("#pf-subject").checked;
+  }
+  function renderProfile() {
+    const f = $("#profile-form"), p = profile || {}, P = C.profile;
+    $("#pf-county").innerHTML = `<option value="">${esc(P.pickCounty)}</option>` + C.counties.map((c) => `<option>${esc(c)}</option>`).join("");
+    $("#pf-grade").innerHTML = C.grades.map((g) => `<option>${esc(g)}</option>`).join("");
+    $("#pf-subjects").innerHTML = C.subjects.map((x) => `<label class="chip"><input type="checkbox" value="${esc(x)}" ${(p.subjects || []).includes(x) ? "checked" : ""}><span>${esc(x)}</span></label>`).join("");
+    f.name.value = p.name || (user && user.displayName) || "";
+    f.county.value = p.county || "";
+    f.school.value = p.school || "";
+    f.contact.value = p.contact || "";
+    f.homeroom.checked = !!p.homeroom;
+    f.subject.checked = !!p.subject;
+    if (p.grade) f.grade.value = p.grade;
+    f.classNo.value = p.classNo || "";
+    $("#pf-school").placeholder = P.schoolHint;
+    $("#profile-msg").textContent = "";
+    syncRoleBoxes();
+    fillSchools();
+  }
+  $("#pf-homeroom").addEventListener("change", syncRoleBoxes);
+  $("#pf-subject").addEventListener("change", syncRoleBoxes);
+  $("#pf-county").addEventListener("change", () => { $("#pf-school").value = ""; fillSchools(); });
+  $("#profile-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const f = ev.target, P = C.profile, msg = $("#profile-msg");
+    const subjects = $$("#pf-subjects input:checked").map((x) => x.value);
+    const data = {
+      name: f.name.value.trim(), county: f.county.value, school: f.school.value.trim(), contact: f.contact.value.trim(),
+      homeroom: f.homeroom.checked, subject: f.subject.checked,
+      grade: f.homeroom.checked ? f.grade.value : "", classNo: f.homeroom.checked ? Number(f.classNo.value) || 0 : 0,
+      subjects: f.subject.checked ? subjects : [],
+      email: user.email || "", updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    if (!data.homeroom && !data.subject) { msg.textContent = P.needRole; return; }
+    if (data.homeroom && !data.classNo) { msg.textContent = P.needClass; return; }
+    if (data.subject && !data.subjects.length) { msg.textContent = P.needSubject; return; }
+    try {
+      await db.doc(`users/${user.uid}`).set(data, { merge: true });
+      profile = data;
+      toast(P.saved);
+      const h = pendingHash || "#my"; pendingHash = "";
+      location.hash = h;
+    } catch (e) { msg.textContent = "儲存失敗：" + e.message; }
+  });
+
   // ---------- 申請 ----------
   function openApply(params) {
-    const f = $("#apply-form");
-    $("#apply-msg").textContent = user ? "" : C.apply.needLogin;
+    const f = $("#apply-form"), p = profile || {};
+    $("#apply-msg").textContent = "";
     $("#apply-msg").className = "msg";
+    // 只有班導能申請；資料從完善資料帶進來
+    if (!p.homeroom) { $("#apply-msg").innerHTML = `${esc(C.profile.needHomeroom)}　<a href="#profile">${esc(C.profile.goProfile)}</a>`; }
+    if (!f.school.value) f.school.value = p.school || "";
+    if (!f.className.value && p.grade) f.className.value = `${p.grade}${p.classNo || ""}班`;
+    if (!f.teacher.value) f.teacher.value = p.name || "";
+    if (!f.contact.value) f.contact.value = p.contact || "";
     if (params.get("plan")) f.plan.value = params.get("plan");
     if (params.get("billing")) f.billing.value = params.get("billing");
     if (params.get("trial")) f.trial.checked = true;
@@ -427,6 +502,7 @@
     const f = ev.target, msg = $("#apply-msg");
     msg.className = "msg";
     if (!user) { msg.textContent = C.apply.needLogin; openLogin(); return; }
+    if (!profile || !profile.homeroom) { msg.innerHTML = `${esc(C.profile.needHomeroom)}　<a href="#profile">${esc(C.profile.goProfile)}</a>`; return; }
     const data = {
       uid: user.uid, email: user.email || "",
       school: f.school.value.trim(), className: f.className.value.trim(),

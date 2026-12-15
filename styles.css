@@ -440,3 +440,23 @@ body.lock { overflow: hidden; }
   body.no-nav main { padding-bottom: 40px; }
   body.no-nav .footer { padding-bottom: 22px; }
 }
+
+/* ---------- 完善資料 ---------- */
+.profile-form { margin: 0 auto; }
+.pf-sub { margin: 6px 0 0; font-weight: 700; font-size: 14px; }
+.roles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.role { position: relative; cursor: pointer; font-weight: 400 !important; }
+.role input { position: absolute; opacity: 0; pointer-events: none; }
+.role-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 110px; padding: 16px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--bg); color: var(--muted); transition: border-color .2s, background .2s, color .2s, box-shadow .2s; }
+.role-card svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.role-card b { font-size: 15px; }
+.role-card::after { content: ""; position: absolute; top: 10px; right: 10px; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line); }
+.role input:checked + .role-card { border-color: var(--accent); background: rgba(255,216,3,.08); color: var(--accent); box-shadow: 0 0 20px rgba(255,216,3,.15); }
+.role input:checked + .role-card::after { border-color: var(--accent); background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%23272343' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat; }
+.pf-block { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { cursor: pointer; font-weight: 400 !important; }
+.chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip span { display: inline-block; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 14px; transition: all .15s; }
+.chip input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+.msg a { color: var(--accent); text-decoration: underline; }

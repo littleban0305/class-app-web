@@ -7,6 +7,7 @@ rules_version = '2';
 // - classes/{classId}/**：必須是這班的成員，而且方案是 Pro／VIP、還沒到期，才能讀寫
 // - admins/{uid}：管理員名單（只能在 Firebase Console 手動新增）
 // - applications/{id}：官網的方案申請；老師只能看、只能新增自己的；審核只有管理員能做
+// - users/{uid}：老師的完善資料（身分可以同時是班導和科任）；只有本人能讀寫
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -64,6 +65,13 @@ service cloud.firestore {
     match /classSecrets/{classId} {
       allow read: if false;
       allow write: if isAdmin();
+    }
+
+    // 老師的完善資料：只有本人能讀寫；管理員可以讀
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
     }
 
     // 官網的方案申請

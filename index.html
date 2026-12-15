@@ -11,10 +11,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=30">
-  <script src="content.js?v=30" defer></script>
+  <link rel="stylesheet" href="styles.css?v=31">
+  <script src="content.js?v=31" defer></script>
   <script src="firebase-config.js?v=1" defer></script>
-  <script src="app.js?v=30" defer></script>
+  <script src="app.js?v=31" defer></script>
 </head>
 <body class="no-nav">
   <header class="topbar">
@@ -28,6 +28,7 @@
       <a href="#home" data-route="home" aria-label="首頁"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/></svg></a>
       <a href="#plans" data-route="plans" aria-label="方案"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8 15h3"/></svg></a>
       <a href="#my" data-route="my" aria-label="我的班級"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="11" rx="2"/><path d="M9 20h6M12 16v4"/></svg></a>
+      <a href="#profile" data-route="profile" aria-label="完善資料"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></a>
       <a href="#admin" data-route="admin" aria-label="管理" hidden id="nav-admin"><svg viewBox="0 0 24 24"><path d="M12 3.5l7 3v5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9v-5z"/><path d="M9 12l2 2 4-4"/></svg></a>
     </nav>
     <div class="account">
@@ -99,6 +100,43 @@
         <label class="check"><input type="checkbox" name="agree" required><span><a href="#terms" data-t="apply.agree"></a></span></label>
         <p class="msg" id="apply-msg"></p>
         <button class="btn btn-big" type="submit" data-t="apply.submit"></button>
+      </form>
+    </section>
+
+    <!-- 完善資料 -->
+    <section class="page" data-page="profile" hidden>
+      <h2 data-t="profile.title"></h2>
+      <form class="card form profile-form" id="profile-form">
+        <label><span data-t="profile.name"></span><input name="name" required maxlength="20"></label>
+        <div class="two">
+          <label><span data-t="profile.county"></span><select name="county" required id="pf-county"></select></label>
+          <label><span data-t="profile.school"></span><input name="school" required maxlength="40" list="pf-schools" id="pf-school" autocomplete="off"><datalist id="pf-schools"></datalist></label>
+        </div>
+        <label><span data-t="profile.contact"></span><input name="contact" required maxlength="60"></label>
+
+        <p class="pf-sub" data-t="profile.roleTitle"></p>
+        <div class="roles">
+          <label class="role"><input type="checkbox" name="homeroom" id="pf-homeroom">
+            <span class="role-card"><svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg><b data-t="profile.homeroom"></b></span></label>
+          <label class="role"><input type="checkbox" name="subject" id="pf-subject">
+            <span class="role-card"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5z"/></svg><b data-t="profile.subject"></b></span></label>
+        </div>
+
+        <div class="pf-block" id="pf-homeroom-box" hidden>
+          <p class="pf-sub" data-t="profile.myClass"></p>
+          <div class="two">
+            <label><span data-t="profile.grade"></span><select name="grade" id="pf-grade"></select></label>
+            <label><span data-t="profile.classNo"></span><input name="classNo" type="number" min="1" max="40" inputmode="numeric"></label>
+          </div>
+        </div>
+
+        <div class="pf-block" id="pf-subject-box" hidden>
+          <p class="pf-sub" data-t="profile.mySubjects"></p>
+          <div class="chips" id="pf-subjects"></div>
+        </div>
+
+        <p class="msg" id="profile-msg"></p>
+        <button class="btn btn-big" type="submit" data-t="profile.save"></button>
       </form>
     </section>
 
