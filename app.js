@@ -639,7 +639,9 @@
     let i = 0;
     while (i < steps.length && !active(i)) i++;
     while (i < steps.length) {
-      chatCanBack = backFirst || i > 0;
+      // 前面還有「真的問過」的題目才顯示返回上一題（跳過的題目不算）
+      let prev = i - 1; while (prev >= 0 && !active(prev)) prev--;
+      chatCanBack = backFirst || prev >= 0;
       const v = await steps[i].run();
       if (v === BACK) {
         let j = i - 1; while (j >= 0 && !active(j)) j--;
