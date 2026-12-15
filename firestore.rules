@@ -1,0 +1,116 @@
+rules_version = '2';
+
+// 公開版 Firestore 規則（大屏 App ＋ 官網 v0.5）
+// - plans/{classId}：方案（plan: 'pro' | 'vip'）和到期日（expiresAt: timestamp）；只有管理員（官網「管理」頁）能改
+// - classSecrets/{classId}：加入碼（joinKey: string）；App 讀不到，只拿來比對；只有管理員能寫
+// - classes/{classId}/members/{uid}：已加入這個班級的裝置（輸入正確加入碼才建立得了）
+// - classes/{classId}/**：必須是這班的成員，而且方案是 Pro／VIP、還沒到期，才能讀寫
+// - admins/{uid}：管理員名單（只能在 Firebase Console 手動新增）
+// - applications/{id}：官網的方案申請；老師只能看、只能新增自己的；審核只有管理員能做
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function planPath(classId) {
+      return /databases/$(database)/documents/plans/$(classId);
+    }
+
+    function secretPath(classId) {
+      return /databases/$(database)/documents/classSecrets/$(classId);
+    }
+
+    function isMember(classId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/classes/$(classId)/members/$(request.auth.uid));
+    }
+
+    // 方案是 Pro 或 VIP，而且到期日還沒到
+    function planActive(classId) {
+      return exists(planPath(classId))
+        && get(planPath(classId)).data.plan in ['pro', 'vip']
+        && get(planPath(classId)).data.expiresAt is timestamp
+        && get(planPath(classId)).data.expiresAt > request.time;
+    }
+
+    function canUse(classId) {
+      return isMember(classId) && planActive(classId);
+    }
+
+    // 管理員名單：網站只能讀自己那一份（用來判斷要不要顯示「管理」），任何人都不能從網站改
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // 方案：成員（App 顯示到期日）、申請的老師本人、管理員可以讀；只有管理員能改
+    match /plans/{classId} {
+      allow get: if isMember(classId)
+        || isAdmin()
+        || (signedIn() && resource != null && resource.data.ownerUid == request.auth.uid);
+      allow list: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // 加入碼：App 完全讀不到；只有管理員開通時能寫
+    match /classSecrets/{classId} {
+      allow read: if false;
+      allow write: if isAdmin();
+    }
+
+    // 官網的方案申請
+    match /applications/{id} {
+      // 老師只能看自己的申請；管理員全部都能看
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      // 老師新增申請：只能用自己的 uid、狀態一定是 pending、不能自己填加入碼和到期日
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && !('joinKey' in request.resource.data)
+        && !('expiresAt' in request.resource.data)
+        && request.resource.data.classId is string
+        && request.resource.data.classId.matches('^[a-z0-9_-]{2,30}$');
+      // 審核（開通、不通過）只有管理員能做
+      allow update, delete: if isAdmin();
+    }
+
+    match /classes/{classId} {
+      // 班級主文件（公開資料）
+      allow get: if canUse(classId);
+      allow create, update: if canUse(classId);
+      allow list, delete: if false;
+
+      // 成員登記：只能建立自己的那一份，而且加入碼要對、方案要有效
+      match /members/{uid} {
+        allow get: if signedIn() && request.auth.uid == uid;
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && planActive(classId)
+          && request.resource.data.keys().hasOnly(['joinKey', 'joinedAt'])
+          && request.resource.data.joinKey is string
+          && exists(secretPath(classId))
+          && request.resource.data.joinKey == get(secretPath(classId)).data.joinKey;
+        allow list, update, delete: if false;
+      }
+
+      // 其他子集合（records、submissions、events、ratings、chat、appearance…）
+      match /{sub}/{rest=**} {
+        allow read, write: if sub != 'members' && canUse(classId);
+      }
+    }
+
+    // 其他所有路徑（包含之後的 licenses）一律拒絕
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

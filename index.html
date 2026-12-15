@@ -11,10 +11,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=28">
-  <script src="content.js?v=28" defer></script>
+  <link rel="stylesheet" href="styles.css?v=29">
+  <script src="content.js?v=29" defer></script>
   <script src="firebase-config.js?v=1" defer></script>
-  <script src="app.js?v=28" defer></script>
+  <script src="app.js?v=29" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -24,7 +24,7 @@
       </span>
       <span class="brand-text" data-t="brand"></span>
     </a>
-    <nav class="nav" id="nav">
+    <nav class="nav" id="nav" hidden>
       <a href="#home" data-route="home" aria-label="首頁"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/></svg></a>
       <a href="#plans" data-route="plans" aria-label="方案"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8 15h3"/></svg></a>
       <a href="#my" data-route="my" aria-label="我的班級"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="11" rx="2"/><path d="M9 20h6M12 16v4"/></svg></a>
@@ -134,15 +134,11 @@
         <button class="method" id="btn-google" type="button"><span class="method-icon"><svg viewBox="0 0 48 48" class="g"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg></span><span data-t="login.google"></span></button>
       </div>
       <div id="email-view" hidden>
-        <div class="seg" role="tablist">
-          <button class="on" type="button" data-mode="login" data-t="login.signin"></button>
-          <button type="button" data-mode="register" data-t="login.signup"></button>
-        </div>
         <form id="email-form" class="form">
           <label><span data-t="login.email"></span><input type="email" name="email" required autocomplete="email"></label>
           <label><span data-t="login.password"></span><input type="password" name="password" required minlength="6" autocomplete="current-password"></label>
-          <label id="confirm-field" hidden><span data-t="login.confirm"></span><input type="password" name="confirm" minlength="6" autocomplete="new-password"></label>
-          <button class="btn btn-big" type="submit" id="email-submit" data-t="login.signin"></button>
+          <p class="hint" data-t="login.autoHint"></p>
+          <button class="btn btn-big" type="submit" id="email-submit" data-t="login.go"></button>
           <button class="link-btn" type="button" id="btn-reset" data-t="login.reset"></button>
         </form>
       </div>

@@ -344,6 +344,7 @@
       $("#who").hidden = !user;
       $("#who").textContent = user ? (user.displayName || user.email) : "";
       $("#nav-admin").hidden = !isAdmin;
+      $("#nav").hidden = !user; // 沒登入不顯示分頁列
       route();
     });
   }
@@ -368,14 +369,6 @@
     $("#login-title").textContent = C.login.emailTitle; $("#login-msg").textContent = "";
   });
   $("#login-back").addEventListener("click", showMethods);
-  $$("#email-view .seg button").forEach((b) => b.addEventListener("click", () => {
-    mode = b.dataset.mode;
-    $$("#email-view .seg button").forEach((x) => x.classList.toggle("on", x === b));
-    $("#confirm-field").hidden = mode !== "register";
-    $("#email-submit").textContent = mode === "register" ? C.login.signup : C.login.signin;
-    $("#btn-reset").hidden = mode === "register";
-    $("#login-msg").textContent = "";
-  }));
   const loginErr = (e) => {
     const map = { "auth/invalid-credential": "帳號或密碼不對", "auth/wrong-password": "密碼不對", "auth/user-not-found": "找不到這個帳號",
       "auth/email-already-in-use": "這個 Email 已經註冊過了", "auth/weak-password": "密碼至少 6 個字", "auth/popup-closed-by-user": "登入視窗被關掉了",
@@ -383,14 +376,24 @@
     $("#login-msg").textContent = map[e.code] || e.message;
   };
   $("#btn-google").addEventListener("click", () => auth && auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(loginErr));
-  $("#email-form").addEventListener("submit", (ev) => {
+  // 一個表單：先試登入；這個 Email 沒有帳號就自動註冊；已經有帳號才是密碼錯
+  $("#email-form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    const f = ev.target, email = f.email.value.trim();
+    const f = ev.target, email = f.email.value.trim(), pw = f.password.value, btn = $("#email-submit");
     if (!auth) return;
-    if (mode === "register") {
-      if (f.password.value !== f.confirm.value) { $("#login-msg").textContent = C.login.mismatch; return; }
-      auth.createUserWithEmailAndPassword(email, f.password.value).catch(loginErr);
-    } else auth.signInWithEmailAndPassword(email, f.password.value).catch(loginErr);
+    btn.disabled = true; $("#login-msg").textContent = "";
+    try {
+      await auth.signInWithEmailAndPassword(email, pw);
+    } catch (e) {
+      if (e.code === "auth/user-not-found" || e.code === "auth/invalid-credential" || e.code === "auth/invalid-login-credentials") {
+        try {
+          await auth.createUserWithEmailAndPassword(email, pw);
+          toast(C.login.created);
+        } catch (e2) {
+          loginErr(e2.code === "auth/email-already-in-use" ? { code: "auth/wrong-password" } : e2);
+        }
+      } else loginErr(e);
+    } finally { btn.disabled = false; }
   });
   $("#btn-reset").addEventListener("click", () => {
     const email = $("#email-form").email.value.trim();

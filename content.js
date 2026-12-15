@@ -1,8 +1,8 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.5.5",
+  version: "v0.6.0",
   brand: "班級軟體",
-  nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入", logout: "登出" },
+  nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
     titleA: "讓教室的電子螢幕",
     titleB: "成為數位化工具",
@@ -64,10 +64,10 @@ window.CONTENT = {
     done: "已開通，班級代碼和加入碼已經給老師", empty: "目前沒有申請"
   },
   login: {
-    title: "選擇登入方式", emailTitle: "電子郵件",
+    title: "登入 / 註冊", emailTitle: "電子郵件", go: "繼續", autoHint: "沒有帳號會自動幫你註冊",
     google: "使用 Google 繼續", email: "電子郵件", password: "密碼", confirm: "確認密碼",
     signin: "登入", signup: "註冊", reset: "忘記密碼？",
-    mismatch: "兩次密碼不一樣", needEmail: "先填電子郵件", resetSent: "重設密碼信已寄出"
+    created: "已經幫你建立新帳號", needEmail: "先填電子郵件", resetSent: "重設密碼信已寄出"
   },
   terms: {
     title: "服務條款",
