@@ -819,6 +819,17 @@
     chatLog().append(row); scrollChat();
   }
 
+  // 優惠券視窗：按「使用」回傳 true、「略過」回傳 false
+  function showCoupon() {
+    return new Promise((resolve) => {
+      const m = $("#coupon-modal");
+      m.hidden = false; document.body.classList.add("lock");
+      const done = (v) => { m.hidden = true; document.body.classList.remove("lock"); resolve(v); };
+      $("#coupon-use").onclick = () => done(true);
+      $("#coupon-skip").onclick = () => done(false);
+    });
+  }
+
   // 前往結帳（申請方案）
   async function startApplyChat(params) {
     openChat("#apply-chat-slot");
@@ -830,13 +841,17 @@
         return;
       }
       let trialUsed = false;
+      // 每個帳號只有一次試用：申請過試用（不管有沒有通過）就不再給優惠券
       try { trialUsed = !(await db.collection("applications").where("uid", "==", user.uid).where("trial", "==", true).limit(1).get()).empty; } catch (e) { /* 查不到就當沒用過 */ }
+      const tok = chatToken;
+      const coupon = trialUsed ? false : await showCoupon();
+      if (tok !== chatToken) return;
       const planOf = (id) => P.list.find((x) => x.id === id) || P.list[1];
       const want = params.get("plan"), wantOk = P.list.some((x) => x.id === want);
       const wantBill = wantOk && ["month", "year"].includes(params.get("billing"));
       // 班級代碼由系統隨機產生：6 碼小寫英文＋數字，拿掉容易看錯的 0 o 1 l i；老師申請時看不到，開通後才在「我的班級」顯示
       const classId = Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => "abcdefghjkmnpqrstuvwxyz23456789"[n % 31]).join("");
-      const presetPlan = () => { ans.classId = classId; if (wantOk) { ans.plan = want; if (wantBill) ans.billing = params.get("billing"); } };
+      const presetPlan = () => { ans.classId = classId; if (coupon) ans.trial = true; if (wantOk) { ans.plan = want; if (wantBill) ans.billing = params.get("billing"); } };
       presetPlan();
       const steps = [
         // 從方案卡按「前往結帳」進來：第一題確認方案，可以確定繼續，也可以回方案頁重選
@@ -855,7 +870,8 @@
             const x = planOf(ans.plan);
             await botSay(esc(T.askBilling));
             return askPick([[`月繳 NT$${x.month}`, "month"], [`年繳 NT$${x.year.toLocaleString("zh-TW")}`, "year"]]); } },
-        { key: "trial", when: () => !trialUsed, run: async () => { await botSay(esc(T.askTrial)); return askPick([[T.trialYes, "yes"], [T.trialNo, "no"]]); },
+        // 優惠券按「略過」的人，最後再問一次要不要用
+        { key: "trial", when: () => !trialUsed && !coupon, run: async () => { await botSay(esc(T.askTrial)); return askPick([[T.trialYes, "yes"], [T.trialNo, "no"]]); },
           set: (v) => { ans.trial = v === "yes"; } },
         { key: "note", run: async () => { await botSay(esc(T.askNote)); const v = await askText(T.notePh, { quick: [T.noNote] }); return v === T.noNote ? "" : v; } },
         { key: "agree", run: async () => {
@@ -868,6 +884,7 @@
       ];
       steps.onRedo = presetPlan;
       await botSay(esc(T.helloApply.replace("{name}", p.name || "")));
+      if (coupon) await botSay(esc(T.couponUsed));
       await runSteps(steps, ans, T);
       await db.collection("applications").add({
         uid: user.uid, email: user.email || "",

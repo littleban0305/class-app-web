@@ -11,10 +11,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=63">
-  <script src="content.js?v=63" defer></script>
+  <link rel="stylesheet" href="styles.css?v=64">
+  <script src="content.js?v=64" defer></script>
   <script src="firebase-config.js?v=1" defer></script>
-  <script src="app.js?v=63" defer></script>
+  <script src="app.js?v=64" defer></script>
 </head>
 <body class="no-nav">
   <header class="topbar">
@@ -246,6 +246,20 @@
   </main>
 
   <footer class="footer"><span data-t="footer"></span><span id="ver"></span></footer>
+  <!-- 前往結帳時跳出的優惠券（每個帳號只有一次） -->
+  <div class="modal-backdrop" id="coupon-modal" hidden>
+    <section class="modal coupon-modal" role="dialog" aria-modal="true" aria-labelledby="coupon-title">
+      <h2 id="coupon-title" data-t="coupon.title"></h2>
+      <div class="coupon">
+        <div class="coupon-left"><b>VIP</b><span data-t="coupon.days"></span></div>
+        <div class="coupon-right"><strong data-t="coupon.name"></strong><small data-t="coupon.once"></small></div>
+      </div>
+      <p class="coupon-desc" data-t="coupon.desc"></p>
+      <button class="btn btn-big coupon-use" id="coupon-use" type="button" data-t="coupon.use"></button>
+      <button class="coupon-skip" id="coupon-skip" type="button" data-t="coupon.skip"></button>
+    </section>
+  </div>
+
   <div class="modal-backdrop" id="login-modal" hidden>
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="login-title">
       <header class="modal-head">

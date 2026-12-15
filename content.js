@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.78",
+  version: "v0.9.79",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -51,6 +51,11 @@ window.CONTENT = {
     roleHomeroom: "班導", roleSubject: "科任老師",
     providerGoogle: "Google 帳號", providerEmail: "電子郵件帳號"
   },
+  coupon: {
+    title: "你收到了一張優惠券！", days: "14 天", name: "免費試用券", once: "每個帳號限用一次",
+    desc: "新班級可以免費使用 VIP 全部功能 14 天，試用完再改成你選的方案。",
+    use: "使用", skip: "略過"
+  },
   chat: {
     botName: "小班", botRole: "班級軟體小幫手",
     mode: "typing", delay: 800, // 回覆方式（typing 先打字再出現／typewriter 一個字一個字／instant 直接出現）、等待時長（毫秒）
@@ -66,7 +71,7 @@ window.CONTENT = {
     applyNeedHomeroom: "只有班導可以申請方案喔，先到資料裡勾「我是班導」吧。",
     askPlan: "想要哪個方案？", askPlanConfirm: "你選的是 {plan}，確定要這個方案嗎？", planOk: "確定，繼續", planChange: "回去重選",
     askBilling: "要月繳還是年繳？",
-    askTrial: "新班級可以先免費試用 VIP 14 天，全部功能都能用，要先試用嗎？", trialYes: "先試用 VIP 14 天", trialNo: "直接付費",
+    askTrial: "剛剛的優惠券還沒用喔！要用它免費試用 VIP 14 天嗎？", trialYes: "使用優惠券", trialNo: "不用，直接付費", couponUsed: "已使用優惠券，先免費試用 VIP 14 天。", 
     askNote: "有什麼要備註的嗎？", notePh: "備註", noNote: "沒有",
     askAgree: "送出前請看一下服務條款：", agree: "我同意服務條款",
     applySummary: "幫你整理一下申請內容：", submit: "送出申請",
