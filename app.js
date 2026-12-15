@@ -598,7 +598,11 @@
         chatCanBack = i > 0;
         const v = await steps[i].run();
         if (v === BACK) { i--; while (i > 0 && !active(i)) i--; continue; }
-        if (steps[i].key === "confirm") { if (v === T.redo) { chatBusy = false; return startChat(); } break; }
+        if (steps[i].key === "confirm") {
+          // 重新填：不清掉對話，接著從第一題再問一次
+          if (v === T.redo) { chatAns = {}; i = 0; await botSay(esc(T.again)); continue; }
+          break;
+        }
         if (steps[i].set) steps[i].set(v); else chatAns[steps[i].key] = v;
         i++; while (i < steps.length && !active(i)) i++;
       }
