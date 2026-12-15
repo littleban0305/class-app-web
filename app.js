@@ -834,7 +834,7 @@
       const planOf = (id) => P.list.find((x) => x.id === id) || P.list[1];
       const want = params.get("plan"), wantOk = P.list.some((x) => x.id === want);
       const wantBill = wantOk && ["month", "year"].includes(params.get("billing"));
-      // 班級代碼由系統隨機產生：6 碼小寫英文＋數字，拿掉容易看錯的 0 o 1 l i
+      // 班級代碼由系統隨機產生：6 碼小寫英文＋數字，拿掉容易看錯的 0 o 1 l i；老師申請時看不到，開通後才在「我的班級」顯示
       const classId = Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => "abcdefghjkmnpqrstuvwxyz23456789"[n % 31]).join("");
       const presetPlan = () => { ans.classId = classId; if (wantOk) { ans.plan = want; if (wantBill) ans.billing = params.get("billing"); } };
       presetPlan();
@@ -863,7 +863,7 @@
             return askPick([[T.agree, "yes"]]); } },
         { key: "confirm", run: async () => {
             const x = planOf(ans.plan), bill = ans.billing === "year" ? "年繳" : "月繳";
-            await botSay(`${esc(T.applySummary)}<ul class="chat-sum">${sumRow("學校", p.school)}${sumRow("班級", `${p.grade}${p.classNo}班`)}${sumRow("方案", `${x.name}（${bill}）`)}${ans.trial ? sumRow("試用", "先免費試用 14 天") : ""}${sumRow("班級代碼", ans.classId)}${ans.note ? sumRow("備註", ans.note) : ""}</ul>`);
+            await botSay(`${esc(T.applySummary)}<ul class="chat-sum">${sumRow("學校", p.school)}${sumRow("班級", `${p.grade}${p.classNo}班`)}${sumRow("方案", `${x.name}（${bill}）`)}${ans.trial ? sumRow("試用", "先免費試用 14 天") : ""}${ans.note ? sumRow("備註", ans.note) : ""}</ul>`);
             return askPick([[T.submit, "ok"], [T.redo, "redo"]]); } }
       ];
       steps.onRedo = presetPlan;
@@ -1002,7 +1002,7 @@
         return `<div class="card class-card">
           <div class="row"><h3 style="margin:0">${esc(a.school)} ${esc(a.className)}</h3><span class="status ${esc(a.status)}">${esc(M.status[a.status] || a.status)}</span></div>
           <div class="kv">
-            <div><b>${esc(M.classId)}</b><span>${esc(a.classId)}</span></div>
+            ${approved ? `<div><b>${esc(M.classId)}</b><span>${esc(a.classId)}</span></div>` : ""}
             ${approved ? `<div><b>${esc(M.joinKey)}</b><span>${esc(a.joinKey || "-")}</span></div>` : ""}
             <div><b>${esc(M.plan)}</b><span>${esc((a.plan || "").toUpperCase())}${a.trial ? "（試用）" : ""}</span></div>
             ${approved ? `<div><b>${esc(M.expires)}</b><span style="font-size:17px">${esc(expText)}</span></div>` : ""}
