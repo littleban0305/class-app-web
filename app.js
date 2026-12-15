@@ -115,12 +115,38 @@
       <rect x="54" y="80" width="104" height="22" rx="11" fill="#fff"/><rect class="a-vote-b" x="54" y="80" width="104" height="22" rx="11" fill="#b9a6ff"/>${T(72, 95.5, "飯", 11, INK)}
       <g class="a-vote-win"><circle cx="43" cy="57" r="8" fill="#2E9E5B"/><path d="M39 57l3 3 5-6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
       <g class="a-vote-lose"><circle cx="43" cy="91" r="8" fill="#e5484d"/><path d="M40 88l6 6M46 88l-6 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></g>`,
-    // 教師評分：右下角小視窗，星星一顆一顆亮，最後按勾勾
-    rating: `<rect x="14" y="40" width="172" height="62" rx="31" fill="#fff" stroke="#FFD803" stroke-width="3" class="a-rate-glow"/>
-      <circle cx="46" cy="71" r="23" fill="#FFD803" stroke="${INK}" stroke-width="2"/><path class="a-rate-logo" d="${starPath(46, 72, 11)}" fill="#fff" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
-      <path class="a-rate-ok" d="M36 71l7 7 13-14" fill="none" stroke="#1e9e6a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>` +
-      [0,1,2,3,4].map((i) => `<path d="${starPath(84 + i * 21, 71, 9)}" fill="#e8e6f2" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><path class="a-star a-s${i}" d="${starPath(84 + i * 21, 71, 9)}" fill="#FFD803" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`).join("") +
-      `${T(100, 28, "這節課表現如何？", 11, "#cfcde6")}`,
+    // 教師評分（跟軟體一樣）：右下角圓形 LOGO 跳出 → 星星卡片往左滑出 → 點第 4 顆 → LOGO 變勾勾 → 按勾勾綠色填滿 → 收起來
+    rating: (() => {
+      const cx = 156, cy = 94, r = 16;
+      const stars = [74, 88, 102, 116, 130];
+      let g = `<defs><linearGradient id="rtlogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a7dff"/><stop offset="1" stop-color="#4f7bff"/></linearGradient>
+          <filter id="rtglow" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
+          <clipPath id="rtcard"><rect class="a-rt-clip" x="${cx}" y="76" width="0" height="36"/></clipPath>
+          <clipPath id="rtcircle"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath></defs>
+        <rect x="20" y="8" width="160" height="114" rx="14" fill="#E3F4F4"/>
+        <rect x="30" y="18" width="70" height="8" rx="4" fill="#cfe6e6"/><rect x="30" y="32" width="50" height="8" rx="4" fill="#cfe6e6"/>
+        <g class="a-rt-all">
+          <g class="a-rt-glow" filter="url(#rtglow)"><circle cx="${cx}" cy="${cy}" r="${r + 2}" fill="#FFD803"/></g>
+          <g clip-path="url(#rtcard)">
+            <g class="a-rt-glow" filter="url(#rtglow)"><path d="M74 82h${cx - 74}v24H74a12 12 0 0 1 0-24z" fill="#FFD803"/></g>
+            <path d="M74 82h${cx - 74}v24H74a12 12 0 0 1 0-24z" fill="#fff" stroke="${INK}" stroke-width="1.4"/>` +
+            stars.map((x) => `<path d="${starPath(x, 94.5, 6.5)}" fill="none" stroke="#B8B5C8" stroke-width="1.4" stroke-linejoin="round"/>`).join("") +
+            stars.slice(0, 4).map((x, i) => `<path class="a-rt-star a-rs${i}" d="${starPath(x, 94.5, 6.5)}" fill="#FFC400" stroke="#FFC400" stroke-width="1.4" stroke-linejoin="round"/>`).join("") +
+          `</g>
+          <g class="a-rt-icon">
+            <g clip-path="url(#rtcircle)">
+              <rect x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" fill="url(#rtlogo)"/>
+              <path d="${starPath(cx, cy + 1, 8.5)}" fill="#fff"/>
+              <rect class="a-rt-white" x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" fill="#fff"/>
+              <circle class="a-rt-fill" cx="${cx}" cy="${cy}" r="${r}" fill="#2BB673"/>
+              <path class="a-rt-check" d="M${cx - 7} ${cy}l5 5 9-10" fill="none" stroke="#2BB673" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${INK}" stroke-width="1.6"/>
+          </g>
+        </g>
+        <g class="a-rt-cur">${cursor}</g>`;
+      return g;
+    })(),
     // 自訂外觀：大屏背景一直換
     theme: `<rect x="22" y="8" width="156" height="98" rx="10" fill="${INK}"/>
       <rect x="28" y="14" width="144" height="86" rx="5" fill="#E3F4F4"/>

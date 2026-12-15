@@ -128,7 +128,105 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 .fcard.active svg * { animation-play-state: running; }
 .fcard svg .a-btn-a, .fcard svg .a-btn-b, 
   .fcard svg .a-vote-a, .fcard svg .a-vote-b, .fcard svg .a-vote-win, .fcard svg .a-vote-lose,
-.fcard svg .a-star, .fcard svg .a-rate-logo, .fcard svg .a-rate-ok, .fcard svg .a-bg { animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
+ .fcard svg .a-bg { animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
+/* 座位表（7 秒一輪）：移到 5 號 → 點 → 卡片出現 → 停在「不乖」→ 停在「遲到」→ 點旁邊灰色處關掉 → 回到起點 */
+.fcard svg .a-seat-cur, .fcard svg .a-seat5, .fcard svg .a-seat-dim, .fcard svg .a-seat-card, .fcard svg .a-btn-a, .fcard svg .a-btn-b { animation-duration: 7s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
+.a-seat-cur { animation-name: seatCur; transform-box: view-box !important; }
+@keyframes seatCur {
+  0% { transform: translate(172px, 124px); }
+  12% { transform: translate(102px, 96px); }
+  14% { transform: translate(102px, 96px) scale(.82); }
+  16%, 24% { transform: translate(102px, 96px) scale(1); }
+  31%, 42% { transform: translate(76px, 80px); }
+  50%, 61% { transform: translate(125px, 80px); }
+  70% { transform: translate(32px, 112px); }
+  72% { transform: translate(32px, 112px) scale(.82); }
+  74%, 80% { transform: translate(32px, 112px) scale(1); }
+  100% { transform: translate(172px, 124px); }
+}
+.a-seat5 { animation-name: seat5; }
+@keyframes seat5 { 0%, 14% { stroke: #B5CDF0; fill: #DCEBFF; } 16%, 72% { stroke: #FFD803; fill: #FFF6C4; stroke-width: 3.5px; } 76%, 100% { stroke: #B5CDF0; fill: #DCEBFF; } }
+.a-seat-dim { animation-name: seatDim; opacity: 0; }
+@keyframes seatDim { 0%, 17% { opacity: 0; } 22%, 72% { opacity: .54; } 77%, 100% { opacity: 0; } }
+.a-seat-card { animation-name: seatCard; opacity: 0; transform-origin: 50% 50%; }
+@keyframes seatCard { 0%, 17% { opacity: 0; transform: scale(.85); } 22%, 72% { opacity: 1; transform: scale(1); } 77%, 100% { opacity: 0; transform: scale(.95); } }
+.a-btn-a { animation-name: btnA; opacity: 0; }
+@keyframes btnA { 0%, 30% { opacity: 0; } 32%, 42% { opacity: .7; } 45%, 100% { opacity: 0; } }
+.a-btn-b { animation-name: btnB; opacity: 0; }
+@keyframes btnB { 0%, 49% { opacity: 0; } 51%, 61% { opacity: .7; } 64%, 100% { opacity: 0; } }
+/* 選號（7 秒一輪，簡化版） */
+.fcard svg .a-pk, .fcard svg .a-pk-dim, .fcard svg .a-pk-sheet, .fcard svg .a-pk-go, .fcard svg .a-pk-cur { animation-duration: 7s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+.a-pk { opacity: 0; animation-timing-function: steps(1, end) !important; }
+.a-pk1 { animation-name: pk1; }
+@keyframes pk1 { 0% { opacity: 0; } 40.24% { opacity: 1; } 42.76% { opacity: 0; } 100% { opacity: 0; } }
+.a-pk2 { animation-name: pk2; }
+@keyframes pk2 { 0% { opacity: 0; } 45.69% { opacity: 1; } 49.12% { opacity: 0; } 100% { opacity: 0; } }
+.a-pk3 { animation-name: pk3; }
+@keyframes pk3 { 0% { opacity: 0; } 36.0% { opacity: 1; } 38.02% { opacity: 0; } 53.16% { opacity: 1; } 58.0% { opacity: 0; } 100% { opacity: 0; } }
+.a-pk4 { animation-name: pk4; }
+@keyframes pk4 { 0% { opacity: 0; } 58.0% { opacity: 1; } 92.0% { opacity: 0; } 100% { opacity: 0; } }
+.a-pk5 { animation-name: pk5; }
+@keyframes pk5 { 0% { opacity: 0; } 42.76% { opacity: 1; } 45.69% { opacity: 0; } 100% { opacity: 0; } }
+.a-pk6 { animation-name: pk6; }
+@keyframes pk6 { 0% { opacity: 0; } 38.02% { opacity: 1; } 40.24% { opacity: 0; } 49.12% { opacity: 1; } 53.16% { opacity: 0; } 100% { opacity: 0; } }
+.a-pk-cur { animation-name: pkCur; }
+@keyframes pkCur { 0%, 12% { transform: translate(174px, 124px); } 24%, 26% { transform: translate(102px, 103px); } 27.5% { transform: translate(102px, 103px) scale(.82); } 29% { transform: translate(102px, 103px) scale(1); } 38%, 100% { transform: translate(174px, 124px); } }
+.a-pk-dim { animation-name: pkDim; opacity: 0; }
+@keyframes pkDim { 0%, 5% { opacity: 0; } 10%, 29% { opacity: .54; } 33%, 100% { opacity: 0; } }
+.a-pk-sheet { animation-name: pkSheet; opacity: 0; }
+@keyframes pkSheet { 0%, 5% { opacity: 0; transform: translateY(70px); } 11%, 29% { opacity: 1; transform: translateY(0); } 33%, 100% { opacity: 0; transform: translateY(70px); } }
+.a-pk-go { animation-name: pkGo; }
+@keyframes pkGo { 0%, 27% { fill: #FFD803; } 27.5%, 29% { fill: #e5c200; } 29.5%, 100% { fill: #FFD803; } }
+/* 聯絡簿（7 秒一輪）：封面往上翻 → 游標按新增 → 三項一起跳出來 → 封面蓋回 */
+.fcard svg .a-dcover, .fcard svg .a-dl, .fcard svg .a-dcur, .fcard svg .a-dadd { animation-duration: 7s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+.a-dcover { animation-name: dCover; transform-box: view-box; transform-origin: 100px 20px; }
+@keyframes dCover { 0%, 10% { transform: scaleY(1); } 26%, 86% { transform: scaleY(0); } 100% { transform: scaleY(1); } }
+.a-dcur { animation-name: dCur; }
+@keyframes dCur { 0%, 26% { transform: translate(176px, 124px); } 38% { transform: translate(145px, 39px); } 40% { transform: translate(145px, 39px) scale(.82); } 42%, 46% { transform: translate(145px, 39px) scale(1); } 58%, 100% { transform: translate(176px, 124px); } }
+.a-dadd { animation-name: dAdd; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes dAdd { 0%, 39% { transform: scale(1); } 40.5% { transform: scale(.82); } 42.5%, 100% { transform: scale(1); } }
+.a-dl { animation-name: dLine; opacity: 0; transform-box: fill-box; transform-origin: 0% 50%; }
+.a-dl1 { animation-delay: .1s; } .a-dl2 { animation-delay: .2s; }
+@keyframes dLine { 0%, 42% { opacity: 0; transform: scale(.6); } 46% { opacity: 1; transform: scale(1.06); } 48%, 84% { opacity: 1; transform: scale(1); } 87%, 100% { opacity: 0; transform: scale(1); } }
+/* 簽到（7 秒一輪）：07:29 點第一張 → 準時；時間變 07:30 → 點第二張 → 遲到 */
+.fcard svg .a-ck-time, .fcard svg .a-ck-on, .fcard svg .a-ck-late, .fcard svg .a-ck-cur { animation-duration: 7s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+.a-ck-cur { animation-name: ckCur; }
+@keyframes ckCur { 0% { transform: translate(176px, 124px); } 13% { transform: translate(70px, 78px); } 15% { transform: translate(70px, 78px) scale(.82); } 17%, 22% { transform: translate(70px, 78px) scale(1); } 44% { transform: translate(132px, 78px); } 46% { transform: translate(132px, 78px) scale(.82); } 48%, 54% { transform: translate(132px, 78px) scale(1); } 70%, 100% { transform: translate(176px, 124px); } }
+.a-ck-on { animation-name: ckOn; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes ckOn { 0%, 15% { opacity: 0; transform: scale(.9); } 18% { opacity: 1; transform: scale(1.05); } 20%, 90% { opacity: 1; transform: scale(1); } 95%, 100% { opacity: 0; } }
+.a-ck-late { animation-name: ckLate; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes ckLate { 0%, 46% { opacity: 0; transform: scale(.9); } 49% { opacity: 1; transform: scale(1.05); } 51%, 90% { opacity: 1; transform: scale(1); } 95%, 100% { opacity: 0; } }
+.a-ck-time { animation-name: ckTime; }
+@keyframes ckTime { 0%, 26% { transform: translateY(0); } 32%, 92% { transform: translateY(-28px); } 98%, 100% { transform: translateY(0); } }
+.a-vote-a { animation-name: barA; }
+.a-vote-b { animation-name: barB; }
+@keyframes barA { 0% { width: 30px; } 55%, 88% { width: 88px; } 100% { width: 30px; } }
+@keyframes barB { 0% { width: 30px; } 55%, 88% { width: 50px; } 100% { width: 30px; } }
+.a-vote-win, .a-vote-lose { animation-name: voteMark; opacity: 0; transform-box: fill-box !important; transform-origin: 50% 50%; }
+.a-vote-lose { animation-delay: .15s; }
+@keyframes voteMark { 0%, 55% { opacity: 0; transform: scale(.4); } 60% { opacity: 1; transform: scale(1.2); } 64%, 86% { opacity: 1; transform: scale(1); } 95%, 100% { opacity: 0; transform: scale(1); } }
+/* 教師評分（7 秒一輪，跟 rating_popup.dart 一樣） */
+.fcard svg .a-rt-clip, .fcard svg .a-rt-icon, .fcard svg .a-rt-all, .fcard svg .a-rt-star, .fcard svg .a-rt-white, .fcard svg .a-rt-fill, .fcard svg .a-rt-check, .fcard svg .a-rt-cur { animation-duration: 7s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+.fcard svg .a-rt-glow { animation: rtGlow 1.8s ease-in-out infinite; }
+@keyframes rtGlow { 0%, 100% { opacity: .35; } 50% { opacity: .9; } }
+.a-rt-icon { animation-name: rtIcon; transform-box: view-box; transform-origin: 156px 94px; }
+@keyframes rtIcon { 0% { opacity: 0; transform: translateY(14px) scale(.6); } 6% { opacity: 1; transform: translateY(0) scale(1.06); } 8%, 100% { opacity: 1; transform: translateY(0) scale(1); } }
+.a-rt-clip { animation-name: rtClip; }
+@keyframes rtClip { 0%, 6% { x: 156px; width: 0px; } 14%, 48% { x: 56px; width: 100px; } 54%, 100% { x: 156px; width: 0px; } }
+.a-rt-all { animation-name: rtAll; }
+@keyframes rtAll { 0%, 50% { opacity: 1; } 56%, 96% { opacity: 0; } 100% { opacity: 1; } }
+.a-rt-star { animation-name: rtStar; opacity: 0; }
+.a-rs1 { animation-delay: .04s; } .a-rs2 { animation-delay: .08s; } .a-rs3 { animation-delay: .12s; }
+@keyframes rtStar { 0%, 23% { opacity: 0; } 24%, 54% { opacity: 1; } 56%, 100% { opacity: 0; } }
+.a-rt-white { animation-name: rtWhite; opacity: 0; }
+@keyframes rtWhite { 0%, 24% { opacity: 0; } 27%, 54% { opacity: 1; } 56%, 100% { opacity: 0; } }
+.a-rt-check { animation-name: rtCheck; transform-box: view-box; transform-origin: 156px 94px; transform: scale(0); }
+@keyframes rtCheck { 0%, 24% { transform: scale(0); stroke: #2BB673; } 28% { transform: scale(1.15); } 30%, 36% { transform: scale(1); stroke: #2BB673; } 41%, 54% { transform: scale(1); stroke: #fff; } 56%, 100% { transform: scale(0); stroke: #2BB673; } }
+.a-rt-fill { animation-name: rtFill; transform-box: view-box; transform-origin: 156px 94px; transform: scale(0); }
+@keyframes rtFill { 0%, 36% { transform: scale(0); } 42%, 54% { transform: scale(1); } 56%, 100% { transform: scale(0); } }
+.a-rt-cur { animation-name: rtCur; }
+@keyframes rtCur { 0%, 10% { transform: translate(176px, 124px); } 20% { transform: translate(117px, 96px); } 22% { transform: translate(117px, 96px) scale(.82); } 24%, 26% { transform: translate(117px, 96px) scale(1); } 33% { transform: translate(157px, 96px); } 35% { transform: translate(157px, 96px) scale(.82); } 37%, 44% { transform: translate(157px, 96px) scale(1); } 60%, 100% { transform: translate(176px, 124px); } }
+.a-bg { animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
 /* 座位表（7 秒一輪）：移到 5 號 → 點 → 卡片出現 → 停在「不乖」→ 停在「遲到」→ 點旁邊灰色處關掉 → 回到起點 */
 .fcard svg .a-seat-cur, .fcard svg .a-seat5, .fcard svg .a-seat-dim, .fcard svg .a-seat-card, .fcard svg .a-btn-a, .fcard svg .a-btn-b { animation-duration: 7s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
 .a-seat-cur { animation-name: seatCur; transform-box: view-box !important; }
