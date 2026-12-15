@@ -652,3 +652,7 @@ button.tenant-card:hover { background: var(--surface-2); border-color: rgba(255,
 .avatar-cam svg { width: 16px; height: 16px; fill: var(--on-accent); }
 .link-btn { border: 0; background: none; color: var(--muted, #a9a6c9); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 2px 6px; }
 .chat-avatar { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; display: block; }
+
+/* VIP 試用 */
+.trial-box { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border-radius: 14px; background: rgba(255,216,3,.1); border: 1px solid rgba(255,216,3,.35); font-weight: 700; }
+.kv small.after { display: block; font-size: 13px; font-weight: 600; opacity: .7; margin-top: 2px; }

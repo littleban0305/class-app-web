@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.77",
+  version: "v0.9.78",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -10,9 +10,9 @@ window.CONTENT = {
     featuresTitle: "功能介紹",
     perksTitle: "購買福利",
     perksBtn: "前往購買",
-    perks: ["座位表、選號、投票、聯絡簿全部能用", "早上大屏簽到，遲到自動標記", "雲端儲存，換電腦資料還在", "老師用手機或網頁就能管理", "教師評分、即時通知", "新版本自動更新", "新班級免費試用 14 天"],
+    perks: ["座位表、選號、投票、聯絡簿全部能用", "早上大屏簽到，遲到自動標記", "雲端儲存，換電腦資料還在", "老師用手機或網頁就能管理", "教師評分、即時通知", "新版本自動更新", "新班級免費試用 VIP 14 天"],
     cta: "看方案",
-    cta2: "免費試用 14 天",
+    cta2: "免費試用 VIP 14 天",
     features: [
       ["seats", "座位表"], ["pick", "選號"], ["diary", "聯絡簿"],
       ["checkin", "簽到"], ["vote", "投票"], ["rating", "教師評分"], ["theme", "自訂外觀"]
@@ -20,7 +20,7 @@ window.CONTENT = {
   },
   plans: {
     title: "選擇方案",
-    lead: "所有方案都有 PIN 碼和安全功能。新班級可以免費試用 14 天。",
+    lead: "所有方案都有 PIN 碼和安全功能。新班級可以免費試用 VIP 14 天。",
     month: "月繳", year: "年繳",
     perMonth: "／月", perYear: "／年", noYear: "沒有年繳",
     choose: "前往結帳",
@@ -38,7 +38,7 @@ window.CONTENT = {
     lead: "審核通過後會給你班級代碼和加入碼。",
     school: "學校", className: "班級（例如 七年九班）", classId: "想用的班級代碼（英文和數字）",
     teacher: "老師稱呼", contact: "聯絡方式（LINE、Email…）",
-    plan: "方案", billing: "繳費方式", trial: "先免費試用 14 天",
+    plan: "方案", billing: "繳費方式", trial: "先免費試用 VIP 14 天",
     note: "備註（選填）", agree: "我已閱讀並同意服務條款",
     submit: "送出申請", needLogin: "要先登入才能申請",
     sent: "申請已送出，開通後會在「我的班級」顯示", trialUsed: "這個帳號已經試用過了"
@@ -66,7 +66,7 @@ window.CONTENT = {
     applyNeedHomeroom: "只有班導可以申請方案喔，先到資料裡勾「我是班導」吧。",
     askPlan: "想要哪個方案？", askPlanConfirm: "你選的是 {plan}，確定要這個方案嗎？", planOk: "確定，繼續", planChange: "回去重選",
     askBilling: "要月繳還是年繳？",
-    askTrial: "新班級可以先免費試用 14 天，要先試用嗎？", trialYes: "先試用 14 天", trialNo: "直接付費",
+    askTrial: "新班級可以先免費試用 VIP 14 天，全部功能都能用，要先試用嗎？", trialYes: "先試用 VIP 14 天", trialNo: "直接付費",
     askNote: "有什麼要備註的嗎？", notePh: "備註", noNote: "沒有",
     askAgree: "送出前請看一下服務條款：", agree: "我同意服務條款",
     applySummary: "幫你整理一下申請內容：", submit: "送出申請",
@@ -134,7 +134,7 @@ window.CONTENT = {
     approve: "開通", reject: "不通過", save: "儲存",
     expiresAt: "到期日", joinKey: "加入碼",
     done: "已開通，班級代碼和加入碼已經給老師", empty: "沒有資料",
-    daysLeft: "剩 {n} 天", expired: "已到期", trial: "試用",
+    daysLeft: "剩 {n} 天", expired: "已到期", trial: "試用", trialNow: "VIP 試用中", after: "之後是 {plan}",
     homeroom: "班導", subject: "科任",
     bot: {
       basic: "基本設定", name: "名稱", role: "名稱下面的小字",
@@ -167,7 +167,7 @@ window.CONTENT = {
     title: "服務條款",
     body: [
       "一、本服務提供教室大屏軟體與網頁管理功能，方案內容以方案頁為準。",
-      "二、試用期 14 天，每個帳號只能試用一次。試用期滿沒有續約，雲端功能會停止。",
+      "二、試用期 14 天，試用期間可以使用 VIP 全部功能，每個帳號只能試用一次。試用期滿會改成申請時選的方案，付款後才生效；沒有付款，雲端功能會停止。VIP 才有的設定（例如自訂名稱、圖示）會保留，但要升級 VIP 才能再使用。",
       "三、付款確認後開通，到期日顯示在「我的班級」。到期前可以續約或升級。",
       "四、班級資料（學生姓名、紀錄）只用來提供本服務，不會提供給其他人。",
       "五、請勿把加入碼給班級以外的人。發現異常使用，我們可以停止服務。",
