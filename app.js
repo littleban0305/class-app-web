@@ -45,35 +45,24 @@
         <rect x="44" y="31" width="112" height="66" rx="11" fill="none" stroke="#9a97b8" stroke-width=".8"/>
       </g>
       <g class="a-seat-cur">${cursor}</g>`,
-    // 選號（跟大屏一樣）：按黃色選號鈕 → 下方跳出「要抽幾個人」→ 開始選號 → 座位亂跳 → 停在一個人 → 取消選取
+    // 選號（簡化）：自動跳出「要抽幾個人」→ 點開始選號 → 座位亂跳 → 停在一個人
     pick: (() => {
-      const pos = (n) => [22 + ((n - 1) % 4) * 22, 34 + Math.floor((n - 1) / 4) * 22];
-      let g = `<rect x="8" y="6" width="184" height="118" rx="12" fill="#E3F4F4"/>
-        <rect x="14" y="12" width="98" height="64" rx="9" fill="rgba(255,255,255,.6)"/>
-        <rect x="45" y="16" width="36" height="10" rx="5" fill="#fff"/>${T(63, 23.5, "講台", 6, INK)}`;
-      for (let n = 1; n <= 8; n++) {
-        const [x, y] = pos(n), girl = [2, 4, 5, 7].includes(n);
-        g += `<rect x="${x}" y="${y}" width="18" height="18" rx="5" fill="${girl ? "#FFE1EC" : "#DCEBFF"}" stroke="${girl ? "#F4B7CB" : "#B5CDF0"}" stroke-width="1.5"/>`;
-        g += `<rect class="a-pk a-pk${n}" x="${x}" y="${y}" width="18" height="18" rx="5" fill="#FFD803" stroke="${INK}" stroke-width="1.8"/>`;
-        g += T(x + 9, y + 12.5, n, 9, INK);
-      }
-      g += `<g class="a-pk-cancel"><rect x="40" y="83" width="48" height="14" rx="7" fill="#fff" stroke="#9a97b8" stroke-width=".8"/>
-        <path d="M48 87.5l5 5M53 87.5l-5 5" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>${T(69, 92.6, "取消選取", 6.5, INK)}</g>`;
-      g += T(152, 46, "10:00", 22, "#FFD803", `stroke="${INK}" stroke-width="3" paint-order="stroke"`) + T(152, 60, "數學課", 8, INK);
-      [["#FFE58A", 128], ["#FFC9D7", 145], ["#BDEBD7", 162], ["#D9CCFF", 179]].forEach(([c, x], i) => {
-        g += `<circle ${i === 0 ? 'class="a-pk-dice"' : ""} cx="${x}" cy="86" r="7" fill="${c}" stroke="${INK}" stroke-width="1.4"/>`;
+      let g = `<rect x="20" y="8" width="160" height="114" rx="14" fill="#E3F4F4"/>
+        <rect x="66" y="16" width="68" height="15" rx="7.5" fill="#fff"/>${T(100, 27.5, "講台", 10, INK)}`;
+      [[1,0,0],[2,1,0],[3,2,0],[4,0,1],[5,1,1],[6,2,1]].forEach(([n, c, r]) => {
+        const x = 44 + c * 40, y = 40 + r * 38, girl = n % 2 === 0;
+        g += `<rect x="${x}" y="${y}" width="28" height="28" rx="8" fill="${girl ? "#FFE1EC" : "#DCEBFF"}" stroke="${girl ? "#F4B7CB" : "#B5CDF0"}" stroke-width="2.5"/>`;
+        g += `<rect class="a-pk a-pk${n}" x="${x}" y="${y}" width="28" height="28" rx="8" fill="#FFD803" stroke="${INK}" stroke-width="3"/>`;
+        g += T(x + 14, y + 19.5, n, 14, INK);
       });
-      g += `<g fill="${INK}"><circle cx="125.8" cy="83.8" r="1"/><circle cx="130.2" cy="88.2" r="1"/><circle cx="128" cy="86" r="1"/></g>`;
-      // 下方跳出的小視窗
-      g += `<rect class="a-pk-dim" x="8" y="6" width="184" height="118" rx="12" fill="#000"/>
+      g += `<rect class="a-pk-dim" x="20" y="8" width="160" height="114" rx="14" fill="#000"/>
         <g class="a-pk-sheet">
-          <rect x="45" y="48" width="110" height="70" rx="12" fill="#fff" stroke="#9a97b8" stroke-width=".8"/>
-          ${T(100, 60, "要抽幾個人", 7.5, INK, 'font-weight="400"')}
-          <circle cx="76" cy="72" r="6" fill="none" stroke="#9a97b8" stroke-width=".9"/><path d="M73.5 72h5" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>
-          ${T(100, 77.5, "1", 15, INK)}
-          <circle cx="124" cy="72" r="6" fill="none" stroke="#9a97b8" stroke-width=".9"/><path d="M121.5 72h5M124 69.5v5" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>` +
-          ["一般", "大十字", "九宮格", "大峽谷"].map((t, i) => { const x = 52 + i * 24.5; return `<rect x="${x}" y="83" width="22" height="10" rx="5" fill="${i === 0 ? "#FFF3B0" : "#fff"}" stroke="#9a97b8" stroke-width=".7"/>${T(x + 11, 90, t, 5, INK, 'font-weight="400"')}`; }).join("") +
-          `<rect class="a-pk-go" x="55" y="98" width="90" height="13" rx="6.5" fill="#FFD803"/>${T(100, 107.2, "開始選號", 7, INK)}
+          <rect x="48" y="50" width="104" height="66" rx="12" fill="#fff" stroke="#9a97b8" stroke-width=".8"/>
+          ${T(100, 64, "要抽幾個人", 8.5, INK, 'font-weight="400"')}
+          <circle cx="74" cy="80" r="7" fill="none" stroke="#9a97b8" stroke-width=".9"/><path d="M71 80h6" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/>
+          ${T(100, 86, "1", 17, INK)}
+          <circle cx="126" cy="80" r="7" fill="none" stroke="#9a97b8" stroke-width=".9"/><path d="M123 80h6M126 77v6" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/>
+          <rect class="a-pk-go" x="58" y="94" width="84" height="15" rx="7.5" fill="#FFD803"/>${T(100, 104.5, "開始選號", 8, INK)}
         </g>
         <g class="a-pk-cur">${cursor}</g>`;
       return g;
