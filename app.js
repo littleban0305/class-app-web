@@ -528,15 +528,37 @@
       $$("#chat-input .qchip").forEach((b) => b.addEventListener("click", () => { setInput(""); userSay(b.dataset.v); resolve(b.dataset.v); }));
     });
   }
+  // 有搜尋欄的選單（學校）：打字篩選，點一下選；清單裡找不到也可以直接送出打的字
+  function askSearch(list, ph) {
+    return new Promise((resolve) => {
+      setInput(`<div class="chat-text"><input placeholder="${esc(ph)}" autocomplete="off" maxlength="40">
+        <button class="send" type="button" aria-label="${esc(C.chat.send)}"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></div>
+        <div class="chat-list"></div>${backBtn()}`);
+      setInput.resolve = resolve;
+      const input = $("#chat-input input"), box = $("#chat-input .chat-list");
+      const done = (v) => { v = String(v).trim(); if (!v) return; setInput(""); userSay(v); resolve(v); };
+      const draw = () => {
+        const q = input.value.trim();
+        const hits = (q ? list.filter((n) => n.includes(q)) : list).slice(0, 60);
+        box.innerHTML = hits.map((n) => `<button type="button" class="list-item" data-v="${esc(n)}">${esc(n)}</button>`).join("")
+          || `<p class="chat-empty">${esc(C.chat.noSchool)}</p>`;
+      };
+      input.addEventListener("input", draw);
+      box.addEventListener("click", (e) => { const b = e.target.closest(".list-item"); if (b) done(b.dataset.v); });
+      $("#chat-input .send").addEventListener("click", () => done(input.value));
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); done(input.value); } });
+      draw();
+    });
+  }
   // 選很多個（按確定）
   function askMulti(options, preset = []) {
     return new Promise((resolve) => {
-      setInput(`<div class="chat-chips">${options.map((o) => `<button type="button" class="qchip toggle ${preset.includes(o) ? "on" : ""}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+      setInput(`<div class="chat-chips">${options.map((o) => `<button type="button" class="qchip qtoggle ${preset.includes(o) ? "on" : ""}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>
         <p class="chat-warn" hidden>${esc(C.chat.needOne)}</p><button type="button" class="btn chat-ok">${esc(C.chat.ok)}</button>${backBtn()}`);
       setInput.resolve = resolve;
-      $$("#chat-input .toggle").forEach((b) => b.addEventListener("click", () => b.classList.toggle("on")));
+      $$("#chat-input .qtoggle").forEach((b) => b.addEventListener("click", () => b.classList.toggle("on")));
       $("#chat-input .chat-ok").addEventListener("click", () => {
-        const v = $$("#chat-input .toggle.on").map((b) => b.dataset.v);
+        const v = $$("#chat-input .qtoggle.on").map((b) => b.dataset.v);
         if (!v.length) { $("#chat-input .chat-warn").hidden = false; return; }
         setInput(""); userSay(v.join("、")); resolve(v);
       });
@@ -554,8 +576,7 @@
       { key: "county", run: async () => { await botSay(esc(T.askCounty.replace("{name}", chatAns.name))); return askPick(C.counties, "county"); } },
       { key: "school", run: async () => {
           const list = (await loadSchools())[chatAns.county] || [];
-          $("#pf-schools").innerHTML = list.map((n) => `<option value="${esc(n)}"></option>`).join("");
-          await botSay(esc(T.askSchool)); return askText(T.schoolPh, { list: "pf-schools" }); } },
+          await botSay(esc(T.askSchool)); return askSearch(list, T.schoolPh); } },
       { key: "roles", run: async () => { await botSay(esc(T.askRole)); return askMulti([T.roleHomeroom, T.roleSubject]); },
         set: (v) => { chatAns.homeroom = v.includes(T.roleHomeroom); chatAns.subject = v.includes(T.roleSubject); } },
       { key: "grade", when: () => chatAns.homeroom, run: async () => { await botSay(esc(T.askGrade)); return askPick(C.grades, "grade"); } },

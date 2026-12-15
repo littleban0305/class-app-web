@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.68",
+  version: "v0.9.69",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -57,7 +57,7 @@ window.CONTENT = {
     askName: "先問一下，要怎麼稱呼你呢？",
     namePh: "例如 王老師",
     askCounty: "{name}，你好！你在哪個縣市教書？",
-    askSchool: "學校是哪一間？打幾個字就會跳出來。",
+    askSchool: "學校是哪一間？可以直接選，或在上面打字搜尋。",
     schoolPh: "搜尋學校",
     askRole: "你的身分是？可以兩個都選喔。",
     roleHomeroom: "我是班導", roleSubject: "我有教科目", ok: "確定",
@@ -71,7 +71,7 @@ window.CONTENT = {
     save: "沒問題，儲存", redo: "重新填",
     saved: "設定完成！",
     needOne: "至少要選一個喔",
-    send: "送出", back: "返回上一題"
+    send: "送出", back: "返回上一題", noSchool: "找不到，直接按送出也可以"
   },
   profile: {
     title: "完善資料",

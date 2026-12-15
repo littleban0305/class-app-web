@@ -627,3 +627,7 @@ button.tenant-card:hover { background: var(--surface-2); border-color: rgba(255,
 .qback { justify-self: start; padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 400 13px var(--font); cursor: pointer; }
 .qback:hover { color: var(--accent); background: rgba(255,216,3,.08); }
 .chat-chips, .chips { align-content: flex-start; } /* 選項換行時不要被拉開 */
+.chat-list { display: grid; gap: 6px; max-height: 220px; overflow-y: auto; align-content: start; }
+.list-item { text-align: left; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); font: 400 15px var(--font); cursor: pointer; }
+.list-item:hover, .list-item:active { border-color: var(--accent); color: var(--accent); }
+.chat-empty { margin: 4px 2px; color: var(--muted); font-size: 13px; }
