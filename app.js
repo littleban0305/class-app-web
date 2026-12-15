@@ -110,16 +110,11 @@
       return g;
     })(),
     // 投票：兩邊長條一直長，贏的那邊戴皇冠
-    vote: `<rect x="30" y="8" width="140" height="114" rx="14" fill="#E3F4F4"/>
-      <rect x="44" y="22" width="50" height="9" rx="4.5" fill="#b9b6d3"/>
-      <rect x="44" y="46" width="112" height="22" rx="11" fill="#fff"/><rect class="a-vote-a" x="44" y="46" width="112" height="22" rx="11" fill="#FFD803"/>
-      <rect x="44" y="80" width="112" height="22" rx="11" fill="#fff"/><rect class="a-vote-b" x="44" y="80" width="112" height="22" rx="11" fill="#b9a6ff"/>
-      <g class="a-vote-crown" transform="translate(120 26)">
-        <path d="M2 17L0 4l7 5 5-9 5 9 7-5-2 13z" fill="#FFD803" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
-        <rect x="1.5" y="16" width="21" height="4.5" rx="2" fill="#f5b700" stroke="${INK}" stroke-width="1.6"/>
-        <circle cx="0" cy="4" r="2" fill="#FF9FBD" stroke="${INK}" stroke-width="1.2"/><circle cx="12" cy="0" r="2.2" fill="#7fe0c0" stroke="${INK}" stroke-width="1.2"/><circle cx="24" cy="4" r="2" fill="#8fc0ff" stroke="${INK}" stroke-width="1.2"/>
-        <circle cx="12" cy="11" r="1.8" fill="#fff"/>
-      </g>`,
+    vote: `<rect x="30" y="8" width="140" height="114" rx="14" fill="#E3F4F4"/>${T(100, 30, "午餐吃什麼？", 12, INK)}
+      <rect x="54" y="46" width="104" height="22" rx="11" fill="#fff"/><rect class="a-vote-a" x="54" y="46" width="104" height="22" rx="11" fill="#FFD803"/>${T(72, 61.5, "麵", 11, INK)}
+      <rect x="54" y="80" width="104" height="22" rx="11" fill="#fff"/><rect class="a-vote-b" x="54" y="80" width="104" height="22" rx="11" fill="#b9a6ff"/>${T(72, 95.5, "飯", 11, INK)}
+      <g class="a-vote-win"><circle cx="43" cy="57" r="8" fill="#2E9E5B"/><path d="M39 57l3 3 5-6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <g class="a-vote-lose"><circle cx="43" cy="91" r="8" fill="#e5484d"/><path d="M40 88l6 6M46 88l-6 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></g>`,
     // 教師評分：右下角小視窗，星星一顆一顆亮，最後按勾勾
     rating: `<rect x="14" y="40" width="172" height="62" rx="31" fill="#fff" stroke="#FFD803" stroke-width="3" class="a-rate-glow"/>
       <circle cx="46" cy="71" r="23" fill="#FFD803" stroke="${INK}" stroke-width="2"/><path class="a-rate-logo" d="${starPath(46, 72, 11)}" fill="#fff" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>

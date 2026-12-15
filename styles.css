@@ -127,7 +127,7 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 .fcard svg * { animation-play-state: paused; }
 .fcard.active svg * { animation-play-state: running; }
 .fcard svg .a-btn-a, .fcard svg .a-btn-b, 
-  .fcard svg .a-vote-a, .fcard svg .a-vote-b, .fcard svg .a-vote-crown,
+  .fcard svg .a-vote-a, .fcard svg .a-vote-b, .fcard svg .a-vote-win, .fcard svg .a-vote-lose,
 .fcard svg .a-star, .fcard svg .a-rate-logo, .fcard svg .a-rate-ok, .fcard svg .a-bg { animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
 /* 座位表（7 秒一輪）：移到 5 號 → 點 → 卡片出現 → 停在「不乖」→ 停在「遲到」→ 點旁邊灰色處關掉 → 回到起點 */
 .fcard svg .a-seat-cur, .fcard svg .a-seat5, .fcard svg .a-seat-dim, .fcard svg .a-seat-card, .fcard svg .a-btn-a, .fcard svg .a-btn-b { animation-duration: 7s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
@@ -200,10 +200,11 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 @keyframes ckTime { 0%, 26% { transform: translateY(0); } 32%, 92% { transform: translateY(-28px); } 98%, 100% { transform: translateY(0); } }
 .a-vote-a { animation-name: barA; }
 .a-vote-b { animation-name: barB; }
-@keyframes barA { 0% { width: 22px; } 55%, 88% { width: 87px; } 100% { width: 22px; } }
-@keyframes barB { 0% { width: 22px; } 55%, 88% { width: 47px; } 100% { width: 22px; } }
-.a-vote-crown { animation-name: crown; opacity: 0; transform-box: view-box !important; }
-@keyframes crown { 0%, 55% { opacity: 0; transform: translate(120px, 18px) scale(.6); } 60% { opacity: 1; transform: translate(120px, 26px) scale(1.15); } 64%, 86% { opacity: 1; transform: translate(120px, 26px) scale(1); } 95%, 100% { opacity: 0; transform: translate(120px, 26px); } }
+@keyframes barA { 0% { width: 30px; } 55%, 88% { width: 88px; } 100% { width: 30px; } }
+@keyframes barB { 0% { width: 30px; } 55%, 88% { width: 50px; } 100% { width: 30px; } }
+.a-vote-win, .a-vote-lose { animation-name: voteMark; opacity: 0; transform-box: fill-box !important; transform-origin: 50% 50%; }
+.a-vote-lose { animation-delay: .15s; }
+@keyframes voteMark { 0%, 55% { opacity: 0; transform: scale(.4); } 60% { opacity: 1; transform: scale(1.2); } 64%, 86% { opacity: 1; transform: scale(1); } 95%, 100% { opacity: 0; transform: scale(1); } }
 .a-star { animation-name: star; opacity: 0; transform-origin: 50% 50%; }
 .a-s0 { animation-delay: 0s; } .a-s1 { animation-delay: .25s; } .a-s2 { animation-delay: .5s; } .a-s3 { animation-delay: .75s; }
 .a-s4 { animation-name: none; }
