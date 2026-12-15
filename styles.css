@@ -70,7 +70,7 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 /* 按鈕上的飛機飛走（按鈕先空著，最後再回來） */
 .hs-btnplane { animation-name: hsBtnPlane; }
 @keyframes hsBtnPlane { 0%, 24.5% { opacity: 1; } 25%, 92% { opacity: 0; } 96%, 100% { opacity: 1; } }
-.hs-plane { animation-name: hsPlane; offset-path: path("M208 137 C 226 60, 150 -22, 64 -6 L 64 29"); offset-rotate: auto; opacity: 0; }
+.hs-plane { animation-name: hsPlane; offset-path: path("M208 137 C 262 104, 64 -40, 64 29"); offset-rotate: auto; opacity: 0; }
 @keyframes hsPlane { 0%, 24.5% { offset-distance: 0%; opacity: 0; } 25% { offset-distance: 0%; opacity: 1; } 44% { offset-distance: 100%; opacity: 1; } 46%, 100% { offset-distance: 100%; opacity: 0; } }
 /* 飛機掉進通知的位置 → 變成鈴鐺 */
 .hs-bell { animation-name: hsBell; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
