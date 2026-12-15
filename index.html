@@ -11,10 +11,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=64">
-  <script src="content.js?v=64" defer></script>
+  <link rel="stylesheet" href="styles.css?v=65">
+  <script src="content.js?v=65" defer></script>
   <script src="firebase-config.js?v=1" defer></script>
-  <script src="app.js?v=64" defer></script>
+  <script src="app.js?v=65" defer></script>
 </head>
 <body class="no-nav">
   <header class="topbar">
@@ -250,9 +250,8 @@
   <div class="modal-backdrop" id="coupon-modal" hidden>
     <section class="modal coupon-modal" role="dialog" aria-modal="true" aria-labelledby="coupon-title">
       <h2 id="coupon-title" data-t="coupon.title"></h2>
-      <div class="coupon">
-        <div class="coupon-left"><b>VIP</b><span data-t="coupon.days"></span></div>
-        <div class="coupon-right"><strong data-t="coupon.name"></strong><small data-t="coupon.once"></small></div>
+      <div class="coupon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.5l-5.2 2.7 1-5.8L3.6 9.3l5.8-.8z"/></svg>
       </div>
       <p class="coupon-desc" data-t="coupon.desc"></p>
       <button class="btn btn-big coupon-use" id="coupon-use" type="button" data-t="coupon.use"></button>

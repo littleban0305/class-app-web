@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.79",
+  version: "v0.9.80",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -52,8 +52,8 @@ window.CONTENT = {
     providerGoogle: "Google 帳號", providerEmail: "電子郵件帳號"
   },
   coupon: {
-    title: "你收到了一張優惠券！", days: "14 天", name: "免費試用券", once: "每個帳號限用一次",
-    desc: "新班級可以免費使用 VIP 全部功能 14 天，試用完再改成你選的方案。",
+    title: "你收到了一張優惠券！",
+    desc: "VIP 免費試用 14 天（每個帳號限一次）",
     use: "使用", skip: "略過"
   },
   chat: {
