@@ -573,3 +573,11 @@ button.tenant-card:hover { background: var(--surface-2); border-color: rgba(255,
   .home-plans { display: none; }
 }
 .plan-inner .checks, .perks .checks { align-content: start; }
+
+/* 個人頁面：左右兩邊卡片一樣高 */
+@media (min-width: 761px) {
+  .account-layout { align-items: stretch; }
+  .account-identity { align-content: center; }
+  .account-main { display: flex; flex-direction: column; }
+  .account-main > .card:not([hidden]) { flex: 1; }
+}
