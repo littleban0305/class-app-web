@@ -553,3 +553,11 @@ button.tenant-card:hover { background: var(--surface-2); border-color: rgba(255,
 
 /* 輪播自己一層：裡面卡片和箭頭的 z-index 不會蓋到上方列和底部分頁列 */
 .carousel { isolation: isolate; z-index: 0; }
+
+/* 管理頁工具列在窄手機上不要撐出去 */
+.admin-card, .admin-toolbar { min-width: 0; max-width: 100%; }
+.admin-search { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.admin-search input { width: 100%; min-width: 0; -webkit-appearance: none; appearance: none; }
+@media (max-width: 760px) {
+  .admin-search { flex: 1 1 100%; }
+}
