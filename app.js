@@ -427,7 +427,7 @@
   let schoolList = null; // schools.json：{ 縣市: [學校, ...] }
   async function loadSchools() {
     if (schoolList) return schoolList;
-    try { schoolList = await (await fetch("schools.json?v=1")).json(); } catch (e) { schoolList = {}; }
+    try { schoolList = await (await fetch("schools.json?v=2")).json(); } catch (e) { schoolList = {}; }
     return schoolList;
   }
   async function fillSchools() {
