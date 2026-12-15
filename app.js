@@ -647,7 +647,12 @@
         i = j; continue;
       }
       if (steps[i].key === "confirm") {
-        if (v === "redo") { for (const k in ans) delete ans[k]; i = 0; await botSay(esc(T.again)); continue; }
+        if (v === "redo") {
+          for (const k in ans) delete ans[k];
+          if (steps.onRedo) steps.onRedo(); // 例如結帳：從方案卡選好的方案要留著
+          i = 0; while (i < steps.length && !active(i)) i++;
+          await botSay(esc(T.again)); continue;
+        }
         break;
       }
       if (steps[i].set) steps[i].set(v); else ans[steps[i].key] = v;
@@ -827,12 +832,16 @@
       let trialUsed = false;
       try { trialUsed = !(await db.collection("applications").where("uid", "==", user.uid).where("trial", "==", true).limit(1).get()).empty; } catch (e) { /* 查不到就當沒用過 */ }
       const planOf = (id) => P.list.find((x) => x.id === id) || P.list[1];
-      const want = params.get("plan");
+      const want = params.get("plan"), wantOk = P.list.some((x) => x.id === want);
+      const wantBill = wantOk && ["month", "year"].includes(params.get("billing"));
+      const presetPlan = () => { if (wantOk) { ans.plan = want; if (wantBill) ans.billing = params.get("billing"); } };
+      presetPlan();
       const steps = [
-        { key: "plan", run: async () => {
-            await botSay(esc(want ? T.askPlanPicked.replace("{plan}", planOf(want).name) : T.askPlan));
+        // 從方案卡按「前往結帳」進來：方案和繳費方式已經選好，直接跳過不再問
+        { key: "plan", when: () => !wantOk, run: async () => {
+            await botSay(esc(T.askPlan));
             return askPick(P.list.map((x) => [`${x.name}（NT$${x.month}／月）`, x.id])); } },
-        { key: "billing", when: () => planOf(ans.plan).year != null, run: async () => {
+        { key: "billing", when: () => planOf(ans.plan).year != null && !wantBill, run: async () => {
             const x = planOf(ans.plan);
             await botSay(esc(T.askBilling));
             return askPick([[`月繳 NT$${x.month}`, "month"], [`年繳 NT$${x.year.toLocaleString("zh-TW")}`, "year"]]); } },
@@ -856,6 +865,7 @@
             await botSay(`${esc(T.applySummary)}<ul class="chat-sum">${sumRow("學校", p.school)}${sumRow("班級", `${p.grade}${p.classNo}班`)}${sumRow("方案", `${x.name}（${bill}）`)}${ans.trial ? sumRow("試用", "先免費試用 14 天") : ""}${sumRow("班級代碼", ans.classId)}${ans.note ? sumRow("備註", ans.note) : ""}</ul>`);
             return askPick([[T.submit, "ok"], [T.redo, "redo"]]); } }
       ];
+      steps.onRedo = presetPlan;
       await botSay(esc(T.helloApply.replace("{name}", p.name || "")));
       await runSteps(steps, ans, T);
       await db.collection("applications").add({
