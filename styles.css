@@ -177,13 +177,17 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 @keyframes pkSheet { 0%, 5% { opacity: 0; transform: translateY(70px); } 11%, 29% { opacity: 1; transform: translateY(0); } 33%, 100% { opacity: 0; transform: translateY(70px); } }
 .a-pk-go { animation-name: pkGo; }
 @keyframes pkGo { 0%, 27% { fill: #FFD803; } 27.5%, 29% { fill: #e5c200; } 29.5%, 100% { fill: #FFD803; } }
-/* 聯絡簿（6 秒一輪）：封面往上翻 → 事項一條條出現 → 封面蓋回 */
-.fcard svg .a-dcover, .fcard svg .a-dl { animation-duration: 6s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+/* 聯絡簿（7 秒一輪）：封面往上翻 → 游標按新增 → 三項一起跳出來 → 封面蓋回 */
+.fcard svg .a-dcover, .fcard svg .a-dl, .fcard svg .a-dcur, .fcard svg .a-dadd { animation-duration: 7s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
 .a-dcover { animation-name: dCover; transform-box: view-box; transform-origin: 100px 20px; }
-@keyframes dCover { 0%, 14% { transform: scaleY(1); opacity: 1; } 32% { transform: scaleY(0); opacity: .6; } 33%, 86% { transform: scaleY(0); opacity: 0; } 87% { transform: scaleY(0); opacity: .6; } 100% { transform: scaleY(1); opacity: 1; } }
-.a-dl { animation-name: dLine; opacity: 0; }
-.a-dl1 { animation-delay: .35s; } .a-dl2 { animation-delay: .7s; }
-@keyframes dLine { 0%, 34% { opacity: 0; transform: translateX(-4px); } 40%, 84% { opacity: 1; transform: translateX(0); } 88%, 100% { opacity: 0; } }
+@keyframes dCover { 0%, 10% { transform: scaleY(1); } 26%, 86% { transform: scaleY(0); } 100% { transform: scaleY(1); } }
+.a-dcur { animation-name: dCur; }
+@keyframes dCur { 0%, 26% { transform: translate(176px, 124px); } 38% { transform: translate(145px, 39px); } 40% { transform: translate(145px, 39px) scale(.82); } 42%, 46% { transform: translate(145px, 39px) scale(1); } 58%, 100% { transform: translate(176px, 124px); } }
+.a-dadd { animation-name: dAdd; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes dAdd { 0%, 39% { transform: scale(1); } 40.5% { transform: scale(.82); } 42.5%, 100% { transform: scale(1); } }
+.a-dl { animation-name: dLine; opacity: 0; transform-box: fill-box; transform-origin: 0% 50%; }
+.a-dl1 { animation-delay: .1s; } .a-dl2 { animation-delay: .2s; }
+@keyframes dLine { 0%, 42% { opacity: 0; transform: scale(.6); } 46% { opacity: 1; transform: scale(1.06); } 48%, 84% { opacity: 1; transform: scale(1); } 87%, 100% { opacity: 0; transform: scale(1); } }
 .a-chk { animation-name: chk; opacity: 0; transform-origin: 50% 50%; }
 .a-c1 { animation-delay: .6s; } .a-c2 { animation-delay: 1.2s; }
 @keyframes chk { 0%, 12% { opacity: 0; transform: scale(.3); } 20% { opacity: 1; transform: scale(1.2); } 26%, 82% { opacity: 1; transform: scale(1); } 92%, 100% { opacity: 0; transform: scale(1); } }

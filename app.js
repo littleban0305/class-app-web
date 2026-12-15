@@ -70,21 +70,23 @@
     // 聯絡簿（跟大屏一樣、簡化）：封面往上翻開 → 事項（灰色長條＋編號）一條條出現 → 封面蓋回去
     diary: (() => {
       const F = "'Chiron GoRound TC', sans-serif";
+      const today = new Date(), M = today.getMonth() + 1, D = today.getDate();
       const page = "M40 20h120v94a10 10 0 0 1-10 10H50a10 10 0 0 1-10-10z";
       let g = `<path d="${page}" transform="translate(0 3)" fill="rgba(0,0,0,.25)"/>
         <path d="${page}" fill="#FFFDF5"/>`;
       [64, 82, 100].forEach((y) => { g += `<path d="M48 ${y}h104" stroke="#EFE9D8" stroke-width="1"/>`; });
-      g += `<text x="52" y="46" font-family="${F}" font-weight="900" font-size="12" fill="${INK}">12 月 15 日</text>
-        <circle cx="144" cy="38" r="8" fill="#FFD803"/><path d="M144 34.5v7M140.5 38h7" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>`;
+      g += `<text x="52" y="46" font-family="${F}" font-weight="900" font-size="12" fill="${INK}">${M} 月 ${D} 日</text>
+        <g class="a-dadd"><circle cx="144" cy="38" r="8" fill="#FFD803"/><path d="M144 34.5v7M140.5 38h7" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/></g>`;
       [44, 32, 38].forEach((w, i) => {
         const y = 52 + i * 18;
         g += `<g class="a-dl a-dl${i}">${T(56, y + 8.5, i + 1, 8, "#9a97b8")}<rect x="64" y="${y + 2}" width="${w * 1.6}" height="8" rx="4" fill="#d9d6ea"/></g>`;
       });
       g += `<g class="a-dcover"><path d="${page}" fill="#3a3566"/>
         <rect x="58" y="50" width="84" height="44" rx="10" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
-        ${T(100, 70, "聯絡簿", 15, "#fff")}${T(100, 85, "12/15", 7.5, "#FFD803")}</g>`;
+        ${T(100, 70, "聯絡簿", 15, "#fff")}${T(100, 85, `${M}/${D}`, 7.5, "#FFD803")}</g>`;
       g += `<rect x="36" y="9" width="128" height="14" rx="7" fill="${INK}"/>`;
       [58, 79, 100, 121, 142].forEach((x) => { g += `<rect x="${x - 2.5}" y="4" width="5" height="14" rx="2.5" fill="#cfcde6"/>`; });
+      g += `<g class="a-dcur">${cursor}</g>`;
       return g;
     })(),
     // 簽到：名單一個一個打勾，最後一個遲到
