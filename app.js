@@ -441,7 +441,7 @@
   }
   function fillAvatar(el) {
     el.replaceChildren();
-    const url = user && user.photoURL;
+    const url = (profile && profile.avatar) || (user && user.photoURL);
     if (url) {
       const img = document.createElement("img");
       img.alt = ""; img.referrerPolicy = "no-referrer"; img.src = url;
@@ -449,14 +449,54 @@
       el.append(img);
     } else el.textContent = avatarInitial();
   }
+  // 右上角：沒登入「登入 / 註冊」；登入但還沒完善資料「登出」；完成後顯示頭像
   function renderHeaderAvatar() {
     const a = $("#header-avatar");
-    a.hidden = !user;
-    if (user) fillAvatar(a);
+    a.hidden = !user || !profile;
+    $("#btn-header-logout").hidden = !user || !!profile;
+    if (user && profile) fillAvatar(a);
   }
+  $("#btn-header-logout").addEventListener("click", () => auth.signOut().then(() => (location.hash = "#home")));
+
+  // ---------- 頭像：選照片 → 裁成正方形 160px → 存在 users/{uid}.avatar ----------
+  function pickAvatarFile() {
+    return new Promise((resolve) => {
+      const inp = $("#avatar-file");
+      inp.value = "";
+      inp.onchange = () => resolve(inp.files[0] || null);
+      inp.click();
+    });
+  }
+  function shrinkImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const n = Math.min(img.naturalWidth, img.naturalHeight), size = 160;
+        const cv = document.createElement("canvas"); cv.width = cv.height = size;
+        cv.getContext("2d").drawImage(img, (img.naturalWidth - n) / 2, (img.naturalHeight - n) / 2, n, n, 0, 0, size, size);
+        URL.revokeObjectURL(url); resolve(cv.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+      img.src = url;
+    });
+  }
+  async function saveAvatar(dataUrl) {
+    await db.doc(`users/${user.uid}`).set({ avatar: dataUrl }, { merge: true });
+    profile = { ...(profile || {}), avatar: dataUrl };
+    renderHeaderAvatar();
+    if (!$('[data-page="me"]').hidden) renderMe();
+  }
+  $("#me-avatar-btn").addEventListener("click", async () => {
+    const f = await pickAvatarFile(); if (!f) return;
+    try { await saveAvatar(await shrinkImage(f)); toast(C.chat.avatarSet); } catch (e) { toast(C.chat.avatarBad); }
+  });
+  $("#me-avatar-reset").addEventListener("click", async () => {
+    try { await saveAvatar(""); } catch (e) { toast(e.message); }
+  });
   function renderMe() {
     const p = profile || {}, M = C.me;
     fillAvatar($("#me-avatar"));
+    $("#me-avatar-reset").hidden = !p.avatar;
     $("#me-name").textContent = p.name || user.displayName || "";
     $("#me-email").textContent = user.email || "";
     const kv = (k, v) => `<li><span>${esc(k)}</span><strong>${esc(v || "-")}</strong></li>`;
@@ -594,13 +634,18 @@
   }
 
   // 通用的一題一題問：steps 裡每題 run() 回傳答案或 BACK；confirm 題選「重新填」會從頭再問（不清對話）
-  async function runSteps(steps, ans, T) {
+  async function runSteps(steps, ans, T, backFirst = false) {
     const active = (i) => !steps[i].when || steps[i].when();
     let i = 0;
+    while (i < steps.length && !active(i)) i++;
     while (i < steps.length) {
-      chatCanBack = i > 0;
+      chatCanBack = backFirst || i > 0;
       const v = await steps[i].run();
-      if (v === BACK) { i--; while (i > 0 && !active(i)) i--; continue; }
+      if (v === BACK) {
+        let j = i - 1; while (j >= 0 && !active(j)) j--;
+        if (j < 0) { if (backFirst) return BACK; continue; }
+        i = j; continue;
+      }
       if (steps[i].key === "confirm") {
         if (v === "redo") { for (const k in ans) delete ans[k]; i = 0; await botSay(esc(T.again)); continue; }
         break;
@@ -628,8 +673,9 @@
 
   // 完善資料／編輯資料
   async function startChat() {
+    if (profile) return startEditChat();
     openChat("#profile-chat-slot");
-    const T = C.chat, old = profile || null, ans = {};
+    const T = C.chat, old = null, ans = {};
     chatAns = ans;
     const oldType = old && old.contact ? (T.contactTypes.find((t) => old.contact.startsWith(t + "：")) || "其他") : "";
     const oldContact = old && old.contact ? old.contact.replace(/^[^：]+：/, "") : "";
@@ -658,7 +704,7 @@
           return askPick([[T.save, "ok"], [T.redo, "redo"]]); } }
     ];
     try {
-      await botSay(esc(old ? T.helloEdit : T.hello));
+      await botSay(esc(T.hello));
       await runSteps(steps, ans, T);
       const data = {
         name: ans.name, county: ans.county, school: ans.school, contact: ans.contact,
@@ -675,6 +721,97 @@
       const h = pendingHash || "#me"; pendingHash = "";
       location.hash = h;
     } catch (e) { chatFail(e, startChat); }
+  }
+
+  // 編輯資料：第一題直接問要改哪一項，改完問還要不要改別的，最後一次儲存
+  async function startEditChat() {
+    openChat("#profile-chat-slot");
+    const T = C.chat, I = T.editItems, ans = { ...profile };
+    let avatarChanged = false;
+    const typeOf = (c) => (c ? (T.contactTypes.find((t) => c.startsWith(t + "：")) || "其他") : "");
+    const sec = {
+      name: [{ key: "name", run: async () => { await botSay(esc(T.askName)); return askText(T.namePh, { keep: ans.name }); } }],
+      school: [
+        { key: "county", run: async () => { await botSay(esc(T.askCounty.replace("{name}", ans.name || ""))); return askPick(C.counties, "county"); } },
+        { key: "school", run: async () => {
+            const list = (await loadSchools())[ans.county] || [];
+            await botSay(esc(T.askSchool)); return askSearch(list, T.schoolPh, profile.county === ans.county ? profile.school : ""); } }
+      ],
+      roles: [
+        { key: "roles", run: async () => { await botSay(esc(T.askRole)); return askMulti([T.roleHomeroom, T.roleSubject], [ans.homeroom ? T.roleHomeroom : "", ans.subject ? T.roleSubject : ""]); },
+          set: (v) => { ans.homeroom = v.includes(T.roleHomeroom); ans.subject = v.includes(T.roleSubject); } },
+        // 新勾的身分才補問，原本就有的不用再問
+        { key: "grade", when: () => ans.homeroom && !profile.homeroom, run: async () => { await botSay(esc(T.askGrade)); return askPick(C.grades, "grade"); } },
+        { key: "classNo", when: () => ans.homeroom && !profile.homeroom, run: () => askClassNo() },
+        { key: "subjects", when: () => ans.subject && !profile.subject, run: async () => { await botSay(esc(T.askSubjects)); return askMulti(C.subjects, ans.subjects || []); } }
+      ],
+      cls: [
+        { key: "grade", run: async () => { await botSay(esc(T.askGrade)); return askPick(C.grades, "grade"); } },
+        { key: "classNo", run: () => askClassNo() }
+      ],
+      subjects: [{ key: "subjects", run: async () => { await botSay(esc(T.askSubjects)); return askMulti(C.subjects, ans.subjects || []); } }],
+      contact: [
+        { key: "contactType", run: async () => { await botSay(esc(T.askContactType)); return askPick(T.contactTypes); } },
+        { key: "contact", run: async () => {
+            const t = ans.contactType, label = t === "其他" ? "聯絡方式" : t;
+            await botSay(esc(T.askContact.replace("{type}", label)));
+            const oldV = typeOf(profile.contact) === t ? profile.contact.replace(/^[^：]+：/, "") : "";
+            const v = await askText((T.contactPh || {})[t] || "聯絡方式", { keep: oldV });
+            return v === BACK ? BACK : (t === "其他" ? v : `${t}：${v}`); } }
+      ],
+      avatar: [{ key: "avatar", run: async () => {
+          await botSay(esc(T.askAvatar));
+          for (;;) {
+            const v = await askPick([[T.avatarUpload, "up"], [T.avatarDefault, ""]]);
+            if (v === BACK) return BACK;
+            if (v === "") { avatarChanged = true; return ""; }
+            const f = await pickAvatarFile();
+            if (!f) { await botSay(esc(T.askAvatar)); continue; }
+            try {
+              const url = await shrinkImage(f);
+              userSayHtml(`<img class="chat-avatar" src="${url}" alt="">`);
+              avatarChanged = true; return url;
+            } catch (e) { await botSay(esc(T.avatarBad)); }
+          } } }]
+    };
+    async function askClassNo() {
+      await botSay(esc(T.askClassNo.replace("{grade}", ans.grade)));
+      for (;;) { const v = await askText(T.classNoPh, { type: "number" }); if (v === BACK) return BACK; const n = parseInt(v, 10); if (n >= 1 && n <= 40) return n; }
+    }
+    const items = () => Object.keys(I).filter((k) => (k !== "cls" || ans.homeroom) && (k !== "subjects" || ans.subject));
+    try {
+      let first = true;
+      for (;;) {
+        chatCanBack = false;
+        await botSay(esc(first ? T.askEdit : T.askEditMore));
+        const opts = items().map((k) => [I[k], k]);
+        const k = await askPick(first ? opts : [[T.editDone, "done"], ...opts]);
+        if (k === "done") break;
+        const r = await runSteps(sec[k], ans, T, true);
+        if (r === BACK) continue; // 按返回上一題 → 回到「要改哪一項」
+        first = false;
+      }
+      const data = {
+        name: ans.name || "", county: ans.county || "", school: ans.school || "", contact: ans.contact || "",
+        homeroom: !!ans.homeroom, subject: !!ans.subject,
+        grade: ans.homeroom ? ans.grade || "" : "", classNo: ans.homeroom ? ans.classNo || 0 : 0,
+        subjects: ans.subject ? ans.subjects || [] : [],
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      if (avatarChanged) data.avatar = ans.avatar || "";
+      await db.doc(`users/${user.uid}`).set(data, { merge: true });
+      profile = { ...profile, ...data };
+      await botSay(esc(T.editSaved));
+      renderHeaderAvatar();
+      await sleep(700);
+      const h = pendingHash || "#me"; pendingHash = "";
+      location.hash = h;
+    } catch (e) { chatFail(e, startEditChat); }
+  }
+  function userSayHtml(html) {
+    const row = document.createElement("div");
+    row.className = "msg-row me"; row.innerHTML = `<div class="bubble">${html}</div>`;
+    chatLog().append(row); scrollChat();
   }
 
   // 前往結帳（申請方案）

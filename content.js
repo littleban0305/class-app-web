@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.72",
+  version: "v0.9.73",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -47,7 +47,7 @@ window.CONTENT = {
     title: "個人頁面", edit: "編輯資料", back: "← 個人頁面", editTitle: "編輯資料",
     basic: "基本資料", county: "縣市", school: "學校", contact: "聯絡方式",
     homeroomTitle: "我帶的班級", grade: "班級", plan: "方案", viewClass: "查看班級",
-    subjectTitle: "任教科目",
+    subjectTitle: "任教科目", changeAvatar: "換頭像", resetAvatar: "用預設頭像",
     roleHomeroom: "班導", roleSubject: "科任老師",
     providerGoogle: "Google 帳號", providerEmail: "電子郵件帳號"
   },
@@ -57,6 +57,10 @@ window.CONTENT = {
     hello: "嗨！我是小班，幫你把帳號設定好，回答幾個問題就可以了。",
     helloEdit: "要更新資料嗎？沒有要改的題目，按「沿用」就好。",
     keep: "沿用：{v}", retry: "再試一次",
+    askEdit: "要修改哪一項？", askEditMore: "改好了！還要改別的嗎？", editDone: "沒有了，儲存",
+    editItems: { name: "稱呼", school: "學校", roles: "身分", cls: "班級", subjects: "科目", contact: "聯絡方式", avatar: "頭像" },
+    askAvatar: "要換成哪張照片？", avatarUpload: "上傳照片", avatarDefault: "用預設頭像", avatarSet: "頭像換好了！", avatarBad: "這張照片讀不到，換一張試試看。",
+    editSaved: "都存好了！",
     helloApply: "{name}，我們來申請方案吧！",
     applyNeedHomeroom: "只有班導可以申請方案喔，先到資料裡勾「我是班導」吧。",
     askPlan: "想要哪個方案？", askPlanPicked: "你剛剛選了 {plan}，確認一下要哪個方案？",
@@ -147,7 +151,8 @@ window.CONTENT = {
       ["summary", "整理答案"], ["again", "重新填"], ["saved", "完成"], ["helloEdit", "編輯資料開頭"],
       ["helloApply", "申請方案開頭"], ["askPlan", "問方案"], ["askPlanPicked", "問方案（已選）"], ["askBilling", "問繳費方式"],
       ["askTrial", "問要不要試用"], ["askClassId", "問班級代碼"], ["classIdPh", "班級代碼輸入框提示"], ["askNote", "問備註"],
-      ["askAgree", "服務條款"], ["applySummary", "整理申請"], ["applyDone", "申請完成"]
+      ["askAgree", "服務條款"], ["applySummary", "整理申請"], ["applyDone", "申請完成"],
+      ["askEdit", "編輯：問改哪一項"], ["askEditMore", "編輯：還要改嗎"], ["askAvatar", "問頭像"], ["editSaved", "編輯完成"]
     ]
   },
 

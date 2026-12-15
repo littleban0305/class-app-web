@@ -645,3 +645,10 @@ button.tenant-card:hover { background: var(--surface-2); border-color: rgba(255,
 .bot-form h3 { margin: 8px 0 0; }
 .bot-form input[type=range] { width: 100%; accent-color: #FFD803; }
 .bot-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* 頭像：個人頁點頭像換照片、聊天裡的照片預覽 */
+.avatar-edit { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
+.avatar-cam { position: absolute; right: 0; bottom: 6px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); box-shadow: 0 0 0 3px var(--surface); }
+.avatar-cam svg { width: 16px; height: 16px; fill: var(--on-accent); }
+.link-btn { border: 0; background: none; color: var(--muted, #a9a6c9); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 2px 6px; }
+.chat-avatar { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; display: block; }

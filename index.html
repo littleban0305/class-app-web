@@ -11,10 +11,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=57">
-  <script src="content.js?v=57" defer></script>
+  <link rel="stylesheet" href="styles.css?v=58">
+  <script src="content.js?v=58" defer></script>
   <script src="firebase-config.js?v=1" defer></script>
-  <script src="app.js?v=57" defer></script>
+  <script src="app.js?v=58" defer></script>
 </head>
 <body class="no-nav">
   <header class="topbar">
@@ -34,6 +34,8 @@
     <div class="account">
       <button class="btn btn-small" id="btn-login" type="button" data-t="nav.login"></button>
       <a class="header-avatar" id="header-avatar" href="#me" aria-label="個人頁面" hidden></a>
+      <button class="btn btn-small btn-danger" id="btn-header-logout" type="button" data-t="nav.logout" hidden></button>
+      <input type="file" id="avatar-file" accept="image/*" hidden>
     </div>
   </header>
 
@@ -107,7 +109,11 @@
       <h2 data-t="me.title"></h2>
       <div class="account-layout">
         <section class="card account-identity">
-          <div class="account-avatar" id="me-avatar"></div>
+          <button type="button" class="avatar-edit" id="me-avatar-btn" aria-label="換頭像">
+            <div class="account-avatar" id="me-avatar"></div>
+            <span class="avatar-cam"><svg viewBox="0 0 24 24"><path d="M9 4h6l1.5 2H20a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3.5z"/><circle cx="12" cy="12.5" r="3.6" fill="var(--accent)"/></svg></span>
+          </button>
+          <button type="button" class="link-btn" id="me-avatar-reset" data-t="me.resetAvatar" hidden></button>
           <h3 id="me-name"></h3>
           <p class="account-sub" id="me-email"></p>
           <div class="account-actions">
