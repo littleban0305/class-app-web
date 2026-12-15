@@ -147,14 +147,36 @@
       return g;
     })(),
     // 自訂外觀：大屏背景一直換
-    theme: `<rect x="22" y="8" width="156" height="98" rx="10" fill="${INK}"/>
-      <rect x="28" y="14" width="144" height="86" rx="5" fill="#E3F4F4"/>
-      <g class="a-bg a-bg1"><rect x="28" y="14" width="144" height="86" rx="5" fill="#8fc0ff"/><circle cx="150" cy="32" r="9" fill="#FFD803"/><path d="M28 86l34-30 24 20 18-13 68 33v4H28z" fill="#7fe0c0"/></g>
-      <g class="a-bg a-bg2"><rect x="28" y="14" width="144" height="86" rx="5" fill="#ffb8cf"/><circle cx="62" cy="40" r="14" fill="#fff" opacity=".7"/><circle cx="140" cy="70" r="20" fill="#fff" opacity=".5"/><circle cx="110" cy="30" r="6" fill="#fff" opacity=".8"/></g>
-      <rect x="40" y="30" width="58" height="48" rx="7" fill="rgba(255,255,255,.8)"/>` +
-      [0,1,2,3,4,5].map((i) => `<rect x="${46 + (i % 3) * 16}" y="${38 + Math.floor(i / 3) * 18}" width="12" height="12" rx="3" fill="${i % 2 ? "#FFE1EC" : "#DCEBFF"}"/>`).join("") +
-      `${T(135, 60, "10:00", 18, "#FFD803", 'stroke="' + INK + '" stroke-width="3" paint-order="stroke"')}
-      <rect x="88" y="106" width="24" height="9" fill="${INK}"/><rect x="74" y="115" width="52" height="6" rx="3" fill="${INK}"/>`
+    theme: (() => {
+      const X = 28, Y = 14, W = 144, H = 86;
+      const cloud = (x, y, k, c = "#fff") => `<g transform="translate(${x} ${y}) scale(${k})" fill="${c}"><circle cx="0" cy="0" r="7"/><circle cx="8" cy="-3" r="9"/><circle cx="17" cy="0" r="7"/><rect x="0" y="0" width="17" height="7"/></g>`;
+      const st = (x, y, r, c) => `<path d="${starPath(x, y, r)}" fill="${c}"/>`;
+      const bgs = [
+        // 藍天草地
+        `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#8fc0ff"/><circle cx="150" cy="30" r="8" fill="#FFD803"/>${cloud(40, 30, .7)}${cloud(108, 24, .5)}
+         <path d="M${X} 86q30-22 62-8t82 2v20H${X}z" fill="#7fe0c0"/><path d="M${X} 94q40-14 80-4t64 0v10H${X}z" fill="#5fcf9f"/>`,
+        // 粉紅泡泡
+        `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#ffb8cf"/><circle cx="50" cy="34" r="12" fill="#fff" opacity=".55"/><circle cx="150" cy="76" r="18" fill="#fff" opacity=".45"/><circle cx="120" cy="28" r="6" fill="#fff" opacity=".7"/><circle cx="72" cy="88" r="8" fill="#fff" opacity=".5"/>`,
+        // 星空
+        `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#2b2a63"/><circle cx="150" cy="30" r="9" fill="#fff6c4"/><circle cx="154" cy="27" r="8" fill="#2b2a63"/>
+         ${st(44, 28, 3, "#FFD803")}${st(120, 22, 2.2, "#fff")}${st(96, 44, 1.6, "#fff")}${st(160, 84, 2.4, "#FFD803")}${st(36, 86, 1.8, "#fff")}`,
+        // 夕陽海邊
+        `<defs><linearGradient id="thsun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9a6ff"/><stop offset=".6" stop-color="#ffb08a"/><stop offset="1" stop-color="#FFE58A"/></linearGradient></defs>
+         <rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="url(#thsun)"/><circle cx="148" cy="78" r="13" fill="#FFD803"/><rect x="${X}" y="80" width="${W}" height="20" fill="#7aa8ff"/>
+         <path d="M120 86h20M132 92h22M40 90h18" stroke="#cfe0ff" stroke-width="2" stroke-linecap="round"/>`
+      ];
+      let g = `<rect x="22" y="8" width="156" height="98" rx="10" fill="#3a3566" stroke="rgba(255,255,255,.3)" stroke-width="1"/>
+        <clipPath id="thclip"><rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="5"/></clipPath>
+        <g clip-path="url(#thclip)">
+          <rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#E3F4F4"/>${cloud(40, 30, .6)}${cloud(130, 86, .55)}${st(156, 26, 3.5, "#FFD803")}${st(48, 88, 2.5, "#b9a6ff")}<circle cx="100" cy="24" r="2" fill="#FF9FBD"/>` +
+          bgs.map((b, i) => `<g class="a-bg a-bg${i + 1}">${b}</g>`).join("") +
+        `</g>
+        <rect x="40" y="30" width="58" height="48" rx="7" fill="rgba(255,255,255,.8)"/>` +
+        [0, 1, 2, 3, 4, 5].map((i) => `<rect x="${46 + (i % 3) * 16}" y="${38 + Math.floor(i / 3) * 18}" width="12" height="12" rx="3" fill="${i % 2 ? "#FFE1EC" : "#DCEBFF"}" stroke="${i % 2 ? "#F4B7CB" : "#B5CDF0"}" stroke-width="1"/>`).join("") +
+        `${T(135, 60, "10:00", 18, "#FFD803", 'stroke="' + INK + '" stroke-width="3" paint-order="stroke"')}
+        <rect x="88" y="106" width="24" height="9" fill="#3a3566"/><rect x="72" y="115" width="56" height="6" rx="3" fill="#3a3566" stroke="rgba(255,255,255,.3)" stroke-width="1"/>`;
+      return g;
+    })()
   };
 
   let auth = null, db = null, user = null, isAdmin = false, billing = "month", authReady = false;

@@ -128,7 +128,7 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 .fcard.active svg * { animation-play-state: running; }
 .fcard svg .a-btn-a, .fcard svg .a-btn-b, 
   .fcard svg .a-vote-a, .fcard svg .a-vote-b, .fcard svg .a-vote-win, .fcard svg .a-vote-lose,
- .fcard svg .a-bg { animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
+ .fcard svg .a-bg-old { animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
 /* 座位表（7 秒一輪）：移到 5 號 → 點 → 卡片出現 → 停在「不乖」→ 停在「遲到」→ 點旁邊灰色處關掉 → 回到起點 */
 .fcard svg .a-seat-cur, .fcard svg .a-seat5, .fcard svg .a-seat-dim, .fcard svg .a-seat-card, .fcard svg .a-btn-a, .fcard svg .a-btn-b { animation-duration: 7s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
 .a-seat-cur { animation-name: seatCur; transform-box: view-box !important; }
@@ -226,7 +226,6 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 @keyframes rtFill { 0%, 36% { transform: scale(0); } 42%, 54% { transform: scale(1); } 56%, 100% { transform: scale(0); } }
 .a-rt-cur { animation-name: rtCur; }
 @keyframes rtCur { 0%, 10% { transform: translate(176px, 124px); } 20% { transform: translate(100px, 67px); } 22% { transform: translate(100px, 67px) scale(.82); } 24%, 26% { transform: translate(100px, 67px) scale(1); } 33% { transform: translate(140px, 67px); } 35% { transform: translate(140px, 67px) scale(.82); } 37%, 44% { transform: translate(140px, 67px) scale(1); } 60%, 100% { transform: translate(176px, 124px); } }
-.a-bg { animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
 /* 座位表（7 秒一輪）：移到 5 號 → 點 → 卡片出現 → 停在「不乖」→ 停在「遲到」→ 點旁邊灰色處關掉 → 回到起點 */
 .fcard svg .a-seat-cur, .fcard svg .a-seat5, .fcard svg .a-seat-dim, .fcard svg .a-seat-card, .fcard svg .a-btn-a, .fcard svg .a-btn-b { animation-duration: 7s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
 .a-seat-cur { animation-name: seatCur; transform-box: view-box !important; }
@@ -311,9 +310,10 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 @keyframes logoOut { 0%, 55% { opacity: 1; } 60%, 88% { opacity: 0; } 95%, 100% { opacity: 1; } }
 .a-rate-ok { animation-name: okIn; opacity: 0; }
 @keyframes okIn { 0%, 57% { opacity: 0; } 62%, 88% { opacity: 1; } 95%, 100% { opacity: 0; } }
-.a-bg { animation-name: bg; opacity: 0; }
-.a-bg2 { animation-delay: 2s; }
-@keyframes bg { 0% { opacity: 0; } 10%, 45% { opacity: 1; } 55%, 100% { opacity: 0; } }
+/* 自訂外觀（7.5 秒一輪）：預設背景 → 藍天 → 粉紅泡泡 → 星空 → 夕陽，一張一張換 */
+.fcard svg .a-bg { animation: bg 7.5s ease-in-out infinite; opacity: 0; }
+.a-bg1 { animation-delay: 1.5s !important; } .a-bg2 { animation-delay: 3s !important; } .a-bg3 { animation-delay: 4.5s !important; } .a-bg4 { animation-delay: 6s !important; }
+@keyframes bg { 0% { opacity: 0; } 4%, 20% { opacity: 1; } 24%, 100% { opacity: 0; } }
 
 
 /* ---------- 卡片、表單 ---------- */
