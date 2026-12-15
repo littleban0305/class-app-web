@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.75",
+  version: "v0.9.76",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -64,10 +64,9 @@ window.CONTENT = {
     editAskName: "要改成什麼稱呼？", editAskCounty: "現在在哪個縣市教書？", editAskContactType: "要換成哪種聯絡方式？",
     helloApply: "{name}，我們來申請方案吧！",
     applyNeedHomeroom: "只有班導可以申請方案喔，先到資料裡勾「我是班導」吧。",
-    askPlan: "想要哪個方案？",
+    askPlan: "想要哪個方案？", askPlanConfirm: "你選的是 {plan}，確定要這個方案嗎？", planOk: "確定，繼續", planChange: "回去重選",
     askBilling: "要月繳還是年繳？",
     askTrial: "新班級可以先免費試用 14 天，要先試用嗎？", trialYes: "先試用 14 天", trialNo: "直接付費",
-    askClassId: "幫班級取一個代碼吧，大屏要輸入這個代碼才連得上（英文小寫和數字）。", classIdPh: "例如 fh729", classIdBad: "代碼只能用英文小寫、數字、- 或 _，2 到 30 個字，再試一次。",
     askNote: "有什麼要備註的嗎？", notePh: "備註", noNote: "沒有",
     askAgree: "送出前請看一下服務條款：", agree: "我同意服務條款",
     applySummary: "幫你整理一下申請內容：", submit: "送出申請",
@@ -141,7 +140,7 @@ window.CONTENT = {
       basic: "基本設定", name: "名稱", role: "名稱下面的小字",
       mode: "回覆方式", modes: [["typing", "先顯示「…」再整段出現"], ["typewriter", "一個字一個字打出來"], ["instant", "直接出現"]],
       delay: "等待時長", seconds: "秒",
-      texts: "提示文字", hint: "{name} 會換成老師的稱呼、{grade} 換成年級、{type} 換成聯絡方式種類",
+      texts: "提示文字", hint: "{name} 會換成老師的稱呼、{grade} 換成年級、{type} 換成聯絡方式種類、{plan} 換成方案和價格",
       save: "儲存設定", reset: "恢復預設", preview: "試聊看看"
     },
     botTexts: [
@@ -150,8 +149,8 @@ window.CONTENT = {
       ["askRole", "問身分"], ["askGrade", "問年級"], ["askClassNo", "問第幾班"], ["classNoPh", "班級輸入框提示"],
       ["askSubjects", "問科目"], ["askContactType", "問聯絡方式種類"], ["askContact", "問聯絡方式"],
       ["summary", "整理答案"], ["again", "重新填"], ["saved", "完成"], ["helloEdit", "編輯資料開頭"],
-      ["helloApply", "申請方案開頭"], ["askPlan", "問方案"], ["askBilling", "問繳費方式"],
-      ["askTrial", "問要不要試用"], ["askClassId", "問班級代碼"], ["classIdPh", "班級代碼輸入框提示"], ["askNote", "問備註"],
+      ["helloApply", "申請方案開頭"], ["askPlanConfirm", "確認方案"], ["askPlan", "問方案"], ["askBilling", "問繳費方式"],
+      ["askTrial", "問要不要試用"], ["askNote", "問備註"],
       ["askAgree", "服務條款"], ["applySummary", "整理申請"], ["applyDone", "申請完成"],
       ["askEdit", "編輯：問改哪一項"], ["askEditMore", "編輯：還要改嗎"], ["askAvatar", "問頭像"], ["editSaved", "編輯完成"],
       ["editAskName", "編輯：問稱呼"], ["editAskCounty", "編輯：問縣市"], ["editAskContactType", "編輯：問聯絡方式種類"]

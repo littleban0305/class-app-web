@@ -834,10 +834,20 @@
       const planOf = (id) => P.list.find((x) => x.id === id) || P.list[1];
       const want = params.get("plan"), wantOk = P.list.some((x) => x.id === want);
       const wantBill = wantOk && ["month", "year"].includes(params.get("billing"));
-      const presetPlan = () => { if (wantOk) { ans.plan = want; if (wantBill) ans.billing = params.get("billing"); } };
+      // 班級代碼由系統隨機產生：6 碼小寫英文＋數字，拿掉容易看錯的 0 o 1 l i
+      const classId = Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => "abcdefghjkmnpqrstuvwxyz23456789"[n % 31]).join("");
+      const presetPlan = () => { ans.classId = classId; if (wantOk) { ans.plan = want; if (wantBill) ans.billing = params.get("billing"); } };
       presetPlan();
       const steps = [
-        // 從方案卡按「前往結帳」進來：方案和繳費方式已經選好，直接跳過不再問
+        // 從方案卡按「前往結帳」進來：第一題確認方案，可以確定繼續，也可以回方案頁重選
+        { key: "planOk", when: () => wantOk, run: async () => {
+            const x = planOf(want), year = wantBill && params.get("billing") === "year" && x.year != null;
+            const price = year ? `年繳 NT$${x.year.toLocaleString("zh-TW")}` : `月繳 NT$${x.month}`;
+            await botSay(esc(T.askPlanConfirm.replace("{plan}", `${x.name}（${price}）`)));
+            const v = await askPick([[T.planOk, "ok"], [T.planChange, "change"]]);
+            if (v === "change") { location.hash = "#plans"; throw CANCEL; }
+            return v; } },
+        // 沒帶方案（直接打 #apply 進來）才問
         { key: "plan", when: () => !wantOk, run: async () => {
             await botSay(esc(T.askPlan));
             return askPick(P.list.map((x) => [`${x.name}（NT$${x.month}／月）`, x.id])); } },
@@ -847,15 +857,6 @@
             return askPick([[`月繳 NT$${x.month}`, "month"], [`年繳 NT$${x.year.toLocaleString("zh-TW")}`, "year"]]); } },
         { key: "trial", when: () => !trialUsed, run: async () => { await botSay(esc(T.askTrial)); return askPick([[T.trialYes, "yes"], [T.trialNo, "no"]]); },
           set: (v) => { ans.trial = v === "yes"; } },
-        { key: "classId", run: async () => {
-            await botSay(esc(T.askClassId));
-            for (;;) {
-              const v = await askText(T.classIdPh);
-              if (v === BACK) return BACK;
-              const id = v.trim().toLowerCase();
-              if (/^[a-z0-9_-]{2,30}$/.test(id)) return id;
-              await botSay(esc(T.classIdBad));
-            } } },
         { key: "note", run: async () => { await botSay(esc(T.askNote)); const v = await askText(T.notePh, { quick: [T.noNote] }); return v === T.noNote ? "" : v; } },
         { key: "agree", run: async () => {
             await botSay(`${esc(T.askAgree)}<br><a href="#terms" target="_blank" class="chat-link">${esc(C.terms.title)}</a>`);
