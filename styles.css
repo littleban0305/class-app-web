@@ -620,3 +620,7 @@ button.tenant-card:hover { background: var(--surface-2); border-color: rgba(255,
 @media (max-width: 760px) {
   .chat { height: calc(100vh - 230px); min-height: 420px; }
 }
+/* 聊天輸入列不能被輸入框撐出去 */
+.chat-input > * { min-width: 0; }
+.chat-text { width: 100%; }
+.chat-text input { width: 100%; }
