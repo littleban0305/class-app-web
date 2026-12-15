@@ -16,15 +16,23 @@
   const INK = "#272343";
   const T = (x, y, t, size, fill, extra = "") => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Fredoka, 'Chiron GoRound TC', sans-serif" font-weight="700" font-size="${size}" fill="${fill}" ${extra}>${t}</text>`;
   const starPath = (x, y, r) => { let d = ""; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; d += (i ? "L" : "M") + (x + rr * Math.cos(a)).toFixed(1) + " " + (y + rr * Math.sin(a)).toFixed(1); } return d + "Z"; };
-  const cursor = `<path d="M0 0l7 17 3.5-7 7.5-1.5z" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
+  // 圓角游標（尖端在 0,0）
+  const cursor = `<path d="M1.2 1.6C1.2.4 2.4-.2 3.3.6l13.4 11.6c.9.8.4 2.2-.8 2.3l-5.1.4 2.9 5.8c.4.8.1 1.7-.7 2.1l-1.6.8c-.8.4-1.7.1-2.1-.7L6.4 17l-3.4 3.1c-.8.7-1.8.2-1.8-.9z" fill="#fff" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`;
   const seatBox = (x, y, n, g, extra = "") => `<rect x="${x}" y="${y}" width="28" height="28" rx="8" fill="${g ? "#FFE1EC" : "#DCEBFF"}" stroke="${g ? "#F4B7CB" : "#B5CDF0"}" stroke-width="2.5" ${extra}/>${T(x + 14, y + 19.5, n, 14, INK)}`;
   const ART = {
     // 座位表：滑鼠移到 5 號 → 亮黃框 → 跳出同學資料
     seats: `<rect x="20" y="8" width="160" height="114" rx="14" fill="#E3F4F4"/>
       <rect x="66" y="16" width="68" height="15" rx="7.5" fill="#fff"/>${T(100, 27.5, "講台", 10, INK)}` +
-      [[1,0,0],[2,1,0],[3,2,0],[4,0,1],[5,1,1],[6,2,1]].map(([n, c, r]) => seatBox(44 + c * 40, 40 + r * 38, n, n % 2 === 0)).join("") +
-      `<rect class="a-seat-hl" x="82" y="76" width="36" height="36" rx="10" fill="none" stroke="#FFD803" stroke-width="4"/>
-      <g class="a-seat-pop"><rect x="112" y="56" width="62" height="40" rx="10" fill="#fff" stroke="${INK}" stroke-width="2"/>${T(143, 73, "5 號", 11, "#7a7799")}${T(143, 89, "小美", 13, INK)}</g>
+      [[1,0,0],[2,1,0],[3,2,0],[4,0,1],[5,1,1],[6,2,1]].map(([n, c, r]) => seatBox(44 + c * 40, 40 + r * 38, n, n % 2 === 0, n === 5 ? 'class="a-seat5"' : "")).join("") +
+      `<rect class="a-seat-dim" x="20" y="8" width="160" height="114" rx="14" fill="${INK}"/>
+      <g class="a-seat-card">
+        <rect x="56" y="26" width="88" height="78" rx="12" fill="#fff" stroke="${INK}" stroke-width="2"/>
+        <circle cx="100" cy="48" r="13" fill="#DCEBFF" stroke="#B5CDF0" stroke-width="2.5"/>
+        <circle cx="100" cy="45" r="4.5" fill="#B5CDF0"/><path d="M92 56a8 7 0 0 1 16 0" fill="#B5CDF0"/>
+        ${T(100, 75, "5 號  小華", 11, INK)}
+        <rect x="66" y="83" width="30" height="13" rx="6.5" fill="#FFE58A"/>${T(81, 92.5, "詳細", 7.5, INK)}
+        <rect x="104" y="83" width="30" height="13" rx="6.5" fill="#e8e6f2"/>${T(119, 92.5, "關閉", 7.5, INK)}
+      </g>
       <g class="a-seat-cur">${cursor}</g>`,
     // 選號：數字一直跳，最後停在 4 號小明
     pick: `<rect x="30" y="10" width="140" height="110" rx="16" fill="#E3F4F4"/>

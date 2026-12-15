@@ -126,15 +126,19 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 24px 70px; 
 /* ---------- 示意動畫（只有中間那張會動） ---------- */
 .fcard svg * { animation-play-state: paused; }
 .fcard.active svg * { animation-play-state: running; }
-.fcard svg .a-seat-cur, .fcard svg .a-seat-hl, .fcard svg .a-seat-pop, .fcard svg .a-pick-roll, .fcard svg .a-pick-name, .fcard svg .a-pick-boom,
+.fcard svg .a-seat-cur, .fcard svg .a-seat5, .fcard svg .a-seat-dim, .fcard svg .a-seat-card, .fcard svg .a-pick-roll, .fcard svg .a-pick-name, .fcard svg .a-pick-boom,
 .fcard svg .a-diary-fill, .fcard svg .a-diary-tick, .fcard svg .a-chk, .fcard svg .a-vote-a, .fcard svg .a-vote-b, .fcard svg .a-vote-crown,
 .fcard svg .a-star, .fcard svg .a-rate-logo, .fcard svg .a-rate-ok, .fcard svg .a-bg { animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
 .a-seat-cur { animation-name: seatCur; }
-@keyframes seatCur { 0% { transform: translate(170px, 120px); } 30%, 85% { transform: translate(104px, 96px); } 35% { transform: translate(104px, 96px) scale(.85); } 40% { transform: translate(104px, 96px); } 100% { transform: translate(170px, 120px); } }
-.a-seat-hl { animation-name: seatHl; opacity: 0; }
-@keyframes seatHl { 0%, 33% { opacity: 0; } 38%, 88% { opacity: 1; } 95%, 100% { opacity: 0; } }
-.a-seat-pop { animation-name: popIn; transform-origin: 0% 100%; opacity: 0; }
-@keyframes popIn { 0%, 40% { opacity: 0; transform: scale(.6); } 48%, 86% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; transform: scale(.8); } }
+@keyframes seatCur { 0% { transform: translate(172px, 124px); } 28%, 100% { transform: translate(102px, 96px); } 32% { transform: translate(102px, 96px) scale(.85); } 36% { transform: translate(102px, 96px) scale(1); } }
+/* 點下去直接把 5 號原本的框變黃色 */
+.a-seat5 { animation-name: seat5; }
+@keyframes seat5 { 0%, 32% { stroke: #B5CDF0; fill: #DCEBFF; } 35%, 92% { stroke: #FFD803; fill: #FFF6C4; stroke-width: 3.5px; } 97%, 100% { stroke: #B5CDF0; fill: #DCEBFF; } }
+/* 詳細資料：旁邊變暗，卡片從中間冒出來 */
+.a-seat-dim { animation-name: seatDim; opacity: 0; }
+@keyframes seatDim { 0%, 38% { opacity: 0; } 46%, 88% { opacity: .45; } 95%, 100% { opacity: 0; } }
+.a-seat-card { animation-name: seatCard; opacity: 0; transform-origin: 50% 50%; }
+@keyframes seatCard { 0%, 38% { opacity: 0; transform: scale(.4); } 46% { opacity: 1; transform: scale(1.06); } 50%, 86% { opacity: 1; transform: scale(1); } 93%, 100% { opacity: 0; transform: scale(.85); } }
 .a-pick-roll { animation-name: roll; animation-timing-function: cubic-bezier(.2,.7,.3,1) !important; }
 @keyframes roll { 0% { transform: translateY(0); } 55%, 90% { transform: translateY(-310px); } 100% { transform: translateY(0); } }
 .a-pick-name { animation-name: fadeUp; opacity: 0; }
