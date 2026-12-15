@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.73",
+  version: "v0.9.74",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -61,6 +61,7 @@ window.CONTENT = {
     editItems: { name: "稱呼", school: "學校", roles: "身分", cls: "班級", subjects: "科目", contact: "聯絡方式", avatar: "頭像" },
     askAvatar: "要換成哪張照片？", avatarUpload: "上傳照片", avatarDefault: "用預設頭像", avatarSet: "頭像換好了！", avatarBad: "這張照片讀不到，換一張試試看。",
     editSaved: "都存好了！",
+    editAskName: "要改成什麼稱呼？", editAskCounty: "現在在哪個縣市教書？", editAskContactType: "要換成哪種聯絡方式？",
     helloApply: "{name}，我們來申請方案吧！",
     applyNeedHomeroom: "只有班導可以申請方案喔，先到資料裡勾「我是班導」吧。",
     askPlan: "想要哪個方案？", askPlanPicked: "你剛剛選了 {plan}，確認一下要哪個方案？",
@@ -152,7 +153,8 @@ window.CONTENT = {
       ["helloApply", "申請方案開頭"], ["askPlan", "問方案"], ["askPlanPicked", "問方案（已選）"], ["askBilling", "問繳費方式"],
       ["askTrial", "問要不要試用"], ["askClassId", "問班級代碼"], ["classIdPh", "班級代碼輸入框提示"], ["askNote", "問備註"],
       ["askAgree", "服務條款"], ["applySummary", "整理申請"], ["applyDone", "申請完成"],
-      ["askEdit", "編輯：問改哪一項"], ["askEditMore", "編輯：還要改嗎"], ["askAvatar", "問頭像"], ["editSaved", "編輯完成"]
+      ["askEdit", "編輯：問改哪一項"], ["askEditMore", "編輯：還要改嗎"], ["askAvatar", "問頭像"], ["editSaved", "編輯完成"],
+      ["editAskName", "編輯：問稱呼"], ["editAskCounty", "編輯：問縣市"], ["editAskContactType", "編輯：問聯絡方式種類"]
     ]
   },
 

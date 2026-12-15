@@ -730,9 +730,9 @@
     let avatarChanged = false;
     const typeOf = (c) => (c ? (T.contactTypes.find((t) => c.startsWith(t + "：")) || "其他") : "");
     const sec = {
-      name: [{ key: "name", run: async () => { await botSay(esc(T.askName)); return askText(T.namePh, { keep: ans.name }); } }],
+      name: [{ key: "name", run: async () => { await botSay(esc(T.editAskName)); return askText(T.namePh, { keep: ans.name }); } }],
       school: [
-        { key: "county", run: async () => { await botSay(esc(T.askCounty.replace("{name}", ans.name || ""))); return askPick(C.counties, "county"); } },
+        { key: "county", run: async () => { await botSay(esc(T.editAskCounty)); return askPick(C.counties, "county"); } },
         { key: "school", run: async () => {
             const list = (await loadSchools())[ans.county] || [];
             await botSay(esc(T.askSchool)); return askSearch(list, T.schoolPh, profile.county === ans.county ? profile.school : ""); } }
@@ -751,7 +751,7 @@
       ],
       subjects: [{ key: "subjects", run: async () => { await botSay(esc(T.askSubjects)); return askMulti(C.subjects, ans.subjects || []); } }],
       contact: [
-        { key: "contactType", run: async () => { await botSay(esc(T.askContactType)); return askPick(T.contactTypes); } },
+        { key: "contactType", run: async () => { await botSay(esc(T.editAskContactType)); return askPick(T.contactTypes); } },
         { key: "contact", run: async () => {
             const t = ans.contactType, label = t === "其他" ? "聯絡方式" : t;
             await botSay(esc(T.askContact.replace("{type}", label)));
