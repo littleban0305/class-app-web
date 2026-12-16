@@ -9,6 +9,8 @@ rules_version = '2';
 // - applications/{id}：官網的方案申請；老師只能看、只能新增自己的；審核只有管理員能做
 // - users/{uid}：老師的完善資料（身分可以同時是班導和科任）；只有本人能讀寫
 // - settings/chatbot：官網小幫手「小班」的設定；大家能讀，只有管理員能改
+// - 自助試用（v0.9.82）：班導按「免費試用 VIP 14 天」，同一個 batch 寫 applications/trial_{uid}、plans、classSecrets，
+//   不用審核；trial_{uid} 只能建立一次，所以每個帳號只能試用一次
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -47,6 +49,18 @@ service cloud.firestore {
       return isMember(classId) && planActive(classId);
     }
 
+    function trialAppPath(uid) {
+      return /databases/$(database)/documents/applications/$('trial_' + uid);
+    }
+
+    // 這次寫入是不是「自己第一次開通試用」：trial_{uid} 本來不存在，這個 batch 寫完才存在，而且班級代碼一樣
+    function newTrial(classId) {
+      return signedIn()
+        && !exists(trialAppPath(request.auth.uid))
+        && existsAfter(trialAppPath(request.auth.uid))
+        && getAfter(trialAppPath(request.auth.uid)).data.classId == classId;
+    }
+
     // 管理員名單：網站只能讀自己那一份（用來判斷要不要顯示「管理」），任何人都不能從網站改
     match /admins/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
@@ -59,13 +73,24 @@ service cloud.firestore {
         || isAdmin()
         || (signedIn() && resource != null && resource.data.ownerUid == request.auth.uid);
       allow list: if isAdmin();
-      allow write: if isAdmin();
+      // 老師自助試用：只能新開（不能蓋掉別人的班級）、VIP、試用中、最多 14 天、是自己的
+      allow create: if isAdmin() || (newTrial(classId)
+        && request.resource.data.plan == 'vip'
+        && request.resource.data.trialActive == true
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt <= request.time + duration.value(15, 'd'));
+      allow update, delete: if isAdmin();
     }
 
-    // 加入碼：App 完全讀不到；只有管理員開通時能寫
+    // 加入碼：App 完全讀不到；管理員開通時寫，老師自助試用時可以建立一次
     match /classSecrets/{classId} {
       allow read: if false;
-      allow write: if isAdmin();
+      allow create: if isAdmin() || (newTrial(classId)
+        && request.resource.data.keys().hasOnly(['joinKey'])
+        && request.resource.data.joinKey is string
+        && request.resource.data.joinKey.size() >= 6);
+      allow update, delete: if isAdmin();
     }
 
     // 小幫手設定：大家都能讀（聊天要用），只有管理員能改
@@ -86,14 +111,29 @@ service cloud.firestore {
       // 老師只能看自己的申請；管理員全部都能看
       allow read: if isAdmin()
         || (signedIn() && resource.data.uid == request.auth.uid);
-      // 老師新增申請：只能用自己的 uid、狀態一定是 pending、不能自己填加入碼和到期日
-      allow create: if signedIn()
+      // 老師新增申請（購買、續約）：只能用自己的 uid、狀態一定是 pending、不能自己填加入碼和到期日、不能要試用
+      allow create: if (signedIn()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending'
         && !('joinKey' in request.resource.data)
         && !('expiresAt' in request.resource.data)
+        && request.resource.data.get('trial', false) != true
         && request.resource.data.classId is string
-        && request.resource.data.classId.matches('^[a-z0-9_-]{2,30}$');
+        && request.resource.data.classId.matches('^[a-z0-9_-]{2,30}$'))
+      // 自助試用：文件 id 一定是 trial_{uid}（只能建立一次），內容要跟同一個 batch 寫的 plans、classSecrets 一樣
+        || (signedIn()
+        && id == 'trial_' + request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'approved'
+        && request.resource.data.trial == true
+        && request.resource.data.trialActive == true
+        && request.resource.data.plan == 'vip'
+        && request.resource.data.classId is string
+        && request.resource.data.classId.matches('^[a-z0-9_-]{2,30}$')
+        && existsAfter(planPath(request.resource.data.classId))
+        && getAfter(planPath(request.resource.data.classId)).data.ownerUid == request.auth.uid
+        && request.resource.data.expiresAt == getAfter(planPath(request.resource.data.classId)).data.expiresAt
+        && request.resource.data.joinKey == getAfter(secretPath(request.resource.data.classId)).data.joinKey);
       // 審核（開通、不通過）只有管理員能做
       allow update, delete: if isAdmin();
     }

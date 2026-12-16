@@ -1,4 +1,4 @@
-// 班級軟體網站 v0.0.1
+// 班級軟體網站 v0.9.82
 // 頁面用網址 # 切換（跟 ShareACC 一樣一頁式），Firebase 用 compat 版
 (() => {
   const C = window.CONTENT;
@@ -180,11 +180,103 @@
   };
 
   let auth = null, db = null, user = null, isAdmin = false, billing = "month", authReady = false;
-  const NEED_LOGIN = ["plans", "apply", "my", "admin", "profile", "me"];
-  const NEED_PROFILE = ["apply", "my", "me"]; // 方案頁可以先逛；按「前往結帳」（申請頁）才要先完善資料 // 這幾頁要先完善資料
+  const NEED_LOGIN = ["plans", "apply", "my", "admin", "profile", "me", "trial"];
+  const NEED_PROFILE = ["apply", "my", "me", "trial"]; // 方案頁可以先逛；按「前往結帳」（申請頁）才要先完善資料 // 這幾頁要先完善資料
   let profile = null; // users/{uid}
   let hasClass = false; // 有申請過（審核中或已開通）才顯示「我的班級」
   let pendingHash = ""; // 沒登入時想去的頁面，登入完成後自動跳過去
+
+  // ---------- 免費試用（不用審核）、試用優惠 ----------
+  // 試用：按按鈕直接開通 VIP 14 天（applications/trial_{uid}、plans、classSecrets 一起寫，規則擋每帳號一次）
+  // 優惠：試用開始到試用結束後 7 天，第一期年繳 8 折、月繳 9 折
+  let mine = { apps: [], trialApp: null }; // 自己的 applications（新的在前面）
+  const DAY = 86400000;
+  const offerPrice = (n, bill) => Math.round(n * ((C.plans.offer || {})[bill === "year" ? "year" : "month"] || 1));
+  const newClassId = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => "abcdefghjkmnpqrstuvwxyz23456789"[n % 31]).join("");
+  async function loadMine() {
+    const snap = await db.collection("applications").where("uid", "==", user.uid).get();
+    mine.apps = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0));
+    mine.trialApp = mine.apps.find((a) => a.trial) || null;
+    hasClass = mine.apps.some((a) => ["approved", "pending"].includes(a.status));
+  }
+  // trialing 試用中；offer 優惠還在（還沒轉正式、試用結束後 7 天內）；buying 已送出的購買申請
+  function trialInfo() {
+    const t = mine.trialApp;
+    if (!t || t.status !== "approved") return null;
+    const exp = toDate(t.expiresAt); if (!exp) return null;
+    const now = Date.now(), end = exp.getTime() + (C.plans.offer.days || 7) * DAY;
+    const buying = mine.apps.find((a) => a.id !== t.id && a.classId === t.classId && a.status === "pending") || null;
+    return { app: t, exp, end, trialing: now < exp.getTime(), offer: !!t.trialActive && now < end, buying };
+  }
+  const offerOn = () => { const i = user && trialInfo(); return !!(i && i.offer); };
+  const canTrial = () => !mine.trialApp && !hasClass;
+  const fmtLeft = (ms) => { const d = Math.floor(ms / DAY), h = Math.floor((ms % DAY) / 3600000); return d > 0 ? `${d} 天 ${h} 小時` : h > 0 ? `${h} 小時` : "不到 1 小時"; };
+  // 首頁按鈕、方案頁最上面那一條
+  function renderTrialUI() {
+    const P = C.plans, bar = $("#plans-trial"), info = user ? trialInfo() : null;
+    $("#home-trial").hidden = !!user && !canTrial();
+    if (!user || canTrial()) {
+      bar.innerHTML = `<div><b>${esc(P.trialNote)}</b></div><a class="btn" href="#trial">${esc(P.trialBtn)}</a>`;
+    } else if (info && info.trialing) {
+      bar.innerHTML = `<div><b>${esc(P.trialLeft.replace("{n}", Math.ceil((info.exp - Date.now()) / DAY)))}</b>${info.offer ? `<small>${esc(P.trialOffer)}</small>` : ""}</div>`;
+    } else if (info && info.offer) {
+      bar.innerHTML = `<div><b>${esc(P.offerLeft.replace("{t}", fmtLeft(info.end - Date.now())))}</b><small>${esc(P.offerDesc)}</small></div>`;
+    } else { bar.hidden = true; return; }
+    bar.hidden = false;
+  }
+  // 按「免費試用 VIP 14 天」：檢查能不能試用 → 確認視窗
+  function askTrial() {
+    const T = C.trial;
+    if (mine.trialApp) { toast(T.used); return; }
+    if (hasClass) { toast(T.hasClass); return; }
+    if (!profile.homeroom) { toast(T.needHomeroom); pendingHash = "#trial"; location.hash = "#profile"; return; }
+    $("#trial-msg").textContent = "";
+    $("#trial-modal").hidden = false; document.body.classList.add("lock");
+  }
+  const closeTrial = () => { $("#trial-modal").hidden = true; document.body.classList.remove("lock"); };
+  $("#trial-cancel").addEventListener("click", closeTrial);
+  $("#trial-modal").addEventListener("click", (e) => { if (e.target.id === "trial-modal") closeTrial(); });
+  $("#trial-start").addEventListener("click", async () => {
+    const btn = $("#trial-start"); btn.disabled = true; $("#trial-msg").textContent = "";
+    try {
+      const p = profile, classId = newClassId(), key = randomKey(), className = `${p.grade}${p.classNo}班`;
+      const exp = firebase.firestore.Timestamp.fromDate(new Date(Date.now() + 14 * DAY));
+      const batch = db.batch();
+      batch.set(db.doc(`applications/trial_${user.uid}`), {
+        uid: user.uid, email: user.email || "", school: p.school || "", className, classId,
+        teacher: p.name || "", contact: p.contact || "", plan: "vip", billing: "month",
+        trial: true, selfTrial: true, trialActive: true, afterPlan: "", note: "",
+        status: "approved", joinKey: key, expiresAt: exp, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      batch.set(db.doc(`plans/${classId}`), { plan: "vip", expiresAt: exp, trialActive: true, afterPlan: "", afterBilling: "", ownerUid: user.uid, school: p.school || "", className, selfTrial: true });
+      batch.set(db.doc(`classSecrets/${classId}`), { joinKey: key });
+      await batch.commit();
+      await loadMine();
+      $("#nav-my").hidden = false;
+      closeTrial(); renderTrialUI(); renderPlans();
+      toast(C.trial.done);
+      location.hash = "#my";
+    } catch (e) {
+      $("#trial-msg").textContent = e.code === "permission-denied" ? C.trial.used : C.admin.failed + e.message;
+    } finally { btn.disabled = false; }
+  });
+  // 試用結束後登入：跳優惠視窗（每次開網站最多一次；已送出購買申請就不跳）
+  function maybeShowOffer() {
+    const i = trialInfo();
+    if (!i || !i.offer || i.trialing || i.buying) return;
+    try { if (sessionStorage.getItem("offerShown")) return; sessionStorage.setItem("offerShown", "1"); } catch (e) { /* 不能存就照樣跳 */ }
+    $("#offer-left").textContent = C.offer.left.replace("{t}", fmtLeft(i.end - Date.now()));
+    $("#offer-modal").hidden = false; document.body.classList.add("lock");
+  }
+  const closeOffer = () => { $("#offer-modal").hidden = true; document.body.classList.remove("lock"); };
+  $("#offer-later").addEventListener("click", closeOffer);
+  $("#offer-modal").addEventListener("click", (e) => { if (e.target.id === "offer-modal") closeOffer(); });
+  $("#offer-buy").addEventListener("click", () => {
+    closeOffer();
+    billing = "year"; // 優惠最多的年繳先給老師看
+    $$(".toggle button").forEach((x) => x.classList.toggle("on", x.dataset.billing === "year"));
+    renderPlans();
+  });
 
   // ---------- 文字 ----------
   function fillText() {
@@ -291,11 +383,12 @@
     return P.list.filter((p) => billing !== "year" || p.year != null).map((p) => {
       const yearly = billing === "year";
       const price = yearly ? p.year : p.month;
+      const off = price != null && offerOn(); // 試用優惠：劃掉原價、顯示打折後的價格
       const priceHtml = price == null
         ? `<div class="plan-price"><small>${esc(P.noYear)}</small></div>`
-        : `<div class="plan-price">${money(price)}<small>${yearly ? P.perYear : P.perMonth}</small></div>`;
-      return `<div class="plan-card ${p.id}">
-        ${p.tag ? `<span class="plan-tag">${esc(p.tag)}</span>` : ""}
+        : `<div class="plan-price">${off ? `<span class="plan-old">${money(price)}</span>` : ""}${money(off ? offerPrice(price, billing) : price)}<small>${yearly ? P.perYear : P.perMonth}</small></div>`;
+      return `<div class="plan-card ${p.id} ${off ? "offer" : ""}">
+        ${off ? `<span class="plan-tag offer">${esc(P.offerTag)}</span>` : p.tag ? `<span class="plan-tag">${esc(p.tag)}</span>` : ""}
         <div class="plan-inner">
           <div class="plan-name">${p.id === "vip" ? `<svg class="crown" viewBox="0 0 24 24"><path d="M3 18l2-10 5 5 2-7 2 7 5-5 2 10z"/></svg>` : ""}${esc(p.name)}</div>
           ${priceHtml}
@@ -330,6 +423,11 @@
       name = "profile";
     }
     if (user && authReady && name === "my" && !hasClass) { history.replaceState(null, "", "#plans"); name = "plans"; }
+    if (name === "trial") {
+      if (!user) return;
+      history.replaceState(null, "", "#plans"); name = "plans";
+      setTimeout(askTrial); // 等方案頁出來再跳確認視窗
+    }
     const page = $(`[data-page="${name}"]`) ? name : "home";
     $$(".page").forEach((p) => (p.hidden = p.dataset.page !== page));
     $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.route === page || (page === "profile" && a.dataset.route === "me")));
@@ -364,11 +462,8 @@
       if (user) {
         try { isAdmin = (await db.doc(`admins/${user.uid}`).get()).exists; } catch (e) { isAdmin = false; }
         try { const d = await db.doc(`users/${user.uid}`).get(); profile = d.exists ? d.data() : null; } catch (e) { profile = null; }
-        try {
-          const apps = await db.collection("applications").where("uid", "==", user.uid).get();
-          hasClass = apps.docs.some((d) => ["approved", "pending"].includes(d.data().status));
-        } catch (e) { hasClass = false; }
-      }
+        try { await loadMine(); } catch (e) { mine = { apps: [], trialApp: null }; hasClass = false; }
+      } else mine = { apps: [], trialApp: null };
       if (user) closeLogin();
       document.body.classList.toggle("no-nav", !user);
       if (user && pendingHash) { const h = pendingHash; pendingHash = ""; history.replaceState(null, "", h); }
@@ -377,7 +472,9 @@
       $("#nav-admin").hidden = !isAdmin;
       $("#nav").hidden = !user; // 沒登入不顯示分頁列
       $("#nav-my").hidden = !hasClass; // 沒買方案就不顯示「我的班級」
+      renderTrialUI(); renderPlans();
       route();
+      if (user) maybeShowOffer();
     });
   }
 
@@ -821,18 +918,7 @@
     chatLog().append(row); scrollChat();
   }
 
-  // 優惠券視窗：按「使用」回傳 true、「略過」回傳 false
-  function showCoupon() {
-    return new Promise((resolve) => {
-      const m = $("#coupon-modal");
-      m.hidden = false; document.body.classList.add("lock");
-      const done = (v) => { m.hidden = true; document.body.classList.remove("lock"); resolve(v); };
-      $("#coupon-use").onclick = () => done(true);
-      $("#coupon-skip").onclick = () => done(false);
-    });
-  }
-
-  // 前往結帳（申請方案）
+  // 前往結帳（申請方案）：試用不走這裡了（按鈕直接開通）；有試用優惠就自動打折
   async function startApplyChat(params) {
     openChat("#apply-chat-slot");
     const T = C.chat, P = C.plans, p = profile || {}, ans = {};
@@ -842,61 +928,60 @@
         setInput(`<div class="chat-chips"><a class="qchip" href="#profile">${esc(C.profile.goProfile)}</a></div>`);
         return;
       }
-      let trialUsed = false;
-      // 每個帳號只有一次試用：申請過試用（不管有沒有通過）就不再給優惠券
-      try { trialUsed = !(await db.collection("applications").where("uid", "==", user.uid).where("trial", "==", true).limit(1).get()).empty; } catch (e) { /* 查不到就當沒用過 */ }
-      const tok = chatToken;
-      const coupon = trialUsed ? false : await showCoupon();
-      if (tok !== chatToken) return;
+      const offer = offerOn();
       const planOf = (id) => P.list.find((x) => x.id === id) || P.list[1];
       const want = params.get("plan"), wantOk = P.list.some((x) => x.id === want);
       const wantBill = wantOk && ["month", "year"].includes(params.get("billing"));
-      // 班級代碼由系統隨機產生：6 碼小寫英文＋數字，拿掉容易看錯的 0 o 1 l i；老師申請時看不到，開通後才在「我的班級」顯示
-      const classId = Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => "abcdefghjkmnpqrstuvwxyz23456789"[n % 31]).join("");
-      const presetPlan = () => { ans.classId = classId; if (coupon) ans.trial = true; if (wantOk) { ans.plan = want; if (wantBill) ans.billing = params.get("billing"); } };
+      const billOf = (x) => (x.year != null ? ans.billing || "month" : "month");
+      const listOf = (x, bill) => (bill === "year" ? x.year : x.month);
+      const priceOf = (x, bill) => (offer ? offerPrice(listOf(x, bill), bill) : listOf(x, bill));
+      // 例如「年繳 NT$4,319（原價 5,399）」
+      const priceText = (x, bill) => `${bill === "year" ? "年繳" : "月繳"} NT$${priceOf(x, bill).toLocaleString("zh-TW")}${offer ? `（原價 ${listOf(x, bill).toLocaleString("zh-TW")}）` : ""}`;
+      // 試用後購買、續約：沿用原本的班級代碼，班級資料接著用；新班級才由系統隨機產生（老師申請時看不到，開通後才顯示）
+      const base = mine.apps.find((a) => a.status === "approved");
+      const classId = base ? base.classId : newClassId();
+      const presetPlan = () => { ans.classId = classId; if (wantOk) { ans.plan = want; if (wantBill) ans.billing = params.get("billing"); } };
       presetPlan();
       const steps = [
         // 從方案卡按「前往結帳」進來：第一題確認方案，可以確定繼續，也可以回方案頁重選
         { key: "planOk", when: () => wantOk, run: async () => {
-            const x = planOf(want), year = wantBill && params.get("billing") === "year" && x.year != null;
-            const price = year ? `年繳 NT$${x.year.toLocaleString("zh-TW")}` : `月繳 NT$${x.month}`;
-            await botSay(esc(T.askPlanConfirm.replace("{plan}", `${x.name}（${price}）`)));
+            const x = planOf(want), bill = wantBill && params.get("billing") === "year" && x.year != null ? "year" : "month";
+            await botSay(esc(T.askPlanConfirm.replace("{plan}", `${x.name}（${priceText(x, bill)}）`)));
             const v = await askPick([[T.planOk, "ok"], [T.planChange, "change"]]);
             if (v === "change") { location.hash = "#plans"; throw CANCEL; }
             return v; } },
         // 沒帶方案（直接打 #apply 進來）才問
         { key: "plan", when: () => !wantOk, run: async () => {
             await botSay(esc(T.askPlan));
-            return askPick(P.list.map((x) => [`${x.name}（NT$${x.month}／月）`, x.id])); } },
+            return askPick(P.list.map((x) => [`${x.name}（NT$${priceOf(x, "month")}／月）`, x.id])); } },
         { key: "billing", when: () => planOf(ans.plan).year != null && !wantBill, run: async () => {
             const x = planOf(ans.plan);
             await botSay(esc(T.askBilling));
-            return askPick([[`月繳 NT$${x.month}`, "month"], [`年繳 NT$${x.year.toLocaleString("zh-TW")}`, "year"]]); } },
-        // 優惠券按「略過」的人，最後再問一次要不要用
-        { key: "trial", when: () => !trialUsed && !coupon, run: async () => { await botSay(esc(T.askTrial)); return askPick([[T.trialYes, "yes"], [T.trialNo, "no"]]); },
-          set: (v) => { ans.trial = v === "yes"; } },
+            return askPick([[priceText(x, "month"), "month"], [priceText(x, "year"), "year"]]); } },
         { key: "note", run: async () => { await botSay(esc(T.askNote)); const v = await askText(T.notePh, { quick: [T.noNote] }); return v === T.noNote ? "" : v; } },
         { key: "agree", run: async () => {
             await botSay(`${esc(T.askAgree)}<br><a href="#terms" target="_blank" class="chat-link">${esc(C.terms.title)}</a>`);
             return askPick([[T.agree, "yes"]]); } },
         { key: "confirm", run: async () => {
-            const x = planOf(ans.plan), bill = ans.billing === "year" ? "年繳" : "月繳";
-            await botSay(`${esc(T.applySummary)}<ul class="chat-sum">${sumRow("學校", p.school)}${sumRow("班級", `${p.grade}${p.classNo}班`)}${sumRow("方案", `${x.name}（${bill}）`)}${ans.trial ? sumRow("試用", `先免費試用 VIP 14 天，之後是 ${x.name}`) : ""}${ans.note ? sumRow("備註", ans.note) : ""}</ul>`);
+            const x = planOf(ans.plan), bill = billOf(x);
+            await botSay(`${esc(T.applySummary)}<ul class="chat-sum">${sumRow("學校", p.school)}${sumRow("班級", `${p.grade}${p.classNo}班`)}${sumRow("方案", x.name)}${sumRow("價格", priceText(x, bill))}${ans.note ? sumRow("備註", ans.note) : ""}</ul>`);
             return askPick([[T.submit, "ok"], [T.redo, "redo"]]); } }
       ];
       steps.onRedo = presetPlan;
       await botSay(esc(T.helloApply.replace("{name}", p.name || "")));
-      if (coupon) await botSay(esc(T.couponUsed));
+      if (offer) await botSay(esc(T.offerOn));
       await runSteps(steps, ans, T);
+      const x = planOf(ans.plan), bill = billOf(x);
       await db.collection("applications").add({
         uid: user.uid, email: user.email || "",
         school: p.school || "", className: `${p.grade}${p.classNo}班`, classId: ans.classId,
         teacher: p.name || "", contact: p.contact || "",
-        plan: ans.plan, billing: planOf(ans.plan).year != null ? (ans.billing || "month") : "month",
-        trial: !!ans.trial, note: ans.note || "",
+        plan: ans.plan, billing: bill, trial: false, note: ans.note || "",
+        offer, price: priceOf(x, bill), listPrice: listOf(x, bill),
         status: "pending", createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
-      hasClass = true; $("#nav-my").hidden = false;
+      try { await loadMine(); } catch (e) { hasClass = true; }
+      $("#nav-my").hidden = false; renderTrialUI();
       await botSay(esc(T.applyDone));
       await sleep(900);
       location.hash = "#my";
@@ -1009,28 +1094,38 @@
     if (!user) { box.innerHTML = `<div class="card center-card"><p>${esc(C.my.needLogin)}</p><button class="btn" type="button" data-open-login>${esc(C.nav.login)}</button></div>`; return; }
     box.innerHTML = `<p class="muted">讀取中…</p>`;
     try {
-      const snap = await db.collection("applications").where("uid", "==", user.uid).get();
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0));
+      await loadMine();
+      const list = mine.apps;
       if (!list.length) { box.innerHTML = `<div class="card center-card"><p>${esc(C.my.empty)}</p><a class="btn" href="#plans">${esc(C.home.cta)}</a></div>`; return; }
-      const M = C.my;
-      box.innerHTML = list.map((a) => {
+      const M = C.my, info = trialInfo();
+      // 同一個班級代碼只顯示一張卡片（試用後購買、續約都是同一班）：以最新的已開通申請為主
+      const groups = [];
+      list.forEach((a) => { let g = groups.find((x) => x[0].classId === a.classId); if (!g) groups.push((g = [])); g.push(a); });
+      box.innerHTML = groups.map((g) => {
+        const a = g.find((x) => x.status === "approved") || g[0];
+        const buying = g.find((x) => x !== a && x.status === "pending");
         const exp = toDate(a.expiresAt);
         const days = exp ? Math.ceil((exp - Date.now()) / 86400000) : null;
         const expText = exp ? `${fmtDate(exp)}（${days < 0 ? M.expired : M.daysLeft.replace("{n}", days)}）` : "-";
         const approved = a.status === "approved";
+        const isTrial = approved && a.trialActive;
+        const offer = info && info.offer && info.app.classId === a.classId && !buying;
+        const planName = (x) => `${(x.plan || "").toUpperCase()} ${x.billing === "year" ? "年繳" : "月繳"}`;
         return `<div class="card class-card">
           <div class="row"><h3 style="margin:0">${esc(a.school)} ${esc(a.className)}</h3><span class="status ${esc(a.status)}">${esc(M.status[a.status] || a.status)}</span></div>
           <div class="kv">
             ${approved ? `<div><b>${esc(M.classId)}</b><span>${esc(a.classId)}</span></div>` : ""}
             ${approved ? `<div><b>${esc(M.joinKey)}</b><span>${esc(a.joinKey || "-")}</span></div>` : ""}
-            <div><b>${esc(M.plan)}</b><span>${approved && a.trialActive ? `${esc(M.trialNow)}<small class="after">${esc(M.after.replace("{plan}", (a.afterPlan || "").toUpperCase()))}</small>` : `${esc((a.plan || "").toUpperCase())}${a.trial && !approved ? "（試用 VIP）" : ""}`}</span></div>
+            <div><b>${esc(M.plan)}</b><span>${isTrial ? `${esc(M.trialNow)}${a.afterPlan ? `<small class="after">${esc(M.after.replace("{plan}", a.afterPlan.toUpperCase()))}</small>` : ""}` : esc((a.plan || "").toUpperCase())}</span></div>
             ${approved ? `<div><b>${esc(M.expires)}</b><span style="font-size:17px">${esc(expText)}</span></div>` : ""}
           </div>
+          ${buying ? `<p class="offer-line">${esc(M.buying.replace("{plan}", planName(buying)))}</p>` : ""}
+          ${offer ? `<p class="offer-line">${esc(info.trialing ? C.plans.trialOffer : C.plans.offerLeft.replace("{t}", fmtLeft(info.end - Date.now())))}</p>` : ""}
           ${approved ? `<p class="muted" style="margin:0">${esc(M.howto)}</p>
           <div class="row">
             <a class="btn" href="${esc(window.CLASS_APP_MANAGE_URL)}" target="_blank" rel="noopener">${esc(M.manage)}</a>
             <a class="btn btn-outline" href="${esc(window.CLASS_APP_DOWNLOAD_URL)}">${esc(M.download)}</a>
-            <a class="btn btn-ghost" href="#plans">${esc(M.renew)}</a>
+            ${buying ? "" : `<a class="btn ${offer ? "" : "btn-ghost"}" href="#plans">${esc(offer ? M.buyOffer : M.renew)}</a>`}
           </div>` : a.status === "rejected" ? `<div class="row"><a class="btn btn-outline" href="#plans">${esc(M.reapply)}</a></div>` : ""}
         </div>`;
       }).join("");
@@ -1123,6 +1218,8 @@
     } catch (e) { $("#admin-list").innerHTML = `<p class="msg">${esc(A.failed + e.message)}</p>`; }
   }
 
+  // 同一班已經有加入碼（試用後購買、續約）就沿用，不然大屏要重新輸入
+  const keyOfClass = (id) => ((adminData.apps || []).find((x) => x.classId === id && x.status === "approved" && x.joinKey) || {}).joinKey || "";
   function drawAdminList() {
     const A = C.admin, q = $("#admin-search").value.trim().toLowerCase(), filter = $("#admin-filter").value;
     const match = (...xs) => !q || xs.some((x) => String(x || "").toLowerCase().includes(q));
@@ -1136,12 +1233,13 @@
         return `<article class="order-card status-${esc(a.status)} admin-item" data-id="${esc(a.id)}">
           <div class="order-head"><strong>${esc(a.school)} ${esc(a.className)}</strong><span class="status ${esc(a.status)}">${esc(C.my.status[a.status] || a.status)}</span></div>
           <div class="meta">${esc(a.teacher)}｜${esc(a.contact)}｜${esc(a.email)}<br>
-            代碼 <b>${esc(a.classId)}</b>｜${esc((a.afterPlan || a.plan || "").toUpperCase())} ${a.billing === "year" ? "年繳" : "月繳"}${a.trial ? `｜${esc(A.trial)} VIP` : ""}｜${esc(fmtDate(toDate(a.createdAt)))}
+            代碼 <b>${esc(a.classId)}</b>｜${a.selfTrial ? `${esc(A.selfTrial)} VIP 14 天` : `${esc((a.afterPlan || a.plan || "").toUpperCase())} ${a.billing === "year" ? "年繳" : "月繳"}${a.trial ? `｜${esc(A.trial)} VIP` : ""}`}｜${esc(fmtDate(toDate(a.createdAt)))}
+            ${a.price != null ? `<br>${a.offer ? `${esc(A.offerPrice)} ${money(a.price)}（原價 ${money(a.listPrice)}）` : money(a.price)}` : ""}
             ${a.note ? `<br>備註：${esc(a.note)}` : ""}</div>
           <div class="edit">
             <label>${esc(C.apply.plan)}<select name="plan">${["go", "pro", "vip"].map((p) => `<option value="${p}" ${(a.status === "pending" && a.trial ? "vip" : a.plan) === p ? "selected" : ""}>${p.toUpperCase()}</option>`).join("")}</select></label>
             <label>${esc(A.expiresAt)}<input type="date" name="exp" value="${isoDate(exp)}"></label>
-            <label>${esc(A.joinKey)}<input name="key" value="${esc(a.joinKey || randomKey())}" maxlength="20"></label>
+            <label>${esc(A.joinKey)}<input name="key" value="${esc(a.joinKey || keyOfClass(a.classId) || randomKey())}" maxlength="20"></label>
             <button class="btn btn-small" data-act="approve">${esc(a.status === "approved" ? A.save : A.approve)}</button>
             ${a.status === "pending" ? `<button class="btn btn-small btn-danger" data-act="reject">${esc(A.reject)}</button>` : ""}
           </div></article>`;
@@ -1206,6 +1304,9 @@
         batch.set(db.doc(`plans/${app.classId}`), { plan, expiresAt: ts, school: app.school, className: app.className, ownerUid: app.uid, trialActive, afterPlan, afterBilling }, { merge: true });
         batch.set(db.doc(`classSecrets/${app.classId}`), { joinKey: key });
         batch.update(db.doc(`applications/${id}`), { status: "approved", plan, expiresAt: ts, joinKey: key, trialActive, afterPlan });
+        // 同一班之前的申請（例如試用）也一起更新，老師的「我的班級」和試用優惠才會跟著結束
+        const others = await db.collection("applications").where("classId", "==", app.classId).where("status", "==", "approved").get();
+        others.forEach((d) => { if (d.id !== id) batch.update(d.ref, { plan, expiresAt: ts, joinKey: key, trialActive }); });
         await batch.commit();
         adminData.classes = null;
       }
@@ -1228,7 +1329,8 @@
     // 試用中：顯示之後的方案，「轉正式」一鍵改成老師選的方案＋繳費期間
     const tb = $("#class-trial");
     tb.hidden = !c.trialActive;
-    if (c.trialActive) $("#class-trial-text").textContent = `VIP 試用中，之後是 ${(c.afterPlan || "pro").toUpperCase()}（${c.afterBilling === "year" ? "年繳" : "月繳"}）`;
+    $("#class-trial-convert").hidden = !c.afterPlan; // 自助試用沒有事先選方案，等老師送購買申請再開通
+    if (c.trialActive) $("#class-trial-text").textContent = c.afterPlan ? `VIP 試用中，之後是 ${c.afterPlan.toUpperCase()}（${c.afterBilling === "year" ? "年繳" : "月繳"}）` : "VIP 試用中（老師還沒買方案）";
     $("#class-modal").hidden = false; document.body.classList.add("lock");
   }
   const closeClassModal = () => { $("#class-modal").hidden = true; document.body.classList.remove("lock"); };

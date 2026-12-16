@@ -669,3 +669,17 @@ button.tenant-card:hover { background: var(--surface-2); border-color: rgba(255,
 .coupon-skip { border: 0; background: none; color: var(--muted, #a9a6c9); font: inherit; font-size: 13px; cursor: pointer; padding: 4px; justify-self: center; }
 .coupon-skip:hover { color: #fff; }
 @keyframes coupon-in { from { transform: scale(.6) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- v0.9.82 免費試用（不用審核）、試用優惠 ---------- */
+.trial-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin: 0 0 22px; padding: 16px 18px; border-radius: 18px; background: linear-gradient(135deg, rgba(255,216,3,.16), rgba(185,166,255,.12)); border: 1px solid rgba(255,216,3,.4); }
+.trial-bar b { font-size: 18px; }
+.trial-bar small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.trial-bar .count { font: 700 18px var(--num); color: var(--accent); }
+.plan-old { font: 500 15px var(--num); color: var(--muted); text-decoration: line-through; margin-right: 6px; }
+.plan-card.offer .plan-price { color: var(--accent); }
+.plan-tag.offer { background: var(--accent); }
+.offer-ticket { place-content: center; gap: 0; }
+.offer-ticket b { font: 700 34px var(--num); color: var(--on-accent); line-height: 1.1; }
+.offer-ticket small { color: var(--on-accent); font-size: 12px; font-weight: 700; }
+.offer-left { margin: 0; font: 700 17px var(--num); color: var(--accent); }
+.offer-line { margin: 0; padding: 10px 14px; border-radius: 12px; background: rgba(255,216,3,.1); border: 1px solid rgba(255,216,3,.35); font-weight: 700; }

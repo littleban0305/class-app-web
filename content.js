@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.81",
+  version: "v0.9.82",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -24,6 +24,12 @@ window.CONTENT = {
     month: "月繳", year: "年繳",
     perMonth: "／月", perYear: "／年", noYear: "沒有年繳",
     choose: "前往結帳",
+    // 試用優惠：試用開始到試用結束後 7 天內購買，第一期年繳 8 折、月繳 9 折
+    offer: { year: 0.8, month: 0.9, days: 7 },
+    offerTag: "試用優惠",
+    trialBtn: "免費試用 VIP 14 天", trialNote: "不用綁卡、不用選方案，按了馬上能用",
+    trialLeft: "VIP 試用中，還剩 {n} 天", trialOffer: "現在購買享優惠：年繳 8 折、月繳 9 折",
+    offerLeft: "試用結束了！優惠還剩 {t}", offerDesc: "年繳 8 折、月繳 9 折（第一期）",
     list: [
       { id: "go", name: "Go", month: 199, year: null, tag: "",
         points: ["座位表、選號、投票", "聯絡簿、課表、簽到", "大屏通知", "PIN 碼和安全功能"] },
@@ -51,10 +57,21 @@ window.CONTENT = {
     roleHomeroom: "班導", roleSubject: "科任老師",
     providerGoogle: "Google 帳號", providerEmail: "電子郵件帳號"
   },
-  coupon: {
-    title: "你收到了一張優惠券！",
-    desc: "VIP 免費試用 14 天（每個帳號限一次）",
-    use: "使用", skip: "略過"
+  // 按「免費試用 VIP 14 天」跳出的確認視窗（不用審核，按「開始」馬上開通）
+  trial: {
+    title: "免費試用 VIP 14 天",
+    desc: "不用綁卡、不用選方案，按「開始」馬上能用。每個帳號限一次。",
+    start: "開始", cancel: "先不要",
+    done: "開通了！班級代碼和加入碼在「我的班級」",
+    used: "這個帳號已經試用過了", hasClass: "你已經有班級了，到「我的班級」看看",
+    needHomeroom: "只有班導可以試用，先在資料裡勾「我是班導」"
+  },
+  // 試用結束後登入跳出的視窗
+  offer: {
+    title: "試用結束了！要繼續用嗎？",
+    desc: "7 天內購買，第一期年繳 8 折、月繳 9 折",
+    left: "優惠還剩 {t}",
+    buy: "看優惠方案", later: "之後再說"
   },
   chat: {
     botName: "小班", botRole: "班級軟體小幫手",
@@ -71,7 +88,7 @@ window.CONTENT = {
     applyNeedHomeroom: "只有班導可以申請方案喔，先到資料裡勾「我是班導」吧。",
     askPlan: "想要哪個方案？", askPlanConfirm: "你選的是 {plan}，確定要這個方案嗎？", planOk: "確定，繼續", planChange: "回去重選",
     askBilling: "要月繳還是年繳？",
-    askTrial: "剛剛的優惠券還沒用喔！要用它免費試用 VIP 14 天嗎？", trialYes: "使用優惠券", trialNo: "不用，直接付費", couponUsed: "已使用優惠券，先免費試用 VIP 14 天。", 
+    offerOn: "你的試用優惠還在，價格已經幫你打折了！",
     askNote: "有什麼要備註的嗎？", notePh: "備註", noNote: "沒有",
     askAgree: "送出前請看一下服務條款：", agree: "我同意服務條款",
     applySummary: "幫你整理一下申請內容：", submit: "送出申請",
@@ -119,6 +136,8 @@ window.CONTENT = {
     status: { pending: "審核中", approved: "已開通", rejected: "沒有通過" },
     classId: "班級代碼", joinKey: "加入碼", plan: "方案", expires: "到期日",
     expired: "已到期", daysLeft: "還有 {n} 天",
+    trialNow: "VIP 試用中", after: "之後是 {plan}",
+    buying: "購買申請審核中：{plan}", buyOffer: "購買（優惠中）",
     manage: "進入班級管理", download: "下載大屏軟體",
     howto: "大屏軟體到設定輸入班級代碼和加入碼就會連上。",
     reapply: "重新申請", renew: "續約或升級"
@@ -140,6 +159,7 @@ window.CONTENT = {
     expiresAt: "到期日", joinKey: "加入碼",
     done: "已開通，班級代碼和加入碼已經給老師", empty: "沒有資料",
     daysLeft: "剩 {n} 天", expired: "已到期", trial: "試用", trialNow: "VIP 試用中", after: "之後是 {plan}",
+    selfTrial: "自助試用", offerPrice: "優惠價",
     homeroom: "班導", subject: "科任",
     bot: {
       basic: "基本設定", name: "名稱", role: "名稱下面的小字",
@@ -155,7 +175,7 @@ window.CONTENT = {
       ["askSubjects", "問科目"], ["askContactType", "問聯絡方式種類"], ["askContact", "問聯絡方式"],
       ["summary", "整理答案"], ["again", "重新填"], ["saved", "完成"], ["helloEdit", "編輯資料開頭"],
       ["helloApply", "申請方案開頭"], ["askPlanConfirm", "確認方案"], ["askPlan", "問方案"], ["askBilling", "問繳費方式"],
-      ["askTrial", "問要不要試用"], ["askNote", "問備註"],
+      ["offerOn", "有試用優惠"], ["askNote", "問備註"],
       ["askAgree", "服務條款"], ["applySummary", "整理申請"], ["applyDone", "申請完成"],
       ["askEdit", "編輯：問改哪一項"], ["askEditMore", "編輯：還要改嗎"], ["askAvatar", "問頭像"], ["editSaved", "編輯完成"],
       ["editAskName", "編輯：問稱呼"], ["editAskCounty", "編輯：問縣市"], ["editAskContactType", "編輯：問聯絡方式種類"]
@@ -172,7 +192,7 @@ window.CONTENT = {
     title: "服務條款",
     body: [
       "一、本服務提供教室大屏軟體與網頁管理功能，方案內容以方案頁為準。",
-      "二、試用期 14 天，試用期間可以使用 VIP 全部功能，每個帳號只能試用一次。試用期滿會改成申請時選的方案，付款後才生效；沒有付款，雲端功能會停止。VIP 才有的設定（例如自訂名稱、圖示）會保留，但要升級 VIP 才能再使用。",
+      "二、班導可以免費試用 VIP 14 天，不用付款、不用先選方案，每個帳號只能試用一次。試用期間到試用結束後 7 天內購買，第一期年繳 8 折、月繳 9 折。試用結束沒有購買，雲端功能會停止，班級資料會保留；VIP 才有的設定（例如自訂名稱、圖示）要升級 VIP 才能再使用。",
       "三、付款確認後開通，到期日顯示在「我的班級」。到期前可以續約或升級。",
       "四、班級資料（學生姓名、紀錄）只用來提供本服務，不會提供給其他人。",
       "五、請勿把加入碼給班級以外的人。發現異常使用，我們可以停止服務。",

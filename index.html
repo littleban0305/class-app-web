@@ -11,10 +11,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=66">
-  <script src="content.js?v=66" defer></script>
+  <link rel="stylesheet" href="styles.css?v=67">
+  <script src="content.js?v=67" defer></script>
   <script src="firebase-config.js?v=1" defer></script>
-  <script src="app.js?v=66" defer></script>
+  <script src="app.js?v=67" defer></script>
 </head>
 <body class="no-nav">
   <header class="topbar">
@@ -48,7 +48,7 @@
           <p class="lead" data-t="home.lead"></p>
           <div class="hero-actions">
             <a class="btn btn-big" href="#plans" data-t="home.cta"></a>
-            <a class="btn btn-big btn-outline" href="#apply?trial=1" data-t="home.cta2"></a>
+            <a class="btn btn-big btn-outline" href="#trial" id="home-trial" data-t="home.cta2"></a>
           </div>
         </div>
         <div class="hero-art" aria-hidden="true"><div class="hero-glow"></div><div class="hero-sync" id="hero-sync"></div></div>
@@ -76,6 +76,8 @@
     <!-- 方案 -->
     <section class="page" data-page="plans" hidden>
       <h2 data-t="plans.title"></h2>
+      <!-- 最上面：免費試用按鈕；試用中顯示剩幾天；試用結束顯示優惠倒數 -->
+      <div class="trial-bar" id="plans-trial" hidden></div>
       <div class="toggle" role="group">
         <button class="on" data-billing="month" data-t="plans.month"></button>
         <button data-billing="year" data-t="plans.year"></button>
@@ -246,16 +248,29 @@
   </main>
 
   <footer class="footer"><span data-t="footer"></span><span id="ver"></span></footer>
-  <!-- 前往結帳時跳出的優惠券（每個帳號只有一次） -->
-  <div class="modal-backdrop" id="coupon-modal" hidden>
-    <section class="modal coupon-modal" role="dialog" aria-modal="true" aria-labelledby="coupon-title">
-      <h2 id="coupon-title" data-t="coupon.title"></h2>
+  <!-- 按「免費試用 VIP 14 天」跳出的確認視窗：按「開始」馬上開通，不用審核 -->
+  <div class="modal-backdrop" id="trial-modal" hidden>
+    <section class="modal coupon-modal" role="dialog" aria-modal="true" aria-labelledby="trial-title">
+      <h2 id="trial-title" data-t="trial.title"></h2>
       <div class="coupon" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.5l-5.2 2.7 1-5.8L3.6 9.3l5.8-.8z"/></svg>
       </div>
-      <p class="coupon-desc" data-t="coupon.desc"></p>
-      <button class="btn btn-big coupon-use" id="coupon-use" type="button" data-t="coupon.use"></button>
-      <button class="coupon-skip" id="coupon-skip" type="button" data-t="coupon.skip"></button>
+      <p class="coupon-desc" data-t="trial.desc"></p>
+      <p class="msg" id="trial-msg"></p>
+      <button class="btn btn-big coupon-use" id="trial-start" type="button" data-t="trial.start"></button>
+      <button class="coupon-skip" id="trial-cancel" type="button" data-t="trial.cancel"></button>
+    </section>
+  </div>
+
+  <!-- 試用結束後登入跳出：7 天優惠倒數 -->
+  <div class="modal-backdrop" id="offer-modal" hidden>
+    <section class="modal coupon-modal" role="dialog" aria-modal="true" aria-labelledby="offer-title">
+      <h2 id="offer-title" data-t="offer.title"></h2>
+      <div class="coupon offer-ticket" aria-hidden="true"><b>8 折</b><small>年繳第一期</small></div>
+      <p class="coupon-desc" data-t="offer.desc"></p>
+      <p class="offer-left" id="offer-left"></p>
+      <a class="btn btn-big coupon-use" id="offer-buy" href="#plans" data-t="offer.buy"></a>
+      <button class="coupon-skip" id="offer-later" type="button" data-t="offer.later"></button>
     </section>
   </div>
 
