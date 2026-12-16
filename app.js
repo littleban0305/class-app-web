@@ -1,4 +1,4 @@
-// 班級軟體網站 v0.9.82
+// 班級軟體網站 v0.9.83
 // 頁面用網址 # 切換（跟 ShareACC 一樣一頁式），Firebase 用 compat 版
 (() => {
   const C = window.CONTENT;
@@ -211,19 +211,37 @@
   const offerOn = () => { const i = user && trialInfo(); return !!(i && i.offer); };
   const canTrial = () => !mine.trialApp && !hasClass;
   const fmtLeft = (ms) => { const d = Math.floor(ms / DAY), h = Math.floor((ms % DAY) / 3600000); return d > 0 ? `${d} 天 ${h} 小時` : h > 0 ? `${h} 小時` : "不到 1 小時"; };
-  // 首頁按鈕、方案頁最上面那一條
+  // 首頁兩個按鈕、方案頁最上面的「免費試用」卡片
   function renderTrialUI() {
-    const P = C.plans, bar = $("#plans-trial"), info = user ? trialInfo() : null;
-    $("#home-trial").hidden = !!user && !canTrial();
+    const P = C.plans, K = P.trialCard, H = C.home, card = $("#plans-trial"), info = user ? trialInfo() : null;
+    // 首頁：已經有方案（審核中、試用中、已開通）→「管理班級」「個人頁面」；不然「看方案」「免費試用」
+    const has = !!user && hasClass, a = $("#home-cta"), b = $("#home-trial");
+    a.textContent = has ? H.manage : H.cta; a.href = has ? "#my" : "#plans";
+    b.textContent = has ? H.me : H.cta2; b.href = has ? "#me" : "#trial";
+    b.hidden = !!user && !has && !canTrial();
+    const box = (tag, name, price, per, points, btn) => `${tag ? `<span class="plan-tag">${esc(tag)}</span>` : ""}
+      <div class="plan-inner">
+        <div class="trial-head"><div class="plan-name"><svg class="gift" viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3-5-3.5-5-1.2S10 7 12 7zM12 7c1.5-3 5-3.5 5-1.2S14 7 12 7z"/></svg>${esc(name)}</div>
+          <div class="plan-price">${esc(price)}${per ? `<small>${esc(per)}</small>` : ""}</div></div>
+        <ul class="checks">${points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        ${btn}
+      </div>`;
     if (!user || canTrial()) {
-      bar.innerHTML = `<div><b>${esc(P.trialNote)}</b></div><a class="btn" href="#trial">${esc(P.trialBtn)}</a>`;
+      card.innerHTML = box("", K.name, K.price, K.per, K.points, `<a class="btn btn-big" href="#trial">${esc(K.btn)}</a>`);
     } else if (info && info.trialing) {
-      bar.innerHTML = `<div><b>${esc(P.trialLeft.replace("{n}", Math.ceil((info.exp - Date.now()) / DAY)))}</b>${info.offer ? `<small>${esc(P.trialOffer)}</small>` : ""}</div>`;
+      card.innerHTML = box(K.nowTag, K.name, K.left.replace("{n}", Math.ceil((info.exp - Date.now()) / DAY)), "", info.offer ? [P.trialOffer] : [], `<a class="btn btn-big" href="#my">${esc(K.manage)}</a>`);
     } else if (info && info.offer) {
-      bar.innerHTML = `<div><b>${esc(P.offerLeft.replace("{t}", fmtLeft(info.end - Date.now())))}</b><small>${esc(P.offerDesc)}</small></div>`;
-    } else { bar.hidden = true; return; }
-    bar.hidden = false;
+      card.innerHTML = box("", K.endedName, C.offer.left.replace("{t}", fmtLeft(info.end - Date.now())), "", [P.offerDesc], `<button class="btn btn-big" type="button" data-see-year>${esc(K.seeOffer)}</button>`);
+    } else { card.hidden = true; return; }
+    card.hidden = false;
   }
+  // 切到年繳（優惠最多）
+  const showYear = () => {
+    billing = "year";
+    $$(".toggle button").forEach((x) => x.classList.toggle("on", x.dataset.billing === "year"));
+    renderPlans();
+  };
+  $("#plans-trial").addEventListener("click", (e) => { if (e.target.closest("[data-see-year]")) showYear(); });
   // 按「免費試用 VIP 14 天」：檢查能不能試用 → 確認視窗
   function askTrial() {
     const T = C.trial;
@@ -273,9 +291,7 @@
   $("#offer-modal").addEventListener("click", (e) => { if (e.target.id === "offer-modal") closeOffer(); });
   $("#offer-buy").addEventListener("click", () => {
     closeOffer();
-    billing = "year"; // 優惠最多的年繳先給老師看
-    $$(".toggle button").forEach((x) => x.classList.toggle("on", x.dataset.billing === "year"));
-    renderPlans();
+    showYear(); // 優惠最多的年繳先給老師看
   });
 
   // ---------- 文字 ----------

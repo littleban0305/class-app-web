@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.82",
+  version: "v0.9.83",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -12,7 +12,8 @@ window.CONTENT = {
     perksBtn: "前往購買",
     perks: ["座位表、選號、投票、聯絡簿全部能用", "早上大屏簽到，遲到自動標記", "雲端儲存，換電腦資料還在", "老師用手機或網頁就能管理", "教師評分、即時通知", "新版本自動更新", "新班級免費試用 VIP 14 天"],
     cta: "看方案",
-    cta2: "免費試用 VIP 14 天",
+    cta2: "免費試用",
+    manage: "管理班級", me: "個人頁面", // 已經有方案時首頁兩個按鈕
     features: [
       ["seats", "座位表"], ["pick", "選號"], ["diary", "聯絡簿"],
       ["checkin", "簽到"], ["vote", "投票"], ["rating", "教師評分"], ["theme", "自訂外觀"]
@@ -27,8 +28,15 @@ window.CONTENT = {
     // 試用優惠：試用開始到試用結束後 7 天內購買，第一期年繳 8 折、月繳 9 折
     offer: { year: 0.8, month: 0.9, days: 7 },
     offerTag: "試用優惠",
-    trialBtn: "免費試用 VIP 14 天", trialNote: "不用綁卡、不用選方案，按了馬上能用",
-    trialLeft: "VIP 試用中，還剩 {n} 天", trialOffer: "現在購買享優惠：年繳 8 折、月繳 9 折",
+    // 方案頁最上面的「免費試用」卡片
+    trialCard: {
+      name: "免費試用", price: "NT$0", per: "／14 天",
+      points: ["VIP 全部功能都能用", "不用綁卡、不用選方案", "每個帳號一次"],
+      btn: "免費試用",
+      nowTag: "試用中", left: "剩 {n} 天", manage: "管理班級",
+      endedName: "試用結束", seeOffer: "看年繳優惠"
+    },
+    trialOffer: "現在購買享優惠：年繳 8 折、月繳 9 折",
     offerLeft: "試用結束了！優惠還剩 {t}", offerDesc: "年繳 8 折、月繳 9 折（第一期）",
     list: [
       { id: "go", name: "Go", month: 199, year: null, tag: "",
@@ -59,9 +67,9 @@ window.CONTENT = {
   },
   // 按「免費試用 VIP 14 天」跳出的確認視窗（不用審核，按「開始」馬上開通）
   trial: {
-    title: "免費試用 VIP 14 天",
-    desc: "不用綁卡、不用選方案，按「開始」馬上能用。每個帳號限一次。",
-    start: "開始", cancel: "先不要",
+    title: "開始免費試用？",
+    desc: "14 天內 VIP 全部功能都能用，不用綁卡、不用選方案。每個帳號限一次。",
+    start: "開始試用", cancel: "取消",
     done: "開通了！班級代碼和加入碼在「我的班級」",
     used: "這個帳號已經試用過了", hasClass: "你已經有班級了，到「我的班級」看看",
     needHomeroom: "只有班導可以試用，先在資料裡勾「我是班導」"
