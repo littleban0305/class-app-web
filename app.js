@@ -1,4 +1,4 @@
-// 班級軟體網站 v0.9.83
+// 班級軟體網站 v0.9.84
 // 頁面用網址 # 切換（跟 ShareACC 一樣一頁式），Firebase 用 compat 版
 (() => {
   const C = window.CONTENT;
@@ -180,8 +180,8 @@
   };
 
   let auth = null, db = null, user = null, isAdmin = false, billing = "month", authReady = false;
-  const NEED_LOGIN = ["plans", "apply", "my", "admin", "profile", "me", "trial"];
-  const NEED_PROFILE = ["apply", "my", "me", "trial"]; // 方案頁可以先逛；按「前往結帳」（申請頁）才要先完善資料 // 這幾頁要先完善資料
+  const NEED_LOGIN = ["plans", "apply", "my", "admin", "profile", "me", "trial", "manage"];
+  const NEED_PROFILE = ["apply", "my", "me", "trial", "manage"]; // 方案頁可以先逛；按「前往結帳」（申請頁）才要先完善資料 // 這幾頁要先完善資料
   let profile = null; // users/{uid}
   let hasClass = false; // 有申請過（審核中或已開通）才顯示「我的班級」
   let pendingHash = ""; // 沒登入時想去的頁面，登入完成後自動跳過去
@@ -193,6 +193,12 @@
   const DAY = 86400000;
   const offerPrice = (n, bill) => Math.round(n * ((C.plans.offer || {})[bill === "year" ? "year" : "month"] || 1));
   const newClassId = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => "abcdefghjkmnpqrstuvwxyz23456789"[n % 31]).join("");
+  // 班級管理（manage.js）用的小接口
+  window.ClassApp = {
+    get db() { return db; }, get user() { return user; },
+    esc, toast, fmtDate, toDate,
+    loadMine: async () => { await loadMine(); return mine; }
+  };
   async function loadMine() {
     const snap = await db.collection("applications").where("uid", "==", user.uid).get();
     mine.apps = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0));
@@ -438,7 +444,7 @@
       history.replaceState(null, "", "#profile");
       name = "profile";
     }
-    if (user && authReady && name === "my" && !hasClass) { history.replaceState(null, "", "#plans"); name = "plans"; }
+    if (user && authReady && (name === "my" || name === "manage") && !hasClass) { history.replaceState(null, "", "#plans"); name = "plans"; }
     if (name === "trial") {
       if (!user) return;
       history.replaceState(null, "", "#plans"); name = "plans";
@@ -446,13 +452,14 @@
     }
     const page = $(`[data-page="${name}"]`) ? name : "home";
     $$(".page").forEach((p) => (p.hidden = p.dataset.page !== page));
-    $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.route === page || (page === "profile" && a.dataset.route === "me")));
+    $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.route === page || (page === "profile" && a.dataset.route === "me") || (page === "manage" && a.dataset.route === "my")));
     window.scrollTo(0, 0);
     if (page === "apply") openApply(params);
     if (page === "profile") renderProfile();
     if (page === "me") renderMe();
     if (page === "my") renderMy();
     if (page === "admin") renderAdmin();
+    if (page === "manage" && window.ClassManage) window.ClassManage.open(params);
 
   }
   window.addEventListener("hashchange", route);
@@ -475,6 +482,7 @@
       authReady = true;
       isAdmin = false;
       profile = null; hasClass = false;
+      if (window.ClassManage) window.ClassManage.reset();
       if (user) {
         try { isAdmin = (await db.doc(`admins/${user.uid}`).get()).exists; } catch (e) { isAdmin = false; }
         try { const d = await db.doc(`users/${user.uid}`).get(); profile = d.exists ? d.data() : null; } catch (e) { profile = null; }
@@ -1139,7 +1147,7 @@
           ${offer ? `<p class="offer-line">${esc(info.trialing ? C.plans.trialOffer : C.plans.offerLeft.replace("{t}", fmtLeft(info.end - Date.now())))}</p>` : ""}
           ${approved ? `<p class="muted" style="margin:0">${esc(M.howto)}</p>
           <div class="row">
-            <a class="btn" href="${esc(window.CLASS_APP_MANAGE_URL)}" target="_blank" rel="noopener">${esc(M.manage)}</a>
+            <a class="btn" href="#manage?c=${encodeURIComponent(a.classId)}">${esc(M.manage)}</a>
             <a class="btn btn-outline" href="${esc(window.CLASS_APP_DOWNLOAD_URL)}">${esc(M.download)}</a>
             ${buying ? "" : `<a class="btn ${offer ? "" : "btn-ghost"}" href="#plans">${esc(offer ? M.buyOffer : M.renew)}</a>`}
           </div>` : a.status === "rejected" ? `<div class="row"><a class="btn btn-outline" href="#plans">${esc(M.reapply)}</a></div>` : ""}

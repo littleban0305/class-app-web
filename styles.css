@@ -685,3 +685,15 @@ button.tenant-card:hover { background: var(--surface-2); border-color: rgba(255,
 .plan-card.offer .plan-price { color: var(--accent); }
 .plan-tag.offer { background: var(--accent); }
 .offer-line { margin: 0; padding: 10px 14px; border-radius: 12px; background: rgba(255,216,3,.1); border: 1px solid rgba(255,216,3,.35); font-weight: 700; }
+
+/* ---------- 班級管理（manage.js） ---------- */
+.manage-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.manage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.manage-grid .card h3, #manage-panel .card h3 { margin-top: 0; }
+.manage-old { margin-top: 18px; }
+.manage-old a { color: var(--accent); text-decoration: underline; }
+.small { font-size: 13px; }
+.bg-preview { position: relative; height: 240px; border-radius: 18px; border: 1px solid var(--line); background: var(--bg) center / cover no-repeat; overflow: hidden; }
+.panel-sample { position: absolute; left: 20px; top: 20px; bottom: 20px; width: 200px; display: grid; place-items: center; border-radius: 16px; border: 1px solid var(--line); font-weight: 700; isolation: isolate; }
+.panel-sample::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--surface); opacity: var(--panel-alpha, 1); }
+input[type=range] { accent-color: var(--accent); width: 100%; }

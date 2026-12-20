@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.83",
+  version: "v0.9.84",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -146,8 +146,8 @@ window.CONTENT = {
     expired: "已到期", daysLeft: "還有 {n} 天",
     trialNow: "VIP 試用中", after: "之後是 {plan}",
     buying: "購買申請審核中：{plan}", buyOffer: "購買（優惠中）",
-    manage: "進入班級管理", download: "下載大屏軟體",
-    howto: "大屏軟體到設定輸入班級代碼和加入碼就會連上。",
+    manage: "進入班級管理", download: "下載大屏軟體", oldManage: "舊版教師後台",
+    howto: "大屏軟體第一次打開時輸入班級代碼和加入碼就會連上；之後班級的設定都在這個網站管理。",
     reapply: "重新申請", renew: "續約或升級"
   },
   admin: {
@@ -206,6 +206,40 @@ window.CONTENT = {
       "五、請勿把加入碼給班級以外的人。發現異常使用，我們可以停止服務。",
       "六、條款若有修改，會在網站上公告。"
     ]
+  },
+  // 班級管理（#manage?c=班級代碼）：取代原本的 Flutter 教師後台，分階段搬過來
+  manage: {
+    title: "班級管理",
+    back: "回我的班級",
+    loading: "讀取中…",
+    notFound: "找不到這個班級，或還沒開通",
+    joinFail: "連不上班級資料：{e}",
+    expired: "方案已到期，續約後才能管理班級",
+    oldHint: "還沒搬到網站的功能，暫時在舊版教師後台：",
+    tabs: { settings: "設定", appearance: "外觀" },
+    saved: "已儲存，大屏幾秒內會更新",
+    info: { title: "班級資訊", classId: "班級代碼", joinKey: "加入碼", plan: "方案", expires: "到期日" },
+    pin: {
+      title: "管理者 PIN 碼",
+      desc: "大屏上進入「蓋章」要輸入這組 PIN 碼（給幹部、管理者用）。",
+      now: "目前：已設定 {n} 位數", none: "目前：還沒設定",
+      input: "新的 PIN 碼（4～8 位數字）", confirm: "再輸入一次",
+      save: "儲存 PIN 碼", bad: "PIN 碼必須是 4 至 8 位數字", mismatch: "兩次輸入的 PIN 碼不一樣"
+    },
+    display: {
+      title: "大屏顯示",
+      dark: "深色模式",
+      diary: "聯絡簿文字大小",
+      diaryHint: "一頁大約 {n} 行"
+    },
+    look: {
+      title: "大屏背景",
+      desc: "換大屏的背景圖，還有座位表底板的透明度。沒有設定背景圖時，大屏是原本的單色、底板不透明。",
+      pick: "選擇背景圖片", reset: "恢復預設背景", compressing: "正在壓縮圖片…",
+      bad: "讀不出這張圖片，換一張試試看", done: "背景已更新，大屏幾秒內會換成新背景", resetDone: "已恢復預設背景",
+      opacity: "座位表底板透明度", opacityHint: "0% = 完全看得到背景，100% = 不透明（只有設定背景圖時才有用）",
+      sample: "座位表"
+    }
   },
   footer: "製作人 張以樂"
 };
