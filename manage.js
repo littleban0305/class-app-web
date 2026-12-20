@@ -1,4 +1,4 @@
-// 班級管理（#manage?c=班級代碼&t=分頁）v0.9.87
+// 班級管理（#manage?c=班級代碼&t=分頁）v0.9.88
 // 取代原本的 Flutter 教師後台，分階段搬過來。讀寫的資料格式跟大屏 App（class_app）完全一樣：
 // - classes/{班級}：公開資料（大屏看的），寫的時候只 merge 有改的欄位
 // - classes/{班級}/private/state：教師完整資料，一樣只 merge 有改的欄位
@@ -13,9 +13,9 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = CA.esc;
   const fmt = (t, o) => t.replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ""));
-  const TABS = ["roster", "seats", "attendance", "settings", "appearance"];
-  /** 這幾頁收到雲端更新（大屏簽到、登記）時自動重畫 */
-  const LIVE_TABS = ["roster", "seats", "attendance"];
+  const TABS = ["roster", "seats", "attendance", "schedule", "time", "diary", "rating", "settings", "appearance"];
+  /** 這幾頁收到雲端更新（大屏簽到、登記、聯絡簿、評分）時自動重畫（「時間」頁有很多輸入框，不自動重畫） */
+  const LIVE_TABS = ["roster", "seats", "attendance", "schedule", "diary", "rating"];
 
   let cls = null; // { id, app, pub, priv, look }
   let tab = "roster";
@@ -225,13 +225,15 @@
       await D.ensureMember(app.classId, app.joinKey);
       const [pub, priv, look] = await Promise.all([D.loadPublic(app.classId), D.loadPrivate(app.classId), D.loadLook(app.classId)]);
       stopWatch();
-      cls = { id: app.classId, app, pub, priv, look };
+      cls = { id: app.classId, app, pub, priv, look, ratings: null };
       const id0 = cls.id;
       REC.shards = {}; REC.cache = {}; REC.cleared = new Set(); REC.deleted = new Set(); REC.ready = false;
       unsubs = D.watch(id0,
         (d) => { if (cls && cls.id === id0) { cls.pub = d; liveRedraw(); } },
         (d) => { if (cls && cls.id === id0) { cls.priv = d; liveRedraw(); } });
       unsubs.push(...watchRecords(id0));
+      unsubs.push(watchRatings(id0));
+      timeRows = null;
       draw();
     } catch (e) {
       cls = null;
@@ -254,7 +256,7 @@
       <p class="muted small manage-old">${esc(M.oldHint)}<a href="${esc(window.CLASS_APP_MANAGE_URL)}" target="_blank" rel="noopener">${esc(C.my.oldManage)}</a></p>`;
     $$("[data-manage-tab]").forEach((b) => b.addEventListener("click", () => {
       tab = b.dataset.manageTab;
-      picked = null;
+      picked = null; timeRows = null;
       history.replaceState(null, "", `#manage?c=${encodeURIComponent(cls.id)}&t=${tab}`);
       draw();
     }));
@@ -263,6 +265,7 @@
 
   function drawPanel() {
     ({ roster: drawRoster, seats: drawSeats, attendance: drawAttendance,
+       schedule: drawSchedule, time: drawTime, diary: drawDiary, rating: drawRating,
        settings: drawSettings, appearance: drawAppearance })[tab]();
   }
   function stopWatch() { unsubs.forEach((u) => { try { u(); } catch (e) { /* 已經取消 */ } }); unsubs = []; }
@@ -270,6 +273,8 @@
   function liveRedraw() {
     if (!LIVE_TABS.includes(tab) || !$("#manage-panel") || $("#manage-modal") || picked !== null) return;
     if ($(`[data-page="manage"]`).hidden) return;
+    const act = document.activeElement;
+    if (act && $("#manage-panel").contains(act) && /^(INPUT|TEXTAREA|SELECT)$/.test(act.tagName)) return; // 正在打字，先不重畫
     drawPanel();
   }
 
@@ -531,6 +536,295 @@
   /** 表單欄位（用 namedItem，避免跟 form 本身的屬性撞名） */
   const fe = (f, n) => f.elements.namedItem(n);
 
+  // ---------- Phase 4 共用：課表、時間、聯絡簿（公開＋私有都寫，格式跟 App 一樣） ----------
+  const str = (v, d = "") => (typeof v === "string" ? v : d);
+  /** 讀一個清單欄位：preferPub = true 時以公開資料為準（大屏也會改的，例如聯絡簿） */
+  function listField(key, preferPub) {
+    const order = preferPub ? [cls.pub[key], cls.priv[key]] : [cls.priv[key], cls.pub[key]];
+    for (const v of order) if (Array.isArray(v)) return v.filter((x) => x && typeof x === "object");
+    return [];
+  }
+  async function saveField(key, list) {
+    try {
+      await D.writeBoth(cls.id, { [key]: list });
+      cls.pub[key] = list; cls.priv[key] = list;
+      return true;
+    } catch (e) { CA.toast(fmt(M.saveFail, { e: e.message || e })); return false; }
+  }
+  const hm = (v) => { const p = String(v || "").trim().split(":"); return p.length < 2 ? -1 : (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0); };
+  const validTime = (v) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(String(v).trim());
+  const padTime = (v) => { const p = String(v).trim().split(":"); return `${p[0].padStart(2, "0")}:${p[1]}`; };
+  const WEEK = ["一", "二", "三", "四", "五", "六", "日"];
+
+  // ---------- 課表 ----------
+  const normLesson = (j) => ({
+    weekday: int(j.weekday, 0), lesson: int(j.lesson, 0), subject: str(j.subject), teacher: str(j.teacher),
+    startTime: str(j.startTime), endTime: str(j.endTime)
+  });
+  const schedule = () => listField("scheduleEntries", false).map(normLesson);
+  let schedDay = Math.min(4, Math.max(0, new Date().getDay() - 1));
+  function drawSchedule() {
+    const T = M.schedule, all = schedule();
+    const maxLesson = all.length ? Math.max(...all.map((e) => e.lesson)) + 1 : 6;
+    const day = all.filter((e) => e.weekday === schedDay);
+    const timeOf = (e) => (!e || (!e.startTime && !e.endTime) ? "--:-- ~ --:--" : `${e.startTime || "--:--"} ~ ${e.endTime || "--:--"}`);
+    let rows = "";
+    for (let l = 0; l < maxLesson; l++) {
+      const e = day.find((x) => x.lesson === l);
+      rows += `<button class="sched-row" type="button" data-lesson="${l}">
+        <span class="sched-no"><b>${esc(fmt(T.lesson, { n: l + 1 }))}</b><small>${esc(timeOf(e))}</small></span>
+        <span class="grow"><b class="${e && e.subject.trim() ? "" : "muted"}">${esc(e && e.subject.trim() ? e.subject : T.addSubject)}</b>
+          ${e && e.teacher.trim() ? `<small class="muted">${esc(e.teacher)}</small>` : ""}</span>
+        <svg class="sched-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>
+      </button>`;
+    }
+    $("#manage-panel").innerHTML = `<section class="card">
+      <div class="row" style="justify-content:space-between">
+        <div class="chips">${T.days.map((t, k) => `<label class="chip"><input type="radio" name="sd" value="${k}" ${k === schedDay ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div>
+        <div class="row">
+          <button class="btn btn-small btn-outline" type="button" id="sd-rm-all" ${maxLesson ? "" : "disabled"}>${esc(T.removeAll)}</button>
+          <button class="btn btn-small btn-outline" type="button" id="sd-add-all">${esc(T.addAll)}</button>
+        </div>
+      </div>
+      <div class="row" style="justify-content:space-between;margin-top:14px">
+        <b>${esc(fmt(T.count, { d: T.days[schedDay], n: day.length }))}</b>
+        <div class="row">
+          <button class="btn btn-small btn-outline" type="button" id="sd-rm-day" ${day.length ? "" : "disabled"}>${esc(T.removeDay)}</button>
+          <button class="btn btn-small" type="button" id="sd-add-day">${esc(T.addDay)}</button>
+        </div>
+      </div>
+      <div class="sched-list">${rows}</div>
+      <p class="muted small">${esc(T.hint)}</p>
+    </section>`;
+    $$("input[name=sd]").forEach((x) => x.addEventListener("change", () => { schedDay = Number(x.value); drawPanel(); }));
+    const save = async (list) => { if (await saveField("scheduleEntries", list)) drawPanel(); };
+    $("#sd-add-day").addEventListener("click", () => {
+      const list = schedule(), mine = list.filter((e) => e.weekday === schedDay);
+      const next = mine.length ? Math.max(...mine.map((e) => e.lesson)) + 1 : 0;
+      save([...list, normLesson({ weekday: schedDay, lesson: next, startTime: "08:00", endTime: "08:50" })]);
+    });
+    $("#sd-rm-day").addEventListener("click", () => {
+      const list = schedule(), mine = list.filter((e) => e.weekday === schedDay);
+      if (!mine.length) return;
+      const last = Math.max(...mine.map((e) => e.lesson));
+      save(list.filter((e) => !(e.weekday === schedDay && e.lesson === last)));
+    });
+    $("#sd-add-all").addEventListener("click", () => {
+      const list = schedule();
+      for (let d = 0; d < 5; d++) list.push(normLesson({ weekday: d, lesson: maxLesson, startTime: "08:00", endTime: "08:50" }));
+      save(list);
+    });
+    $("#sd-rm-all").addEventListener("click", () => {
+      if (!confirm(fmt(T.removeAllAsk, { n: maxLesson }))) return;
+      save(schedule().filter((e) => e.lesson !== maxLesson - 1));
+    });
+    $$("[data-lesson]").forEach((b) => b.addEventListener("click", () => editLesson(Number(b.dataset.lesson))));
+  }
+  function editLesson(lesson) {
+    const T = M.schedule, d = schedDay;
+    const old = schedule().find((e) => e.weekday === d && e.lesson === lesson);
+    const { wrap, close } = modal(fmt(T.editTitle, { d: T.days[d], n: lesson + 1 }), `
+      <form class="form" id="lesson-form" autocomplete="off">
+        <label>${esc(T.subject)}<input name="subject" value="${esc(old ? old.subject : "")}"></label>
+        <label>${esc(T.teacher)}<input name="teacher" value="${esc(old ? old.teacher : "")}"></label>
+        <div class="row">
+          <label class="grow">${esc(T.start)}<input name="start" value="${esc(old ? old.startTime : "08:00")}" placeholder="08:00"></label>
+          <label class="grow">${esc(T.end)}<input name="end" value="${esc(old ? old.endTime : "08:50")}" placeholder="08:50"></label>
+        </div>
+        <p class="muted small">${esc(T.timeHint)}</p>
+        <p class="msg" id="lesson-msg"></p>
+        <div class="row" style="justify-content:flex-end">
+          <button class="btn btn-small btn-outline" type="button" data-close>${esc(M.cancel)}</button>
+          <button class="btn btn-small" type="submit">${esc(M.save)}</button>
+        </div>
+      </form>`);
+    const f = $("#lesson-form", wrap);
+    setTimeout(() => fe(f, "subject").focus());
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const start = fe(f, "start").value.trim(), end = fe(f, "end").value.trim();
+      if ((start && !validTime(start)) || (end && !validTime(end))) { $("#lesson-msg", wrap).textContent = T.badTime; return; }
+      const s = start ? padTime(start) : "", en = end ? padTime(end) : "";
+      const list = schedule().filter((x) => !(x.weekday === d && x.lesson === lesson));
+      list.push(normLesson({ weekday: d, lesson, subject: fe(f, "subject").value.trim(), teacher: fe(f, "teacher").value.trim(), startTime: s, endTime: en }));
+      // 跟 App 一樣：同一節的時間整週一起改
+      list.forEach((x) => { if (x.lesson === lesson) { x.startTime = s; x.endTime = en; } });
+      if (await saveField("scheduleEntries", list)) close();
+    });
+  }
+
+  // ---------- 時間：特殊顯示時段＋黃色按鈕 ----------
+  const ACTIONS = ["minimize", "attendance", "diary", "schedule", "pick", "none"];
+  const normPeriod = (j) => ({
+    start: str(j.start), end: str(j.end), text: str(j.text), override: j.override === true,
+    action: ACTIONS.includes(j.action) ? j.action : "minimize"
+  });
+  const DEFAULT_PERIODS = [
+    ["00:00", "07:30", "正常簽到", "attendance"], ["07:30", "08:00", "遲到簽到", "attendance"], ["08:00", "08:15", "早自習"],
+    ["11:55", "12:05", "午餐下課"], ["12:05", "12:25", "吃飯"], ["12:25", "12:35", "中午下課"], ["12:35", "13:05", "午休"],
+    ["14:55", "15:15", "打掃時間"], ["16:00", "23:59", "放學"]
+  ].map(([start, end, text, action]) => normPeriod({ start, end, text, action: action || "minimize" }));
+  let timeRows = null, timeTimer = null;
+  function drawTime() {
+    const T = M.time;
+    if (!timeRows) timeRows = listField("timePeriods", false).map(normPeriod);
+    const now = new Date();
+    const today = schedule().filter((e) => e.weekday === now.getDay() - 1).sort((a, b) => a.lesson - b.lesson);
+    $("#manage-panel").innerHTML = `<section class="card">
+      <h3>${esc(T.todayTitle)}</h3>
+      ${today.length ? `<div class="chips">${today.map((l) => `<span class="pill">${esc(fmt(T.lessonPill, { n: l.lesson + 1, s: l.startTime, e: l.endTime, sub: l.subject }))}</span>`).join("")}</div>`
+        : `<p class="muted">${esc(T.noLesson)}</p>`}
+    </section>
+    <section class="card" style="margin-top:16px">
+      <div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(T.title)}</h3>
+        <div class="row">
+          ${timeRows.length ? "" : `<button class="btn btn-small btn-outline" type="button" id="tp-def">${esc(T.defaults)}</button>`}
+          <button class="btn btn-small" type="button" id="tp-add">${esc(T.add)}</button>
+        </div></div>
+      <p class="muted small">${esc(T.desc)}</p>
+      ${timeRows.length ? timeRows.map((r, i) => `<div class="time-row" data-i="${i}">
+          <span class="muted">${i + 1}</span>
+          <input class="t" name="start" value="${esc(r.start)}" placeholder="${esc(T.start)}">
+          <span>–</span>
+          <input class="t" name="end" value="${esc(r.end)}" placeholder="${esc(T.end)}">
+          <input class="grow" name="text" value="${esc(r.text)}" placeholder="${esc(T.text)}">
+          <select name="action" title="${esc(T.button)}">${ACTIONS.map((a) => `<option value="${a}" ${a === r.action ? "selected" : ""}>${esc(T.actions[a])}</option>`).join("")}</select>
+          <button class="icon-btn" type="button" title="${esc(T.del)}" data-tp-del="${i}"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+        </div>`).join("") : `<p class="muted center" style="padding:20px 0">${esc(T.empty)}</p>`}
+      <p class="muted small" id="tp-msg"></p>
+    </section>`;
+    const msg = $("#tp-msg");
+    /** 停止輸入 0.8 秒後自動存；只存填完整的時段（跟 App 一樣） */
+    const saveSoon = () => {
+      clearTimeout(timeTimer);
+      msg.textContent = T.saving;
+      timeTimer = setTimeout(async () => {
+        const ok = timeRows.filter((r) => validTime(r.start) && validTime(r.end) && r.text.trim())
+          .map((r) => ({ start: padTime(r.start), end: padTime(r.end), text: r.text.trim(), override: r.override, action: r.action }))
+          .sort((a, b) => hm(a.start) - hm(b.start));
+        const skipped = timeRows.length - ok.length;
+        if (await saveField("timePeriods", ok) && tab === "time" && $("#tp-msg")) {
+          $("#tp-msg").textContent = skipped ? fmt(T.partial, { n: skipped }) : T.saved;
+        }
+      }, 800);
+    };
+    $$(".time-row").forEach((row) => {
+      const i = Number(row.dataset.i);
+      $$("input, select", row).forEach((inp) => {
+        const ev = inp.tagName === "SELECT" ? "change" : "input";
+        inp.addEventListener(ev, () => {
+          timeRows[i][inp.name] = inp.value;
+          if (inp.classList.contains("t")) inp.classList.toggle("bad", !!inp.value && !validTime(inp.value));
+          saveSoon();
+        });
+      });
+    });
+    $$("[data-tp-del]").forEach((b) => b.addEventListener("click", () => { timeRows.splice(Number(b.dataset.tpDel), 1); drawTime(); saveSoon(); }));
+    $("#tp-add").addEventListener("click", () => { timeRows.push(normPeriod({})); drawTime(); const ins = $$(".time-row input[name=start]"); if (ins.length) ins[ins.length - 1].focus(); });
+    const def = $("#tp-def");
+    if (def) def.addEventListener("click", () => { timeRows = DEFAULT_PERIODS.map((p) => ({ ...p })); drawTime(); saveSoon(); });
+  }
+
+  // ---------- 聯絡簿 ----------
+  const normDiary = (j) => ({ date: str(j.date), tag: str(j.tag, "一般") || "一般", content: str(j.content) });
+  const diary = () => listField("diaryEntries", true).map(normDiary);
+  let diaryDate = new Date();
+  function drawDiary() {
+    const T = M.diary, key = dateKey(diaryDate), isToday = key === today();
+    const all = diary(), day = all.filter((e) => e.date === key);
+    const d = diaryDate;
+    $("#manage-panel").innerHTML = `<section class="card">
+      <div class="row" style="justify-content:space-between">
+        <div class="row">
+          <button class="icon-btn" type="button" id="dy-prev" title="${esc(T.prev)}"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <b style="font-size:18px">${esc(fmt(T.date, { m: d.getMonth() + 1, d: d.getDate(), w: WEEK[(d.getDay() + 6) % 7] }))}</b>
+          <button class="icon-btn" type="button" id="dy-next" title="${esc(T.next)}"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          ${isToday ? "" : `<button class="btn btn-small btn-outline" type="button" id="dy-today">${esc(T.today)}</button>`}
+        </div>
+        <span class="muted">${esc(fmt(T.count, { n: day.length }))}</span>
+      </div>
+      <form class="row form-row" id="dy-add" style="margin-top:14px" autocomplete="off">
+        <input class="grow" name="v" placeholder="${esc(T.hint)}">
+        <button class="btn btn-small" type="submit">${esc(T.add)}</button>
+      </form>
+      ${day.length ? day.map((e, i) => `<div class="rule-row">
+          <b style="width:28px">${i + 1}.</b><span class="grow">${esc(e.content)}</span>
+          <button class="icon-btn" type="button" title="${esc(T.up)}" data-dy="up:${i}" ${i ? "" : "disabled"}><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+          <button class="icon-btn" type="button" title="${esc(T.down)}" data-dy="down:${i}" ${i < day.length - 1 ? "" : "disabled"}><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+          <button class="icon-btn" type="button" title="${esc(T.edit)}" data-dy="edit:${i}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+          <button class="icon-btn" type="button" title="${esc(T.del)}" data-dy="del:${i}"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+        </div>`).join("") : `<p class="muted center" style="padding:24px 0">${esc(T.empty)}</p>`}
+    </section>`;
+    const shift = (n) => { diaryDate = new Date(diaryDate.getFullYear(), diaryDate.getMonth(), diaryDate.getDate() + n); drawPanel(); };
+    $("#dy-prev").addEventListener("click", () => shift(-1));
+    $("#dy-next").addEventListener("click", () => shift(1));
+    const t = $("#dy-today"); if (t) t.addEventListener("click", () => { diaryDate = new Date(); drawPanel(); });
+    const form = $("#dy-add");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const v = fe(form, "v").value.trim();
+      if (!v) return;
+      if (await saveField("diaryEntries", [...diary(), { date: key, tag: "一般", content: v }])) { drawPanel(); fe($("#dy-add"), "v").focus(); }
+    });
+    $$("[data-dy]").forEach((b) => b.addEventListener("click", async () => {
+      const [act, k] = b.dataset.dy.split(":"), i = Number(k);
+      const list = diary(), idx = list.map((e, j) => (e.date === key ? j : -1)).filter((j) => j >= 0);
+      const at = idx[i];
+      if (at === undefined) return;
+      if (act === "del") { if (!confirm(T.delAsk)) return; list.splice(at, 1); }
+      else if (act === "up" || act === "down") {
+        const other = idx[act === "up" ? i - 1 : i + 1];
+        if (other === undefined) return;
+        [list[at], list[other]] = [list[other], list[at]];
+      } else if (act === "edit") {
+        const v = prompt(T.editAsk, list[at].content);
+        if (v === null || !v.trim()) return;
+        list[at] = { ...list[at], content: v.trim() };
+      }
+      if (await saveField("diaryEntries", list)) drawPanel();
+    }));
+  }
+
+  // ---------- 評分：classes/{班級}/ratings（大屏下課時老師按的星星） ----------
+  function watchRatings(id0) {
+    return classRef(id0).collection("ratings").orderBy("at", "desc").limit(500).onSnapshot((snap) => {
+      if (!cls || cls.id !== id0) return;
+      cls.ratings = snap.docs.map((d) => ({ docId: d.id, ...d.data() }));
+      liveRedraw();
+    }, (e) => { console.warn("[manage] ratings watch failed", e); if (cls && cls.id === id0) { cls.ratings = []; liveRedraw(); } });
+  }
+  function drawRating() {
+    const T = M.rating, list = cls.ratings;
+    if (!list) { $("#manage-panel").innerHTML = `<section class="card"><p class="muted center">${esc(M.loading)}</p></section>`; return; }
+    if (!list.length) { $("#manage-panel").innerHTML = `<section class="card"><p class="muted center" style="padding:30px 0">${esc(T.empty)}</p></section>`; return; }
+    const stars = (r) => (typeof r.stars === "number" ? Math.round(r.stars) : 0);
+    const avgOf = (a) => a.reduce((s, r) => s + stars(r), 0) / a.length;
+    const bySub = {}, byDate = {};
+    list.forEach((r) => { (bySub[str(r.subject)] = bySub[str(r.subject)] || []).push(r); (byDate[str(r.date)] = byDate[str(r.date)] || []).push(r); });
+    const subs = Object.entries(bySub).sort((a, b) => avgOf(b[1]) - avgOf(a[1]));
+    const starRow = (n) => `<span class="stars">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? "on" : ""}">★</i>`).join("")}</span>`;
+    const dateLabel = (k) => { const p = k.split("-").map(Number); if (p.length < 3) return k; const dd = new Date(p[0], p[1] - 1, p[2]); return fmt(M.diary.date, { m: p[1], d: p[2], w: WEEK[(dd.getDay() + 6) % 7] }); };
+    $("#manage-panel").innerHTML = `<section class="card">
+      <div class="rate-cards">
+        <div class="rate-card main"><small>${esc(T.total)}</small><b>${avgOf(list).toFixed(1)}</b><small>${esc(fmt(T.count, { n: list.length }))}</small></div>
+        ${subs.map(([s, a]) => `<div class="rate-card"><small>${esc(s || T.noSubject)}</small><b>${avgOf(a).toFixed(1)}</b><small>${esc(fmt(T.count, { n: a.length }))}</small></div>`).join("")}
+      </div>
+    </section>
+    ${Object.keys(byDate).sort().reverse().map((k) => `<section class="card" style="margin-top:16px">
+      <h3>${esc(dateLabel(k))}</h3>
+      ${byDate[k].sort((a, b) => int(a.lesson, 0) - int(b.lesson, 0)).map((r) => `<div class="rule-row">
+        <b style="width:72px">${esc(fmt(M.schedule.lesson, { n: int(r.lesson, 0) + 1 }))}</b>
+        <span class="grow">${esc(str(r.subject))}</span>${starRow(stars(r))}
+        <button class="icon-btn" type="button" title="${esc(T.del)}" data-rt="${esc(r.docId)}"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+      </div>`).join("")}
+    </section>`).join("")}`;
+    $$("[data-rt]").forEach((b) => b.addEventListener("click", async () => {
+      if (!confirm(T.delAsk)) return;
+      try { await classRef(cls.id).collection("ratings").doc(b.dataset.rt).delete(); }
+      catch (e) { CA.toast(fmt(M.saveFail, { e: e.message || e })); }
+    }));
+  }
+
   // ---------- 設定：班級資訊、大屏顯示 ----------
   function drawSettings() {
     const a = cls.app, V = M.display, look = cls.look;
@@ -637,7 +931,7 @@
   }
 
   /** 登出或換帳號時清掉，下次重新讀 */
-  function reset() { stopWatch(); cls = null; picked = null; }
+  function reset() { stopWatch(); cls = null; picked = null; timeRows = null; }
 
   window.ClassManage = { open, reset };
 })();

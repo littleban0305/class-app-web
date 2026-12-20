@@ -739,3 +739,27 @@ button.roster-row:hover { border-color: rgba(255,216,3,.5); }
 .rule-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 4px 4px 4px 14px; border: 1px solid var(--line); border-radius: 10px; }
 .form-row input { font: 400 15px var(--font); color: var(--text); padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); min-width: 160px; }
 .form-row input:focus { outline: none; border-color: var(--accent); }
+
+/* 班級管理 Phase 4：課表、時間、聯絡簿、評分 */
+.sched-list { display: grid; gap: 6px; margin-top: 12px; }
+.sched-row { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font: 400 15px var(--font); text-align: left; cursor: pointer; }
+.sched-row:hover { border-color: rgba(255,216,3,.5); }
+.sched-row .grow { display: flex; flex-direction: column; gap: 2px; }
+.sched-no { display: flex; flex-direction: column; width: 96px; flex: 0 0 auto; }
+.sched-no small { color: var(--muted); font-size: 12px; }
+.sched-edit { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; }
+.pill { display: inline-block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); font-size: 14px; }
+.time-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.time-row input, .time-row select { font: 400 15px var(--font); color: var(--text); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.time-row input.t { width: 76px; text-align: center; }
+.time-row input.grow { min-width: 160px; }
+.time-row input.bad { border-color: #ff8a8a; }
+.time-row input:focus, .time-row select:focus { outline: none; border-color: var(--accent); }
+.icon-btn:disabled { opacity: .3; cursor: default; }
+.stars i { font-style: normal; font-size: 20px; color: var(--line); }
+.stars i.on { color: #ffc400; }
+.rate-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.rate-card { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+.rate-card.main { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.rate-card b { font-size: 30px; line-height: 1.1; }
+.rate-card small { font-size: 13px; opacity: .8; }

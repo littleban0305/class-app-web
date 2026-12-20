@@ -1,4 +1,4 @@
-// 班級軟體網站 v0.9.87
+// 班級軟體網站 v0.9.88
 // 頁面用網址 # 切換（跟 ShareACC 一樣一頁式），Firebase 用 compat 版
 (() => {
   const C = window.CONTENT;

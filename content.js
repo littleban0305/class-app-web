@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.87",
+  version: "v0.9.88",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -216,8 +216,8 @@ window.CONTENT = {
     joinFail: "連不上班級資料：{e}",
     expired: "方案已到期，續約後才能管理班級",
     oldHint: "還沒搬到網站的功能，暫時在舊版教師後台：",
-    tabs: { roster: "名單", seats: "座位", attendance: "簽到", settings: "設定", appearance: "外觀" },
-    close: "關閉",
+    tabs: { roster: "名單", seats: "座位", attendance: "簽到", schedule: "課表", time: "時間", diary: "聯絡簿", rating: "評分", settings: "設定", appearance: "外觀" },
+    close: "關閉", cancel: "取消", save: "儲存",
     roster: {
       add: "新增學生", count: "共 {n} 人　男 {b}　女 {g}", empty: "還沒有學生",
       head: ["座號", "姓名", "性別", "職位", "備註"], vacant: "空位",
@@ -239,6 +239,31 @@ window.CONTENT = {
       title: "登記紀錄", desc: "任課老師上課時在大屏按的", bad: "不乖", late: "遲到",
       ranges: [[1, "今天"], [7, "最近 7 天"]], empty: "沒有登記",
       del: "刪除", delAsk: "確定要刪除這筆登記嗎？"
+    },
+    schedule: {
+      days: ["週一", "週二", "週三", "週四", "週五"], lesson: "第 {n} 節", addSubject: "點選新增科目",
+      count: "{d}・共 {n} 節課", addDay: "這天新增一節", removeDay: "移除這天最後一節",
+      addAll: "全週加一節", removeAll: "全週移除最後一節", removeAllAsk: "確定要移除整週的第 {n} 節嗎？",
+      hint: "點一節課可以改科目、老師和時間。同一節的上下課時間會整週一起改。",
+      editTitle: "{d}・第 {n} 節", subject: "科目", teacher: "老師名稱", start: "開始時間", end: "結束時間",
+      timeHint: "時間格式 08:00；這節的時間會套用到週一到週五", badTime: "時間格式要像 08:00"
+    },
+    time: {
+      todayTitle: "今天的上課時間（來自課表）", noLesson: "今天課表沒有排課", lessonPill: "第 {n} 節　{s}–{e}　{sub}",
+      title: "特殊顯示", desc: "不是上課的時段（例如早自習、午休、打掃），大屏會顯示這裡的文字，黃色按鈕照這裡設定。簽到時段的黃色按鈕要選「打開簽到頁」。",
+      add: "新增時段", defaults: "加入預設時段", empty: "還沒有特殊顯示", start: "開始", end: "結束", text: "大屏顯示文字",
+      button: "黃色按鈕", del: "刪除這個時段", saving: "儲存中…", saved: "已儲存，大屏幾秒內會更新",
+      partial: "已儲存；有 {n} 個時段還沒填完整（時間格式 08:00、要有文字），填好就會自動存",
+      actions: { minimize: "開始上課（最小化）", attendance: "打開簽到頁", diary: "打開聯絡簿", schedule: "打開課表", pick: "開始選號", none: "不顯示按鈕" }
+    },
+    diary: {
+      date: "{m} 月 {d} 日　星期{w}", prev: "前一天", next: "後一天", today: "回到今天", count: "{n} 項",
+      hint: "輸入聯絡簿內容，按 Enter 新增", add: "新增", empty: "這天還沒有聯絡簿",
+      up: "往上", down: "往下", edit: "修改", del: "刪除", editAsk: "修改聯絡簿內容", delAsk: "確定要刪除這一項嗎？"
+    },
+    rating: {
+      total: "總平均", count: "{n} 節", noSubject: "（沒有科目）", empty: "還沒有評分紀錄（下課時老師在大屏按星星就會出現在這裡）",
+      del: "刪除", delAsk: "刪除這筆評分？"
     },
     saveFail: "儲存失敗：{e}",
     saved: "已儲存，大屏幾秒內會更新",
