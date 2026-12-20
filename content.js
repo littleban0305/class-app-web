@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.88",
+  version: "v0.9.89",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -264,6 +264,16 @@ window.CONTENT = {
     rating: {
       total: "總平均", count: "{n} 節", noSubject: "（沒有科目）", empty: "還沒有評分紀錄（下課時老師在大屏按星星就會出現在這裡）",
       del: "刪除", delAsk: "刪除這筆評分？"
+    },
+    imp: {
+      title: "匯入備份", desc: "選 App「設定 → 匯出資料」存下來的 .json 檔，把座位、課表、時間、聯絡簿、簽到、登記搬到這個班（蓋章、懲罰、獎勵、政策、教材路徑不會搬）。",
+      pick: "選擇備份檔（.json）", bad: "這不是班級軟體的備份檔",
+      parts: { seats: "座位＋名單", scheduleEntries: "課表", timePeriods: "時間（特殊顯示）", diaryEntries: "聯絡簿",
+        autoNotices: "自動大屏通知", attendanceRecords: "簽到紀錄", studentRecords: "登記紀錄（不乖、遲到）" },
+      count: "{n} 筆", warn: "勾選的項目會整個蓋掉這個班原本的資料，不能復原。",
+      go: "開始匯入", ask: "確定要匯入 {n} 項？這個班原本的這些資料會被蓋掉。",
+      doing: "正在匯入：{t}…", notReady: "紀錄還沒讀完，請重新整理後再試一次", fail: "匯入失敗，請檢查網路後再試",
+      done: "匯入完成，大屏幾秒內會更新"
     },
     saveFail: "儲存失敗：{e}",
     saved: "已儲存，大屏幾秒內會更新",

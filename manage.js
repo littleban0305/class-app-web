@@ -1,4 +1,4 @@
-// 班級管理（#manage?c=班級代碼&t=分頁）v0.9.88
+// 班級管理（#manage?c=班級代碼&t=分頁）v0.9.89
 // 取代原本的 Flutter 教師後台，分階段搬過來。讀寫的資料格式跟大屏 App（class_app）完全一樣：
 // - classes/{班級}：公開資料（大屏看的），寫的時候只 merge 有改的欄位
 // - classes/{班級}/private/state：教師完整資料，一樣只 merge 有改的欄位
@@ -825,6 +825,93 @@
     }));
   }
 
+
+  // ---------- 匯入備份：讀 App「匯出資料」的 JSON，寫進這個班（只搬通用資料，729 專屬的不搬） ----------
+  const IMPORT_PARTS = ["seats", "scheduleEntries", "timePeriods", "diaryEntries", "autoNotices", "attendanceRecords", "studentRecords"];
+  const REG_KEEP = new Set(["秩序不佳", "秩序", "晚進教室"]);
+  let importData = null; // { name, parts: {key: list} }
+  function parseBackup(raw) {
+    const arr = (k) => (Array.isArray(raw[k]) ? raw[k].filter((x) => x && typeof x === "object") : []);
+    return {
+      seats: arr("seats").map(normSeat),
+      scheduleEntries: arr("scheduleEntries").map(normLesson),
+      timePeriods: arr("timePeriods").map(normPeriod),
+      diaryEntries: arr("diaryEntries").map(normDiary),
+      autoNotices: arr("autoNotices"),
+      attendanceRecords: arr("attendanceRecords"),
+      studentRecords: arr("studentRecords").map(normRecord).filter((r) => r.id && REG_KEEP.has(r.type))
+    };
+  }
+  function importCard() {
+    const I = M.imp;
+    if (!importData) return `<section class="card">
+        <h3>${esc(I.title)}</h3>
+        <p class="muted small">${esc(I.desc)}</p>
+        <button class="btn btn-outline" type="button" id="imp-pick">${esc(I.pick)}</button>
+        <input type="file" id="imp-file" accept=".json,application/json" hidden>
+        <p class="msg" id="imp-msg"></p>
+      </section>`;
+    return `<section class="card">
+        <h3>${esc(I.title)}</h3>
+        <p class="small"><b>${esc(importData.name)}</b></p>
+        <form class="form" id="imp-form">
+          ${IMPORT_PARTS.map((k) => `<label class="check"><input type="checkbox" name="${k}" ${importData.parts[k].length ? "checked" : "disabled"}>
+            ${esc(I.parts[k])}（${esc(fmt(I.count, { n: importData.parts[k].length }))}）</label>`).join("")}
+          <p class="muted small">${esc(I.warn)}</p>
+          <p class="msg" id="imp-msg"></p>
+          <div class="row">
+            <button class="btn btn-outline btn-small" type="button" id="imp-cancel">${esc(M.cancel)}</button>
+            <button class="btn btn-small" type="submit" id="imp-go">${esc(I.go)}</button>
+          </div>
+        </form>
+      </section>`;
+  }
+  function bindImport() {
+    const I = M.imp, pick = $("#imp-pick");
+    if (pick) {
+      pick.addEventListener("click", () => $("#imp-file").click());
+      $("#imp-file").addEventListener("change", async (ev) => {
+        const file = ev.target.files[0]; ev.target.value = "";
+        if (!file) return;
+        try {
+          const raw = JSON.parse(await file.text());
+          if (!raw || typeof raw !== "object" || !Array.isArray(raw.seats)) throw new Error(I.bad);
+          importData = { name: file.name, parts: parseBackup(raw) };
+          drawSettings();
+        } catch (e) { $("#imp-msg").textContent = e.message === I.bad ? I.bad : `${I.bad}（${e.message || e}）`; }
+      });
+      return;
+    }
+    const f = $("#imp-form");
+    if (!f) return;
+    $("#imp-cancel").addEventListener("click", () => { importData = null; drawSettings(); });
+    f.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const chosen = IMPORT_PARTS.filter((k) => f.elements.namedItem(k).checked);
+      if (!chosen.length || !confirm(fmt(I.ask, { n: chosen.length }))) return;
+      const msg = $("#imp-msg"), go = $("#imp-go");
+      go.disabled = true;
+      try {
+        if (chosen.some((k) => k === "attendanceRecords" || k === "studentRecords") && !REC.ready) {
+          msg.textContent = M.loading;
+          for (let i = 0; i < 50 && !REC.ready; i++) await new Promise((r) => setTimeout(r, 200));
+          if (!REC.ready) throw new Error(I.notReady);
+        }
+        for (const k of chosen) {
+          msg.textContent = fmt(I.doing, { t: I.parts[k] });
+          const list = importData.parts[k];
+          if (k === "seats") { if (!(await saveSeats(list))) throw new Error(I.fail); }
+          else if (k === "attendanceRecords" || k === "studentRecords") await writeField(k, list);
+          else if (!(await saveField(k, list))) throw new Error(I.fail);
+        }
+        importData = null;
+        timeRows = null;
+        CA.toast(I.done);
+        drawSettings();
+      } catch (e) { msg.textContent = e.message || String(e); go.disabled = false; }
+    });
+  }
+
   // ---------- 設定：班級資訊、大屏顯示 ----------
   function drawSettings() {
     const a = cls.app, V = M.display, look = cls.look;
@@ -850,7 +937,9 @@
           </label>
         </form>
       </section>
+      ${importCard()}
     </div>`;
+    bindImport();
 
     const form = $("#display-form");
     form.dark.addEventListener("change", () => saveLook({ darkMode: form.dark.checked }));
@@ -931,7 +1020,7 @@
   }
 
   /** 登出或換帳號時清掉，下次重新讀 */
-  function reset() { stopWatch(); cls = null; picked = null; timeRows = null; }
+  function reset() { stopWatch(); cls = null; picked = null; timeRows = null; importData = null; }
 
   window.ClassManage = { open, reset };
 })();
