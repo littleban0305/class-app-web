@@ -730,3 +730,38 @@ button.roster-row:hover { border-color: rgba(255,216,3,.5); }
 .att-card b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .att-card:not(.on) b { color: var(--muted); }
 .att-card span { font-size: 13px; color: var(--muted); } .att-card span.ok { color: #4fc3b8; } .att-card span.late { color: #ffaa44; }
+
+/* 班級管理 Phase 3：加扣章、紀錄、懲罰與獎勵、政策 */
+.grow { flex: 1 1 auto; min-width: 0; }
+.chip-sep { width: 1px; align-self: stretch; margin: 0 4px; background: var(--line); }
+.tag { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; font: 700 12px var(--font); font-style: normal; background: var(--surface-2); color: var(--muted); vertical-align: 1px; }
+.tag.plus { background: rgba(79,195,120,.16); color: #5fd38a; }
+.tag.minus { background: rgba(255,120,120,.16); color: #ff8a8a; }
+.tag.swap { background: rgba(255,216,3,.14); color: var(--accent); }
+.stamp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 16px; }
+.stamp-card { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); color: var(--text); font: 400 14px var(--font); text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.stamp-card.boy { background: rgba(110,160,255,.16); }
+.stamp-card.girl { background: rgba(255,130,170,.16); }
+.stamp-card:hover { border-color: rgba(255,216,3,.35); }
+.stamp-card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.stamp-card b { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stamp-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.stamp-top small { color: var(--muted); }
+.stamp-top .tag { margin: 0; }
+.rec-list { display: grid; gap: 6px; margin-top: 16px; overflow-x: auto; }
+.rec-row { display: grid; grid-template-columns: 64px 110px minmax(160px, 1fr) 100px; gap: 10px; align-items: center; min-width: 480px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font: 400 14px var(--font); text-align: left; cursor: pointer; }
+button.rec-row:hover { border-color: rgba(255,216,3,.35); }
+.rec-head { background: transparent; border-color: transparent; color: var(--muted); font-size: 13px; cursor: default; padding-top: 0; padding-bottom: 0; }
+.rec-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-time { text-align: right; }
+.rule-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 4px 4px 4px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.form-row input { font: 400 15px var(--font); color: var(--text); padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); min-width: 160px; }
+.form-row input:focus { outline: none; border-color: var(--accent); }
+.delta-num { min-width: 48px; text-align: center; font: 800 24px var(--font); }
+.delta-num.plus { color: #5fd38a; } .delta-num.minus { color: #ff8a8a; }
+.policy-text { display: block; width: 100%; box-sizing: border-box; min-height: 420px; margin-top: 14px; padding: 14px 16px; resize: vertical; font: 400 17px/1.8 "DFKai-SB", "BiauKai", "Kaiti TC", "標楷體", var(--font); color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 14px; }
+.policy-text:focus { outline: none; border-color: var(--accent); }
+.policy-paper { padding: 28px 36px; border-radius: 6px; background: #fffffe; color: #1a1a1a; font: 400 17px/1.8 "DFKai-SB", "BiauKai", "Kaiti TC", "標楷體", serif; }
+.policy-paper h2 { margin: 0 0 18px; text-align: center; font-size: 26px; }
+.policy-paper h3 { margin: 16px 0 4px; font-size: 19px; }
+.policy-paper ol { margin: 0; padding-left: 2em; }
