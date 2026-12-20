@@ -8,7 +8,7 @@
 | content.js | 網站上所有文字、方案價格（改文案只改這裡） |
 | styles.css | 外觀（跟大屏同色系） |
 | app.js | 切換頁面、登入、申請、審核 |
-| manage.js | 班級管理（#manage）：取代 Flutter 教師後台，讀寫格式跟大屏 App 一樣（名單、座位、簽到、加扣章、紀錄、懲罰與獎勵、政策、設定、外觀） |
+| manage.js | 班級管理（#manage）：取代 Flutter 教師後台，讀寫格式跟大屏 App 一樣（名單、座位、簽到、加扣章、懲罰與獎勵、設定、外觀） |
 | firebase-config.js | Firebase 設定、管理網址、下載網址 |
 | firestore.rules | 完整的 Firestore 規則（大屏 App＋官網），放到 class_app 資料夾部署 |
 

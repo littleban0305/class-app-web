@@ -216,36 +216,17 @@ window.CONTENT = {
     joinFail: "連不上班級資料：{e}",
     expired: "方案已到期，續約後才能管理班級",
     oldHint: "還沒搬到網站的功能，暫時在舊版教師後台：",
-    tabs: { roster: "名單", seats: "座位", attendance: "簽到", stamp: "加扣章", records: "紀錄", rules: "懲罰與獎勵", policy: "政策", settings: "設定", appearance: "外觀" },
+    tabs: { roster: "名單", seats: "座位", attendance: "簽到", stamp: "加扣章", rules: "懲罰與獎勵", settings: "設定", appearance: "外觀" },
     stamp: {
       pick: "點同學來選擇（可以多選）", picked: "已選 {n} 人", all: "全選", none: "取消全選",
-      plus: "蓋章", minus: "扣章", score: "{n} 章", minusTotal: "累積扣章 {n}", warn: "反省單",
+      plus: "蓋章", minus: "扣章", score: "{n} 章", minusTotal: "累積扣章 {n}",
       done: "已幫 {n} 位同學{t}", noStudents: "請先在「名單」填入同學姓名"
-    },
-    records: {
-      title: "蓋章紀錄", add: "新增紀錄", clear: "全部刪除",
-      periods: ["今天", "本週", "全部"], allTypes: "全部類型", types: ["蓋章", "扣章", "兌換"],
-      head: ["座號", "姓名", "類型・備註", "時間"],
-      empty: "還沒有任何紀錄，按「新增紀錄」開始登記", noMatch: "這個篩選條件下沒有紀錄",
-      detail: "詳細資料", type: "類型", note: "備註", time: "時間", nowScore: "目前分數", total: "累計紀錄", count: "{n} 筆",
-      edit: "編輯", editTitle: "編輯 {name} 的紀錄", del: "刪除", delAsk: "刪除這筆紀錄？（蓋章／扣章會自動退回章數）",
-      cancel: "取消", save: "儲存", close: "關閉",
-      clearTitle: "刪除全部蓋章紀錄？", clearBody: "會刪掉 {n} 筆蓋章／扣章／兌換紀錄，刪了不能復原。（不乖、遲到等登記不會刪）",
-      clearScores: "所有同學的章數也一起歸零", clearGo: "全部刪除", cleared: "已刪除 {n} 筆蓋章紀錄{z}", zeroed: "，章數已歸零",
-      newTitle: "新增紀錄", formManager: "管理者登記表", formOfficer: "重要幹部登記表", officer: "幹部名稱",
-      student: "座號", reason: "事件 / 理由", choose: "請選擇", delta: "章數調整",
-      signer: "管理者簽名（必填）", witness: "證人（選填）", noteNeed: "理由（必填）", noteOpt: "備註（選填）",
-      rule: "注意：所有加扣章皆須登記，尚未登記者則不列入計算。", submit: "登記", needAll: "請把必填的欄位填完",
-      managerTag: "管理者", witnessTag: "證人：", signerTag: "管理者："
     },
     rules: {
       punish: "懲罰抽籤", punishHint: "新增一支籤，例如：掃走廊一週", reward: "兌換獎勵", rewardHint: "獎勵名稱，例如：免寫一次作業",
       add: "新增", empty: "還沒有項目", edit: "修改", del: "刪除", cost: "{n} 章", costLabel: "需要幾個章",
-      editPunish: "修改懲罰", editReward: "修改獎勵", rewardName: "獎勵名稱", less: "少一章", more: "多一章"
-    },
-    policy: {
-      hint: "第一行是標題；「一、」「二、」開頭的行是段落標題；其他每一行是一條規定。改完會自動儲存並同步到大屏。",
-      clear: "清空", clearAsk: "清空政策？清空後大屏就不會顯示「政策」按鈕。", preview: "預覽", saving: "儲存中…", saved: "已儲存"
+      editPunish: "修改懲罰", editReward: "修改獎勵", rewardName: "獎勵名稱", less: "少一章", more: "多一章",
+      cancel: "取消", save: "儲存", close: "關閉"
     },
     roster: {
       add: "新增學生", count: "共 {n} 人　男 {b}　女 {g}", empty: "還沒有學生",

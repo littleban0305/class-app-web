@@ -13,9 +13,9 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = CA.esc;
   const fmt = (t, o) => t.replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ""));
-  const TABS = ["roster", "seats", "attendance", "stamp", "records", "rules", "policy", "settings", "appearance"];
+  const TABS = ["roster", "seats", "attendance", "stamp", "rules", "settings", "appearance"];
   /** 這幾頁收到雲端更新（大屏簽到、加減章、送件）時自動重畫 */
-  const LIVE_TABS = ["roster", "seats", "attendance", "stamp", "records"];
+  const LIVE_TABS = ["roster", "seats", "attendance", "stamp"];
 
   let cls = null; // { id, app, pub, priv, look }
   let tab = "roster";
@@ -111,8 +111,6 @@
   const two = (n) => String(n).padStart(2, "0");
   const dateKey = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
   const timeKey = (d) => `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
-  /** 跟 App 一樣的週一（本週開始） */
-  const weekStart = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
   let idSeq = 0;
   /** 紀錄 id：跟 App 一樣是「微秒」數字字串 */
   const newId = () => String(Date.now() * 1000 + (idSeq++ % 1000));
@@ -215,26 +213,12 @@
       if (n) await batch.commit();
     } catch (e) { console.warn("[manage] archive failed", e); }
   }
-  /** 送件匣裡的件也刪掉，不然會再被收回來 */
-  async function deleteSubmissions(ids) {
-    ids.forEach((x) => REC.deleted.add(x));
-    for (let i = 0; i < ids.length; i += 20) {
-      await Promise.all(ids.slice(i, i + 20).map((x) => classRef(cls.id).collection("submissions").doc(x).delete().catch(() => {})));
-    }
-  }
-
-  /** 加減章：公開 seatScores 用 increment（大屏同時加章也不會蓋掉），私有 seats 一起更新。
-   *  deltas = {座號: 數量}；absolute(seat) 有給的話改成直接設定成這個數（全部歸零用） */
-  async function adjustScores(deltas, absolute) {
+  /** 加減章：公開 seatScores 用 increment（大屏同時加章也不會蓋掉），私有 seats 一起更新。deltas = {座號: 數量} */
+  async function adjustScores(deltas) {
     const scores = cls.pub.seatScores && typeof cls.pub.seatScores === "object" ? cls.pub.seatScores : {};
     const seats = seatsNow(), patch = {};
     seats.forEach((s) => {
       const n = s.number;
-      if (absolute) {
-        s.score = absolute(s);
-        if (n.trim() && n === n.trim()) patch[n] = { score: s.score, chineseScore: s.chineseScore };
-        return;
-      }
       const d = deltas[n]; if (!d) return;
       patch[n] = n in scores && typeof (scores[n] || {}).score === "number" ? { score: fv().increment(d) } : { score: s.score + d, chineseScore: s.chineseScore };
       s.score += d;
@@ -331,8 +315,8 @@
   }
 
   function drawPanel() {
-    ({ roster: drawRoster, seats: drawSeats, attendance: drawAttendance, stamp: drawStamp, records: drawRecords, rules: drawRules,
-       policy: drawPolicy, settings: drawSettings, appearance: drawAppearance })[tab]();
+    ({ roster: drawRoster, seats: drawSeats, attendance: drawAttendance, stamp: drawStamp, rules: drawRules,
+       settings: drawSettings, appearance: drawAppearance })[tab]();
   }
   function stopWatch() { unsubs.forEach((u) => { try { u(); } catch (e) { /* 已經取消 */ } }); unsubs = []; }
   /** 雲端有更新：正在看的是即時分頁、沒有開著視窗、沒有選到座位，才重畫（不打斷操作） */
@@ -548,7 +532,7 @@
     wrap.className = "modal-backdrop"; wrap.id = "manage-modal";
     wrap.innerHTML = `<section class="modal" role="dialog" aria-modal="true" style="width:min(${width || 460}px,100%)">
       <header class="modal-head"><h2>${esc(title)}</h2>
-        <button class="icon-btn" type="button" data-close aria-label="${esc(M.records.close)}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <button class="icon-btn" type="button" data-close aria-label="${esc(M.rules.close)}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
       <div class="modal-body">${body}</div></section>`;
     document.body.appendChild(wrap);
     const close = () => { wrap.remove(); if (onClose) onClose(); else drawPanel(); };
@@ -557,7 +541,6 @@
   }
   /** 表單欄位（用 namedItem，避免跟 form 本身的屬性撞名） */
   const fe = (f, n) => f.elements.namedItem(n);
-  const tagClass = (t) => (t === "蓋章" ? "plus" : t === "扣章" ? "minus" : t === "兌換" ? "swap" : "");
 
   // ---------- 加扣章：點選同學、一次蓋章／扣章 ----------
   const stampSel = new Set(); // 選到的座號（用座號記，雲端更新重畫也不會跑掉）
@@ -579,7 +562,7 @@
       ${seats.length ? `<div class="stamp-grid">${seats.map((s) => {
         const m = minusOf(s.number), on = stampSel.has(s.number);
         return `<button class="stamp-card ${genderClass(s.gender)} ${on ? "on" : ""}" type="button" data-n="${esc(s.number)}">
-          <span class="stamp-top"><small>${esc(s.number)}</small>${m >= 5 ? `<em class="tag minus">${esc(S.warn)}</em>` : on ? `<em class="tag plus">✓</em>` : ""}</span>
+          <span class="stamp-top"><small>${esc(s.number)}</small>${on ? `<em class="tag plus">✓</em>` : ""}</span>
           <b>${esc(s.name)}</b>
           <span class="stamp-top"><strong>${esc(fmt(S.score, { n: s.score }))}</strong><small class="muted">${esc(fmt(S.minusTotal, { n: m }))}</small></span>
         </button>`;
@@ -605,208 +588,6 @@
       stampBusy = false;
       if (tab === "stamp") drawPanel();
     }));
-  }
-
-  // ---------- 紀錄：蓋章／扣章／兌換 ----------
-  const STAMP_TYPES = ["蓋章", "扣章", "兌換"];
-  let recPeriod = 1, recType = "";
-  function drawRecords() {
-    const R = M.records, all = studentRecords();
-    const now = new Date(), tk = dateKey(now), wk = dateKey(weekStart(now));
-    const at = (r) => `${r.date} ${r.time}`;
-    const list = all.filter((r) => STAMP_TYPES.includes(r.type) && (!recType || r.type === recType)
-      && (recPeriod !== 0 || r.date === tk) && (recPeriod !== 1 || r.date >= wk))
-      .sort((a, b) => (at(b) > at(a) ? 1 : at(b) < at(a) ? -1 : 0));
-    const short = (r) => `${r.date.length >= 10 ? r.date.slice(5).replace("-", "/") : r.date.replace(/-/g, "/")} ${r.time.slice(0, 5)}`;
-    $("#manage-panel").innerHTML = `<section class="card">
-      <div class="row">
-        <h3 class="grow" style="margin:0">${esc(R.title)}</h3>
-        <button class="btn btn-small btn-danger" type="button" id="rec-clear">${esc(R.clear)}</button>
-        <button class="btn btn-small" type="button" id="rec-add">＋ ${esc(R.add)}</button>
-      </div>
-      <div class="chips" style="margin-top:14px">
-        ${R.periods.map((t, k) => `<label class="chip"><input type="radio" name="rec-p" value="${k}" ${k === recPeriod ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}
-        <span class="chip-sep"></span>
-        <label class="chip"><input type="radio" name="rec-t" value="" ${!recType ? "checked" : ""}><span>${esc(R.allTypes)}</span></label>
-        ${R.types.map((t, k) => `<label class="chip"><input type="radio" name="rec-t" value="${esc(STAMP_TYPES[k])}" ${recType === STAMP_TYPES[k] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}
-      </div>
-      ${list.length ? `<div class="rec-list">
-        <div class="rec-row rec-head">${R.head.map((h) => `<span>${esc(h)}</span>`).join("")}</div>
-        ${list.map((r) => `<button class="rec-row" type="button" data-id="${esc(r.id)}">
-          <span>${esc(r.studentNumber)}</span><span class="strong">${esc(r.studentName)}</span>
-          <span class="rec-note"><em class="tag ${tagClass(r.type)}">${esc(r.type)}</em>${esc(r.note)}</span>
-          <span class="muted small rec-time">${esc(short(r))}</span>
-        </button>`).join("")}
-      </div>` : `<p class="muted center" style="padding:30px 0">${esc(all.some((r) => STAMP_TYPES.includes(r.type)) ? R.noMatch : R.empty)}</p>`}
-    </section>`;
-    $$("input[name=rec-p]").forEach((x) => x.addEventListener("change", () => { recPeriod = Number(x.value); drawPanel(); }));
-    $$("input[name=rec-t]").forEach((x) => x.addEventListener("change", () => { recType = x.value; drawPanel(); }));
-    $$(".rec-row[data-id]").forEach((b) => b.addEventListener("click", () => recordDetail(b.dataset.id)));
-    $("#rec-add").addEventListener("click", newRecordDialog);
-    $("#rec-clear").addEventListener("click", clearAllDialog);
-  }
-
-  function recordDetail(id) {
-    const R = M.records, all = studentRecords(), r = all.find((x) => x.id === id);
-    if (!r) return;
-    const seat = seatsNow().find((s) => s.number === r.studentNumber);
-    const count = all.filter((x) => x.studentNumber === r.studentNumber && STAMP_TYPES.includes(x.type)).length;
-    const m = modal(R.detail, `
-      <h3 style="margin:0 0 10px">${esc(r.studentNumber)}　${esc(r.studentName)}</h3>
-      <ul class="kv-list">
-        <li><span>${esc(R.type)}</span><strong><em class="tag ${tagClass(r.type)}">${esc(r.type)}</em></strong></li>
-        <li><span>${esc(R.note)}</span><strong style="text-align:right">${esc(r.note || "—")}</strong></li>
-        <li><span>${esc(R.time)}</span><strong>${esc(r.date.replace(/-/g, "/"))} ${esc(r.time)}</strong></li>
-        ${seat ? `<li><span>${esc(R.nowScore)}</span><strong style="font-size:22px">${seat.score}</strong></li>` : ""}
-        <li><span>${esc(R.total)}</span><strong>${esc(fmt(R.count, { n: count }))}</strong></li>
-      </ul>
-      <div class="row" style="justify-content:flex-end;margin-top:16px">
-        <button class="btn btn-small btn-danger" type="button" id="rd-del" style="margin-right:auto">${esc(R.del)}</button>
-        <button class="btn btn-small" type="button" id="rd-edit">${esc(R.edit)}</button>
-      </div>`, 440);
-    $("#rd-edit", m.wrap).addEventListener("click", () => { m.wrap.remove(); editRecordDialog(r); });
-    $("#rd-del", m.wrap).addEventListener("click", async () => {
-      if (!confirm(R.delAsk)) return;
-      try {
-        await deleteSubmissions([r.id]);
-        await writeField("studentRecords", studentRecords().filter((x) => x.id !== r.id));
-        // 刪掉蓋章／扣章紀錄時，章數自動退回（跟 App 一樣）
-        const undo = r.type === "蓋章" ? -1 : r.type === "扣章" ? 1 : 0;
-        if (undo && seat) await adjustScores({ [r.studentNumber]: undo });
-        m.close();
-      } catch (e) { CA.toast(fmt(M.saveFail, { e: e.message || e })); }
-    });
-  }
-
-  function editRecordDialog(r) {
-    const R = M.records;
-    const m = modal(fmt(R.editTitle, { name: r.studentName }), `<form class="form" id="re-form">
-      <label>${esc(R.type)}<select name="type">${STAMP_TYPES.map((t) => `<option ${t === r.type ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
-      <label>${esc(R.note)}<textarea name="note" rows="3">${esc(r.note)}</textarea></label>
-      <div class="row" style="justify-content:flex-end">
-        <button class="btn btn-small btn-outline" type="button" data-close>${esc(R.cancel)}</button>
-        <button class="btn btn-small" type="submit">${esc(R.save)}</button>
-      </div></form>`, 420);
-    const f = $("#re-form", m.wrap);
-    f.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const type = fe(f, "type").value, note = fe(f, "note").value.trim();
-      try {
-        const list = studentRecords().map((x) => (x.id === r.id ? { ...x, type, note } : x));
-        await writeField("studentRecords", list);
-        // 送件匣裡還有的話也改（已經封存就不用管）
-        classRef(cls.id).collection("submissions").doc(r.id).update({ type, note }).catch(() => {});
-        m.close();
-      } catch (err) { CA.toast(fmt(M.saveFail, { e: err.message || err })); }
-    });
-  }
-
-  function clearAllDialog() {
-    const R = M.records, n = studentRecords().filter((r) => STAMP_TYPES.includes(r.type)).length;
-    const m = modal(R.clearTitle, `<form class="form" id="rc-form">
-      <p style="margin:0">${esc(fmt(R.clearBody, { n }))}</p>
-      <label class="check"><input type="checkbox" name="zero" checked>${esc(R.clearScores)}</label>
-      <div class="row" style="justify-content:flex-end">
-        <button class="btn btn-small btn-outline" type="button" data-close>${esc(R.cancel)}</button>
-        <button class="btn btn-small btn-danger" type="submit">${esc(R.clearGo)}</button>
-      </div></form>`, 440);
-    const f = $("#rc-form", m.wrap);
-    f.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const zero = fe(f, "zero").checked;
-      try {
-        const all = studentRecords(), removed = all.filter((r) => STAMP_TYPES.includes(r.type)).map((r) => r.id);
-        removed.forEach((x) => REC.deleted.add(x));
-        await writeField("studentRecords", all.filter((r) => !STAMP_TYPES.includes(r.type)));
-        if (zero) await adjustScores({}, () => 0);
-        await deleteSubmissions(removed);
-        CA.toast(fmt(R.cleared, { n: removed.length, z: zero ? R.zeroed : "" }));
-        m.close();
-      } catch (err) { CA.toast(fmt(M.saveFail, { e: err.message || err })); }
-    });
-  }
-
-  // 蓋章登記表的事件／理由（跟 App 的 managerReasons、officerReasons 一樣）：[代號, 文字, 預設章數, 要填理由]
-  const MANAGER_REASONS = [
-    [1, "玩大屏", -1], [2, "罵髒話", -1], [3, "教室內奔跑", -1], [4, "幹部通報", -1, true], [5, "危險動作", -1],
-    [6, "上課趁教師尚未來時離開座位/聊天", -1], [7, "亂丟垃圾", -1], [8, "亂畫黑板", -1], [9, "教室內亂丟東西", -1],
-    [10, "早自習離開座位/聊天", -1], [11, "中午吃飯時間離開座位/聊天", -1], [12, "午休離開座位/聊天", -1], [13, "上課遲到", -1],
-    [14, "擾亂上課進度", -1], [15, "協助收拾講台/整理講台", 1], [16, "擦黑板(非打掃時間)", 1], [17, "幹部蓋章", 1, true], [18, "排長確實檢查作業", 1]
-  ];
-  const OFFICER_REASONS = {
-    "班長(正副)": [[1, "教師不在秩序不良", -1], [2, "上課遲到", -1]],
-    "事務(正副)": [[1, "值日生未擦黑板", -1], [2, "未準時交回條", -1]],
-    "聯絡簿長(正副)": [[1, "早自習結束前未交聯絡簿", -1]],
-    "設備(正副)": [[1, "亂畫黑板", -1], [2, "隨意使用籤筒", -1], [3, "破壞班上公物", -1], [4, "主動關冷氣與電扇(離開教室時)", 1]],
-    "午餐股長": [[1, "當周負責人未在12:05前抬餐進教室", -1], [2, "在有人未裝完時盛第二次飯", -1], [3, "多拿限制數量之食物", -1], [4, "協助打飯、放盛飯餐具", 1]],
-    "排長": [[1, "未寫功課", -1]]
-  };
-  const reasonLabel = (r) => `(${r[0]}) ${r[1]}`;
-
-  function newRecordDialog() {
-    const R = M.records;
-    const students = seatsNow().filter((s) => s.name.trim()).sort(bySeatNumber);
-    if (!students.length) { CA.toast(M.stamp.noStudents); return; }
-    const st = { officer: false, officerName: Object.keys(OFFICER_REASONS)[0], reason: null, delta: -1 };
-    const m = modal(R.newTitle, `<form class="form" id="nr-form" autocomplete="off"></form>`, 500);
-    const f = $("#nr-form", m.wrap);
-    const val = (n) => { const x = fe(f, n); return x ? x.value : ""; };
-    const keep = () => ({ student: val("student"), witness: val("witness"), signer: val("signer"), note: val("note") });
-    const render = (v) => {
-      const reasons = st.officer ? OFFICER_REASONS[st.officerName] : MANAGER_REASONS;
-      const need = st.reason && st.reason[3];
-      f.innerHTML = `
-        <div class="chips">
-          <label class="chip"><input type="radio" name="form-kind" value="0" ${!st.officer ? "checked" : ""}><span>${esc(R.formManager)}</span></label>
-          <label class="chip"><input type="radio" name="form-kind" value="1" ${st.officer ? "checked" : ""}><span>${esc(R.formOfficer)}</span></label>
-        </div>
-        ${st.officer ? `<label>${esc(R.officer)}<select name="officerName">${Object.keys(OFFICER_REASONS).map((k) => `<option ${k === st.officerName ? "selected" : ""}>${esc(k)}</option>`).join("")}</select></label>` : ""}
-        <label>${esc(R.student)}<select name="student"><option value="">${esc(R.choose)}</option>${students.map((s) => `<option value="${esc(s.number)}" ${v.student === s.number ? "selected" : ""}>${esc(s.number)}　${esc(s.name)}</option>`).join("")}</select></label>
-        <label>${esc(R.reason)}<select name="reason"><option value="">${esc(R.choose)}</option>${reasons.map((r, i) => `<option value="${i}" ${st.reason === r ? "selected" : ""}>${esc(reasonLabel(r))}</option>`).join("")}</select></label>
-        <div class="row"><b class="grow">${esc(R.delta)}</b>
-          <button class="btn btn-small btn-outline" type="button" data-d="-1" ${st.delta <= -2 ? "disabled" : ""}>－</button>
-          <b class="delta-num ${st.delta > 0 ? "plus" : "minus"}">${st.delta > 0 ? "+" : ""}${st.delta}</b>
-          <button class="btn btn-small btn-outline" type="button" data-d="1" ${st.delta >= 2 ? "disabled" : ""}>＋</button></div>
-        ${st.officer ? `<label>${esc(R.signer)}<input name="signer" value="${esc(v.signer)}"></label>` : `<label>${esc(R.witness)}<input name="witness" value="${esc(v.witness)}"></label>`}
-        <label>${esc(need ? R.noteNeed : R.noteOpt)}<textarea name="note" rows="2">${esc(v.note)}</textarea></label>
-        <p class="muted small" style="margin:0">${esc(R.rule)}</p>
-        <p class="msg" id="nr-msg" style="margin:0"></p>
-        <div class="row" style="justify-content:flex-end">
-          <button class="btn btn-small btn-outline" type="button" data-close>${esc(R.cancel)}</button>
-          <button class="btn btn-small" type="submit">${esc(R.submit)}</button>
-        </div>`;
-      $$("input[name=form-kind]", f).forEach((x) => x.addEventListener("change", () => { const v2 = keep(); st.officer = x.value === "1"; st.reason = null; render(v2); }));
-      const on = fe(f, "officerName");
-      if (on) on.addEventListener("change", () => { const v2 = keep(); st.officerName = on.value; st.reason = null; render(v2); });
-      const rs = fe(f, "reason");
-      rs.addEventListener("change", () => {
-        const v2 = keep();
-        st.reason = rs.value === "" ? null : reasons[Number(rs.value)];
-        if (st.reason) st.delta = st.reason[2];
-        render(v2);
-      });
-      $$("[data-d]", f).forEach((b) => b.addEventListener("click", () => {
-        const v2 = keep(), d = Number(b.dataset.d);
-        st.delta = d > 0 ? (st.delta === -1 ? 1 : st.delta + 1) : (st.delta === 1 ? -1 : st.delta - 1);
-        render(v2);
-      }));
-    };
-    render({ student: "", witness: "", signer: "", note: "" });
-    f.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const v = keep(), seat = students.find((s) => s.number === v.student), r = st.reason;
-      const note = v.note.trim(), witness = v.witness.trim(), signer = v.signer.trim();
-      if (!seat || !r || !st.delta || (r[3] && !note) || (st.officer && !signer)) { $("#nr-msg", f).textContent = R.needAll; return; }
-      const parts = [st.officer ? `[${st.officerName}]${reasonLabel(r)}` : `[${R.managerTag}]${reasonLabel(r)}`];
-      if (!st.officer && witness) parts.push(R.witnessTag + witness);
-      if (st.officer) parts.push(R.signerTag + signer);
-      if (note) parts.push(note);
-      try {
-        await addRecords([makeRecord(seat, st.delta > 0 ? "蓋章" : "扣章", `${parts.join("・")}（${st.delta > 0 ? "+" : ""}${st.delta}）`)]);
-        await adjustScores({ [seat.number]: st.delta });
-        m.close();
-      } catch (err) { $("#nr-msg", f).textContent = fmt(M.saveFail, { e: err.message || err }); }
-    });
   }
 
   // ---------- 懲罰抽籤、兌換獎勵 ----------
@@ -856,8 +637,8 @@
     }));
     $$("[data-edit]").forEach((b) => b.addEventListener("click", () => {
       const [k, i] = b.dataset.edit.split(":"), n = Number(i);
-      const btns = `<div class="row" style="justify-content:flex-end"><button class="btn btn-small btn-outline" type="button" data-close>${esc(M.records.cancel)}</button>
-          <button class="btn btn-small" type="submit">${esc(M.records.save)}</button></div>`;
+      const btns = `<div class="row" style="justify-content:flex-end"><button class="btn btn-small btn-outline" type="button" data-close>${esc(M.rules.cancel)}</button>
+          <button class="btn btn-small" type="submit">${esc(M.rules.save)}</button></div>`;
       if (k === "p") {
         const m = modal(U.editPunish, `<form class="form" id="ep"><input name="v" value="${esc(pun[n])}">${btns}</form>`, 420);
         const f = $("#ep", m.wrap); fe(f, "v").focus();
@@ -878,54 +659,6 @@
         });
       }
     }));
-  }
-
-  // ---------- 政策（大屏首頁「政策」顯示這份；空的就不顯示按鈕） ----------
-  let policyTimer = null;
-  const policyText = () => (typeof cls.priv.policyText === "string" ? cls.priv.policyText : typeof cls.pub.policyText === "string" ? cls.pub.policyText : "");
-  /** 跟 App 的 parsePolicy 一樣：第一行（不是「一、」開頭）是標題；「一、」開頭是段落標題；其他每行是一條 */
-  function parsePolicy(text) {
-    const lines = text.split("\n").map((x) => x.trim()).filter(Boolean);
-    const heading = /^[一二三四五六七八九十]+、/;
-    let title = "", start = 0;
-    if (lines.length && !heading.test(lines[0])) { title = lines[0]; start = 1; }
-    const sections = [];
-    lines.slice(start).forEach((l) => {
-      if (heading.test(l) || !sections.length) sections.push([heading.test(l) ? l : "", heading.test(l) ? [] : [l]]);
-      else sections[sections.length - 1][1].push(l);
-    });
-    return [title, sections];
-  }
-  async function savePolicy(v) {
-    clearTimeout(policyTimer); policyTimer = null;
-    const say = (t) => { const x = $("#pol-msg"); if (x) x.textContent = t; };
-    say(M.policy.saving);
-    try {
-      await D.writeBoth(cls.id, { policyText: v });
-      cls.priv.policyText = v; cls.pub.policyText = v;
-      say(M.policy.saved);
-    } catch (e) { say(fmt(M.saveFail, { e: e.message || e })); }
-  }
-  function drawPolicy() {
-    const P = M.policy;
-    $("#manage-panel").innerHTML = `<section class="card">
-      <div class="row">
-        <p class="muted small grow" style="margin:0;min-width:240px">${esc(P.hint)}</p>
-        <button class="btn btn-small btn-outline" type="button" id="pol-clear">${esc(P.clear)}</button>
-        <button class="btn btn-small" type="button" id="pol-view">${esc(P.preview)}</button>
-      </div>
-      <textarea class="policy-text" id="pol-text" spellcheck="false">${esc(policyText())}</textarea>
-      <p class="muted small" id="pol-msg" style="margin:6px 0 0;min-height:1.4em"></p>
-    </section>`;
-    const ta = $("#pol-text");
-    ta.addEventListener("input", () => { clearTimeout(policyTimer); policyTimer = setTimeout(() => savePolicy(ta.value), 800); });
-    $("#pol-clear").addEventListener("click", async () => { if (!confirm(P.clearAsk)) return; ta.value = ""; await savePolicy(""); });
-    $("#pol-view").addEventListener("click", async () => {
-      if (policyTimer) await savePolicy(ta.value);
-      const [title, sections] = parsePolicy(ta.value);
-      modal(P.preview, `<div class="policy-paper">${title ? `<h2>${esc(title)}</h2>` : ""}
-        ${sections.map(([h, items]) => `${h ? `<h3>${esc(h)}</h3>` : ""}<ol>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>`).join("")}</div>`, 860, () => {});
-    });
   }
 
   // ---------- 設定：班級資訊、管理者 PIN、大屏顯示 ----------
@@ -1061,7 +794,7 @@
   }
 
   /** 登出或換帳號時清掉，下次重新讀 */
-  function reset() { stopWatch(); cls = null; picked = null; stampSel.clear(); clearTimeout(policyTimer); policyTimer = null; }
+  function reset() { stopWatch(); cls = null; picked = null; stampSel.clear(); }
 
   window.ClassManage = { open, reset };
 })();
