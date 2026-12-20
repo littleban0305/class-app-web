@@ -702,7 +702,7 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 .center { text-align: center; }
 .strong { font-weight: 800; }
 .roster { display: grid; gap: 6px; margin-top: 14px; overflow-x: auto; }
-.roster-row { display: grid; grid-template-columns: 70px 150px 60px 150px 60px minmax(120px, 1fr); gap: 10px; align-items: center; min-width: 640px; padding: 11px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font: 400 15px var(--font); text-align: left; }
+.roster-row { display: grid; grid-template-columns: 70px 150px 60px 150px minmax(120px, 1fr); gap: 10px; align-items: center; min-width: 580px; padding: 11px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font: 400 15px var(--font); text-align: left; }
 .roster-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.roster-row { cursor: pointer; transition: border-color .15s; }
 button.roster-row:hover { border-color: rgba(255,216,3,.5); }
@@ -731,21 +731,11 @@ button.roster-row:hover { border-color: rgba(255,216,3,.5); }
 .att-card:not(.on) b { color: var(--muted); }
 .att-card span { font-size: 13px; color: var(--muted); } .att-card span.ok { color: #4fc3b8; } .att-card span.late { color: #ffaa44; }
 
-/* 班級管理 Phase 3：加扣章、懲罰與獎勵 */
+/* 班級管理：共用小元件（標籤、清單列、表單列） */
 .grow { flex: 1 1 auto; min-width: 0; }
 .tag { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; font: 700 12px var(--font); font-style: normal; background: var(--surface-2); color: var(--muted); vertical-align: 1px; }
 .tag.plus { background: rgba(79,195,120,.16); color: #5fd38a; }
 .tag.minus { background: rgba(255,120,120,.16); color: #ff8a8a; }
-.stamp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 16px; }
-.stamp-card { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); color: var(--text); font: 400 14px var(--font); text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
-.stamp-card.boy { background: rgba(110,160,255,.16); }
-.stamp-card.girl { background: rgba(255,130,170,.16); }
-.stamp-card:hover { border-color: rgba(255,216,3,.35); }
-.stamp-card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-.stamp-card b { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stamp-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.stamp-top small { color: var(--muted); }
-.stamp-top .tag { margin: 0; }
 .rule-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 4px 4px 4px 14px; border: 1px solid var(--line); border-radius: 10px; }
 .form-row input { font: 400 15px var(--font); color: var(--text); padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); min-width: 160px; }
 .form-row input:focus { outline: none; border-color: var(--accent); }

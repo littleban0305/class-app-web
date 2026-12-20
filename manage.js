@@ -1,10 +1,10 @@
-// 班級管理（#manage?c=班級代碼&t=分頁）v0.9.86
+// 班級管理（#manage?c=班級代碼&t=分頁）v0.9.87
 // 取代原本的 Flutter 教師後台，分階段搬過來。讀寫的資料格式跟大屏 App（class_app）完全一樣：
 // - classes/{班級}：公開資料（大屏看的），寫的時候只 merge 有改的欄位
 // - classes/{班級}/private/state：教師完整資料，一樣只 merge 有改的欄位
 // - classes/{班級}/appearance/bigscreen：大屏外觀（背景圖、底板透明度、深色模式、聯絡簿字級）
-// - classes/{班級}/records/{欄位}__{yyyy-MM}：會一直累積的紀錄（蓋章紀錄、簽到…）按月拆開存，{field, month, items, pos}
-// - classes/{班級}/submissions：大屏送來的登記／蓋章（送件匣）；網站開著時會收進蓋章紀錄（跟教師後台一樣）
+// - classes/{班級}/records/{欄位}__{yyyy-MM}：會一直累積的紀錄（登記、簽到…）按月拆開存，{field, month, items, pos}
+// - classes/{班級}/submissions：大屏送來的登記（不乖、遲到）；網站開著時會收進登記紀錄（跟教師後台一樣）
 // 網站帳號要先用加入碼登記成 classes/{班級}/members/{uid}，Firestore 規則才讓它讀寫（跟大屏一樣）。
 (() => {
   const C = window.CONTENT, M = C.manage;
@@ -13,9 +13,9 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = CA.esc;
   const fmt = (t, o) => t.replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ""));
-  const TABS = ["roster", "seats", "attendance", "stamp", "rules", "settings", "appearance"];
-  /** 這幾頁收到雲端更新（大屏簽到、加減章、送件）時自動重畫 */
-  const LIVE_TABS = ["roster", "seats", "attendance", "stamp"];
+  const TABS = ["roster", "seats", "attendance", "settings", "appearance"];
+  /** 這幾頁收到雲端更新（大屏簽到、登記）時自動重畫 */
+  const LIVE_TABS = ["roster", "seats", "attendance"];
 
   let cls = null; // { id, app, pub, priv, look }
   let tab = "roster";
@@ -57,50 +57,24 @@
   };
   window.ClassData = D;
 
-  /** PIN 碼的驗證字串，格式跟 App 一樣：「位數:鹽(base64url):sha256(鹽＋PIN)」 */
-  async function pinVerifier(pin) {
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    const data = new Uint8Array([...salt, ...new TextEncoder().encode(pin)]);
-    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
-    const hex = [...hash].map((b) => b.toString(16).padStart(2, "0")).join("");
-    const b64 = btoa(String.fromCharCode(...salt)).replace(/\+/g, "-").replace(/\//g, "_");
-    return `${pin.length}:${b64}:${hex}`;
-  }
-  const pinLength = (v) => { const p = String(v || "").split(":"); return p.length === 3 ? Number(p[0]) || null : null; };
-
   // ---------- 座位（格式跟 App 的 SeatData 一樣） ----------
   const int = (v, d) => (typeof v === "number" && isFinite(v) ? Math.trunc(v) : typeof v === "string" && /^-?\d+$/.test(v.trim()) ? Number(v) : d);
   const normSeat = (j) => ({
     number: typeof j.number === "string" ? j.number : "", name: typeof j.name === "string" ? j.name : "",
     row: int(j.row, 0), slot: int(j.slot, -1),
     gender: typeof j.gender === "string" ? j.gender : "", label: typeof j.label === "string" ? j.label : "",
-    note: typeof j.note === "string" ? j.note : "",
-    score: int(j.score, 0), group: int(j.group, 0), chineseScore: int(j.chineseScore, 0)
+    note: typeof j.note === "string" ? j.note : ""
   });
-  /** 目前的座位：教師私有資料為主（沒有就用公開資料），章數用公開的 seatScores 蓋上去（大屏加減章的最新值） */
+  /** 目前的座位：教師私有資料為主（沒有就用公開資料） */
   function seatsNow() {
     const raw = Array.isArray(cls.priv.seats) ? cls.priv.seats : Array.isArray(cls.pub.seats) ? cls.pub.seats : [];
-    const scores = cls.pub.seatScores && typeof cls.pub.seatScores === "object" ? cls.pub.seatScores : {};
-    return raw.filter((x) => x && typeof x === "object").map((x) => {
-      const s = normSeat(x), e = scores[s.number];
-      if (e && typeof e === "object") {
-        if (typeof e.score === "number") s.score = Math.trunc(e.score);
-        if (typeof e.chineseScore === "number") s.chineseScore = Math.trunc(e.chineseScore);
-      }
-      return s;
-    });
+    return raw.filter((x) => x && typeof x === "object").map(normSeat);
   }
-  /** 存座位：公開、私有都寫 seats；seatScores 只補新出現的座號（不蓋掉大屏剛加減的章數） */
+  /** 存座位：公開、私有都寫 seats */
   async function saveSeats(list) {
-    const have = cls.pub.seatScores && typeof cls.pub.seatScores === "object" ? cls.pub.seatScores : {};
-    const add = {};
-    list.forEach((s) => { const n = s.number.trim(); if (n && n === s.number && !(n in have)) add[n] = { score: s.score, chineseScore: s.chineseScore }; });
-    const pub = { seats: list };
-    if (Object.keys(add).length) pub.seatScores = add;
     try {
-      await Promise.all([D.writePublic(cls.id, pub), D.writePrivate(cls.id, { seats: list })]);
+      await Promise.all([D.writePublic(cls.id, { seats: list }), D.writePrivate(cls.id, { seats: list })]);
       cls.priv.seats = list; cls.pub.seats = list;
-      cls.pub.seatScores = { ...have, ...add };
       return true;
     } catch (e) { CA.toast(fmt(M.saveFail, { e: e.message || e })); return false; }
   }
@@ -111,9 +85,6 @@
   const two = (n) => String(n).padStart(2, "0");
   const dateKey = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
   const timeKey = (d) => `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
-  let idSeq = 0;
-  /** 紀錄 id：跟 App 一樣是「微秒」數字字串 */
-  const newId = () => String(Date.now() * 1000 + (idSeq++ % 1000));
 
   // ---------- 按月拆開的紀錄（records）和送件匣（submissions） ----------
   const REC = { shards: {}, cache: {}, cleared: new Set(), deleted: new Set(), ready: false };
@@ -124,7 +95,7 @@
     for (const k of ["date", "weekStart"]) { const v = item && item[k]; if (typeof v === "string" && /^\d{4}-\d{2}/.test(v)) return v.slice(0, 7); }
     return "misc";
   };
-  /** 蓋章紀錄（StudentRecord）只留 App 的 7 個欄位 */
+  /** 登記紀錄（StudentRecord）只留 App 的 7 個欄位 */
   const normRecord = (j) => {
     const t = typeof j.type === "string" ? j.type : "秩序不佳";
     return {
@@ -172,7 +143,7 @@
     Object.values(months).forEach((d) => { const k = `${field}__${d.month}`; REC.cache[k] = shardContent(d); REC.shards[k] = d; });
     stale.forEach((k) => { delete REC.cache[k]; delete REC.shards[k]; });
   }
-  /** 即時監聽月份文件和送件匣（最近 30 天）；送件匣裡還沒收的登記收進蓋章紀錄 */
+  /** 即時監聽月份文件和送件匣（最近 30 天）；送件匣裡還沒收的登記收進登記紀錄 */
   function watchRecords(id0) {
     const ref = classRef(id0);
     const since = firebase.firestore.Timestamp.fromDate(new Date(Date.now() - 30 * 86400000));
@@ -213,30 +184,6 @@
       if (n) await batch.commit();
     } catch (e) { console.warn("[manage] archive failed", e); }
   }
-  /** 加減章：公開 seatScores 用 increment（大屏同時加章也不會蓋掉），私有 seats 一起更新。deltas = {座號: 數量} */
-  async function adjustScores(deltas) {
-    const scores = cls.pub.seatScores && typeof cls.pub.seatScores === "object" ? cls.pub.seatScores : {};
-    const seats = seatsNow(), patch = {};
-    seats.forEach((s) => {
-      const n = s.number;
-      const d = deltas[n]; if (!d) return;
-      patch[n] = n in scores && typeof (scores[n] || {}).score === "number" ? { score: fv().increment(d) } : { score: s.score + d, chineseScore: s.chineseScore };
-      s.score += d;
-    });
-    if (!Object.keys(patch).length) return;
-    await Promise.all([D.writePublic(cls.id, { seatScores: patch }), D.writePrivate(cls.id, { seats })]);
-    cls.priv.seats = seats;
-  }
-  /** 新增紀錄（新的放最前面，跟 App 一樣） */
-  async function addRecords(recs) {
-    const list = studentRecords();
-    recs.forEach((r) => list.unshift(r));
-    await writeField("studentRecords", list);
-  }
-  const makeRecord = (seat, type, note, at = new Date()) => ({
-    id: newId(), studentNumber: seat.number, studentName: seat.name, date: dateKey(at), time: timeKey(at), type, note: note || ""
-  });
-
   /** 背景圖壓縮：最寬 1280、JPG，太大就再縮（雲端一份文件上限 1 MB，留空間），跟 App 一樣 */
   function compressImage(file) {
     return new Promise((ok, fail) => {
@@ -315,7 +262,7 @@
   }
 
   function drawPanel() {
-    ({ roster: drawRoster, seats: drawSeats, attendance: drawAttendance, stamp: drawStamp, rules: drawRules,
+    ({ roster: drawRoster, seats: drawSeats, attendance: drawAttendance,
        settings: drawSettings, appearance: drawAppearance })[tab]();
   }
   function stopWatch() { unsubs.forEach((u) => { try { u(); } catch (e) { /* 已經取消 */ } }); unsubs = []; }
@@ -344,7 +291,6 @@
           <span class="${s.name.trim() ? "strong" : "muted"}">${esc(s.name.trim() ? s.name : R.vacant)}</span>
           <span>${esc(s.gender || "—")}</span>
           <span>${esc(s.label || "—")}</span>
-          <span><b>${s.score}</b></span>
           <span class="muted">${esc(s.note || "—")}</span>
         </button>`).join("")}
       </div>` : `<p class="muted center" style="padding:30px 0">${esc(R.empty)}</p>`}
@@ -524,6 +470,49 @@
           }).join("")}</div>`}
     </section>`;
     $$("input[name=att-f]").forEach((x) => x.addEventListener("change", () => { attFilter = Number(x.value); drawPanel(); }));
+    drawRegistrations();
+  }
+
+  // ---------- 今日登記：任課老師在大屏按的「不乖」「遲到」 ----------
+  let regDays = 1; // 1 = 今天，7 = 最近 7 天
+  const REG_TYPES = { "秩序不佳": "bad", "晚進教室": "late" };
+  function drawRegistrations() {
+    const G = M.reg;
+    const from = dateKey(new Date(Date.now() - (regDays - 1) * 86400000));
+    const list = studentRecords()
+      .filter((r) => r.type in REG_TYPES && r.date >= from)
+      .sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+    const bad = list.filter((r) => r.type === "秩序不佳").length;
+    const el = document.createElement("section");
+    el.className = "card"; el.style.marginTop = "16px";
+    el.innerHTML = `
+      <div class="row" style="align-items:baseline"><h3 style="margin:0">${esc(G.title)}</h3><span class="muted small">${esc(G.desc)}</span></div>
+      <div class="row att-stats">
+        <span><i class="dot late"></i>${esc(G.bad)} ${bad}</span>
+        <span><i class="dot"></i>${esc(G.late)} ${list.length - bad}</span>
+      </div>
+      <div class="chips">${G.ranges.map(([d, t]) => `<label class="chip"><input type="radio" name="reg-d" value="${d}" ${d === regDays ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div>
+      ${!REC.ready ? `<p class="muted center">${esc(M.loading)}</p>`
+        : !list.length ? `<p class="muted center" style="padding:20px 0">${esc(G.empty)}</p>`
+        : list.map((r) => `<div class="rule-row">
+            <span class="tag ${REG_TYPES[r.type] === "bad" ? "minus" : ""}">${esc(REG_TYPES[r.type] === "bad" ? G.bad : G.late)}</span>
+            <span class="grow"><b>${esc(r.studentNumber)} ${esc(r.studentName)}</b>${r.note ? `<span class="muted"> · ${esc(r.note)}</span>` : ""}</span>
+            <span class="muted small">${esc(regDays > 1 ? r.date.slice(5).replace("-", "/") + " " : "")}${esc(String(r.time).slice(0, 5))}</span>
+            <button class="icon-btn" type="button" title="${esc(G.del)}" data-reg-del="${esc(r.id)}"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+          </div>`).join("")}`;
+    $("#manage-panel").appendChild(el);
+    $$("input[name=reg-d]").forEach((x) => x.addEventListener("change", () => { regDays = Number(x.value); drawPanel(); }));
+    $$("[data-reg-del]").forEach((b) => b.addEventListener("click", async () => {
+      if (!confirm(G.delAsk)) return;
+      const id = b.dataset.regDel;
+      REC.deleted.add(id);
+      try {
+        await writeField("studentRecords", studentRecords().filter((r) => r.id !== id));
+        // 送件匣裡的也刪掉，不然下次打開網站又會被收回來（跟 App 一樣）
+        await classRef(cls.id).collection("submissions").doc(id).delete().catch(() => {});
+        drawPanel();
+      } catch (e) { CA.toast(fmt(M.saveFail, { e: e.message || e })); }
+    }));
   }
 
   /** 通用彈出視窗：回傳 { wrap, close }；按背景或 [data-close] 會關掉（關掉後重畫，除非給 onClose） */
@@ -532,7 +521,7 @@
     wrap.className = "modal-backdrop"; wrap.id = "manage-modal";
     wrap.innerHTML = `<section class="modal" role="dialog" aria-modal="true" style="width:min(${width || 460}px,100%)">
       <header class="modal-head"><h2>${esc(title)}</h2>
-        <button class="icon-btn" type="button" data-close aria-label="${esc(M.rules.close)}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <button class="icon-btn" type="button" data-close aria-label="${esc(M.close)}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
       <div class="modal-body">${body}</div></section>`;
     document.body.appendChild(wrap);
     const close = () => { wrap.remove(); if (onClose) onClose(); else drawPanel(); };
@@ -542,129 +531,9 @@
   /** 表單欄位（用 namedItem，避免跟 form 本身的屬性撞名） */
   const fe = (f, n) => f.elements.namedItem(n);
 
-  // ---------- 加扣章：點選同學、一次蓋章／扣章 ----------
-  const stampSel = new Set(); // 選到的座號（用座號記，雲端更新重畫也不會跑掉）
-  let stampBusy = false;
-  function drawStamp() {
-    const S = M.stamp, seats = seatsNow().filter((s) => s.name.trim()).sort(bySeatNumber);
-    const recs = studentRecords();
-    [...stampSel].forEach((n) => { if (!seats.some((s) => s.number === n)) stampSel.delete(n); });
-    const minusOf = (n) => recs.filter((r) => r.studentNumber === n && r.type === "扣章").length;
-    const allOn = seats.length > 0 && stampSel.size === seats.length;
-    const can = stampSel.size > 0 && !stampBusy;
-    $("#manage-panel").innerHTML = `<section class="card">
-      <div class="row">
-        <b class="grow">${esc(stampSel.size ? fmt(S.picked, { n: stampSel.size }) : S.pick)}</b>
-        <button class="btn btn-small btn-outline" type="button" id="st-all" ${seats.length ? "" : "disabled"}>${esc(allOn ? S.none : S.all)}</button>
-        <button class="btn btn-small btn-danger" type="button" data-delta="-1" ${can ? "" : "disabled"}>－ ${esc(S.minus)}</button>
-        <button class="btn btn-small" type="button" data-delta="1" ${can ? "" : "disabled"}>＋ ${esc(S.plus)}</button>
-      </div>
-      ${seats.length ? `<div class="stamp-grid">${seats.map((s) => {
-        const m = minusOf(s.number), on = stampSel.has(s.number);
-        return `<button class="stamp-card ${genderClass(s.gender)} ${on ? "on" : ""}" type="button" data-n="${esc(s.number)}">
-          <span class="stamp-top"><small>${esc(s.number)}</small>${on ? `<em class="tag plus">✓</em>` : ""}</span>
-          <b>${esc(s.name)}</b>
-          <span class="stamp-top"><strong>${esc(fmt(S.score, { n: s.score }))}</strong><small class="muted">${esc(fmt(S.minusTotal, { n: m }))}</small></span>
-        </button>`;
-      }).join("")}</div>` : `<p class="muted center" style="padding:30px 0">${esc(S.noStudents)}</p>`}
-    </section>`;
-    $("#st-all").addEventListener("click", () => { if (allOn) stampSel.clear(); else seats.forEach((s) => stampSel.add(s.number)); drawPanel(); });
-    $$(".stamp-card").forEach((b) => b.addEventListener("click", () => {
-      const n = b.dataset.n;
-      if (stampSel.has(n)) stampSel.delete(n); else stampSel.add(n);
-      drawPanel();
-    }));
-    $$("[data-delta]").forEach((b) => b.addEventListener("click", async () => {
-      if (!stampSel.size || stampBusy) return;
-      const delta = Number(b.dataset.delta);
-      const targets = seatsNow().filter((s) => s.name.trim() && stampSel.has(s.number));
-      stampBusy = true; drawPanel();
-      try {
-        await addRecords(targets.map((s) => makeRecord(s, delta > 0 ? "蓋章" : "扣章", "")));
-        await adjustScores(Object.fromEntries(targets.map((s) => [s.number, delta])));
-        stampSel.clear();
-        CA.toast(fmt(S.done, { n: targets.length, t: delta > 0 ? S.plus : S.minus }));
-      } catch (e) { CA.toast(fmt(M.saveFail, { e: e.message || e })); }
-      stampBusy = false;
-      if (tab === "stamp") drawPanel();
-    }));
-  }
-
-  // ---------- 懲罰抽籤、兌換獎勵 ----------
-  const punishList = () => (Array.isArray(cls.priv.punishments) ? cls.priv.punishments : Array.isArray(cls.pub.punishments) ? cls.pub.punishments : [])
-    .filter((x) => typeof x === "string");
-  const rewardList = () => (Array.isArray(cls.priv.rewards) ? cls.priv.rewards : Array.isArray(cls.pub.rewards) ? cls.pub.rewards : [])
-    .filter((x) => x && typeof x === "object").map((x) => ({ name: typeof x.name === "string" ? x.name : "", cost: int(x.cost, 0) }));
-  async function savePunish(list) {
-    const v = list.map((x) => x.trim()).filter(Boolean);
-    try { await D.writeBoth(cls.id, { punishments: v }); cls.priv.punishments = v; cls.pub.punishments = v; drawPanel(); }
-    catch (e) { CA.toast(fmt(M.saveFail, { e: e.message || e })); }
-  }
-  async function saveRewards(list) {
-    const v = list.filter((r) => r.name.trim()).map((r) => ({ name: r.name.trim(), cost: Math.max(0, r.cost | 0) }));
-    try { await D.writeBoth(cls.id, { rewards: v }); cls.priv.rewards = v; cls.pub.rewards = v; drawPanel(); }
-    catch (e) { CA.toast(fmt(M.saveFail, { e: e.message || e })); }
-  }
-  let newCost = 5;
-  function drawRules() {
-    const U = M.rules, pun = punishList(), rew = rewardList();
-    const row = (text, trailing, i, kind) => `<div class="rule-row"><span class="grow">${esc(text)}</span>${trailing ? `<b>${esc(trailing)}</b>` : ""}
-      <button class="icon-btn" type="button" title="${esc(U.edit)}" data-edit="${kind}:${i}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
-      <button class="icon-btn" type="button" title="${esc(U.del)}" data-del="${kind}:${i}"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>`;
-    $("#manage-panel").innerHTML = `<div class="manage-grid">
-      <section class="card"><h3>${esc(U.punish)}</h3>
-        <form class="row form-row" id="pun-add"><input class="grow" name="v" placeholder="${esc(U.punishHint)}"><button class="btn btn-small" type="submit">${esc(U.add)}</button></form>
-        ${pun.length ? pun.map((p, i) => row(p, "", i, "p")).join("") : `<p class="muted center">${esc(U.empty)}</p>`}
-      </section>
-      <section class="card"><h3>${esc(U.reward)}</h3>
-        <form class="row form-row" id="rew-add"><input class="grow" name="v" placeholder="${esc(U.rewardHint)}">
-          <button class="btn btn-small btn-outline" type="button" id="cost-m" title="${esc(U.less)}" ${newCost <= 0 ? "disabled" : ""}>－</button>
-          <b style="min-width:48px;text-align:center">${esc(fmt(U.cost, { n: newCost }))}</b>
-          <button class="btn btn-small btn-outline" type="button" id="cost-p" title="${esc(U.more)}">＋</button>
-          <button class="btn btn-small" type="submit">${esc(U.add)}</button></form>
-        ${rew.length ? rew.map((r, i) => row(r.name, fmt(U.cost, { n: r.cost }), i, "r")).join("") : `<p class="muted center">${esc(U.empty)}</p>`}
-      </section></div>`;
-    const pf = $("#pun-add"), rf = $("#rew-add");
-    pf.addEventListener("submit", (e) => { e.preventDefault(); const v = fe(pf, "v").value.trim(); if (v) savePunish([...pun, v]); });
-    rf.addEventListener("submit", (e) => { e.preventDefault(); const v = fe(rf, "v").value.trim(); if (v) saveRewards([...rew, { name: v, cost: newCost }]); });
-    // 改章數時保留已經打的獎勵名稱
-    const bump = (d) => { const t = fe(rf, "v").value; newCost = Math.max(0, newCost + d); drawPanel(); fe($("#rew-add"), "v").value = t; };
-    $("#cost-m").addEventListener("click", () => bump(-1));
-    $("#cost-p").addEventListener("click", () => bump(1));
-    $$("[data-del]").forEach((b) => b.addEventListener("click", () => {
-      const [k, i] = b.dataset.del.split(":");
-      if (k === "p") savePunish(pun.filter((_, j) => j !== Number(i))); else saveRewards(rew.filter((_, j) => j !== Number(i)));
-    }));
-    $$("[data-edit]").forEach((b) => b.addEventListener("click", () => {
-      const [k, i] = b.dataset.edit.split(":"), n = Number(i);
-      const btns = `<div class="row" style="justify-content:flex-end"><button class="btn btn-small btn-outline" type="button" data-close>${esc(M.rules.cancel)}</button>
-          <button class="btn btn-small" type="submit">${esc(M.rules.save)}</button></div>`;
-      if (k === "p") {
-        const m = modal(U.editPunish, `<form class="form" id="ep"><input name="v" value="${esc(pun[n])}">${btns}</form>`, 420);
-        const f = $("#ep", m.wrap); fe(f, "v").focus();
-        f.addEventListener("submit", (e) => {
-          e.preventDefault(); const v = fe(f, "v").value.trim(); if (!v) return;
-          m.wrap.remove(); const l = [...pun]; l[n] = v; savePunish(l);
-        });
-      } else {
-        const r = rew[n];
-        const m = modal(U.editReward, `<form class="form" id="er">
-          <label>${esc(U.rewardName)}<input name="v" value="${esc(r.name)}"></label>
-          <label>${esc(U.costLabel)}<input name="c" type="number" min="0" step="1" value="${r.cost}"></label>${btns}</form>`, 420);
-        const f = $("#er", m.wrap); fe(f, "v").focus();
-        f.addEventListener("submit", (e) => {
-          e.preventDefault(); const v = fe(f, "v").value.trim(); if (!v) return;
-          const c = parseInt(fe(f, "c").value, 10); m.wrap.remove();
-          const l = [...rew]; l[n] = { name: v, cost: isNaN(c) ? r.cost : Math.max(0, c) }; saveRewards(l);
-        });
-      }
-    }));
-  }
-
-  // ---------- 設定：班級資訊、管理者 PIN、大屏顯示 ----------
+  // ---------- 設定：班級資訊、大屏顯示 ----------
   function drawSettings() {
-    const a = cls.app, P = M.pin, V = M.display, look = cls.look;
-    const n = pinLength(cls.pub.officerPinVerifier);
+    const a = cls.app, V = M.display, look = cls.look;
     const scale = Math.round(((typeof look.diaryTextScale === "number" ? look.diaryTextScale : 1) * 100) / 5) * 5;
     const exp = toDate(a.expiresAt);
     $("#manage-panel").innerHTML = `<div class="manage-grid">
@@ -678,17 +547,6 @@
         </ul>
       </section>
       <section class="card">
-        <h3>${esc(P.title)}</h3>
-        <p class="muted small">${esc(P.desc)}</p>
-        <p><b>${esc(n ? fmt(P.now, { n }) : P.none)}</b></p>
-        <form class="form" id="pin-form" autocomplete="off">
-          <label>${esc(P.input)}<input name="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label>
-          <label>${esc(P.confirm)}<input name="pin2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label>
-          <p class="msg" id="pin-msg"></p>
-          <button class="btn" type="submit">${esc(P.save)}</button>
-        </form>
-      </section>
-      <section class="card">
         <h3>${esc(V.title)}</h3>
         <form class="form" id="display-form">
           <label class="check"><input type="checkbox" name="dark" ${look.darkMode ? "checked" : ""}>${esc(V.dark)}</label>
@@ -699,21 +557,6 @@
         </form>
       </section>
     </div>`;
-
-    $("#pin-form").addEventListener("submit", async (ev) => {
-      ev.preventDefault();
-      const f = ev.target, msg = $("#pin-msg"), pin = f.pin.value.trim();
-      if (!/^\d{4,8}$/.test(pin)) { msg.textContent = P.bad; return; }
-      if (pin !== f.pin2.value.trim()) { msg.textContent = P.mismatch; return; }
-      msg.textContent = "";
-      try {
-        const v = await pinVerifier(pin);
-        await D.writeBoth(cls.id, { officerPinVerifier: v });
-        cls.pub.officerPinVerifier = v;
-        CA.toast(M.saved);
-        drawSettings();
-      } catch (e) { msg.textContent = e.message || String(e); }
-    });
 
     const form = $("#display-form");
     form.dark.addEventListener("change", () => saveLook({ darkMode: form.dark.checked }));
@@ -794,7 +637,7 @@
   }
 
   /** 登出或換帳號時清掉，下次重新讀 */
-  function reset() { stopWatch(); cls = null; picked = null; stampSel.clear(); }
+  function reset() { stopWatch(); cls = null; picked = null; }
 
   window.ClassManage = { open, reset };
 })();

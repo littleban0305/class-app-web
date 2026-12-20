@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.86",
+  version: "v0.9.87",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -216,21 +216,11 @@ window.CONTENT = {
     joinFail: "連不上班級資料：{e}",
     expired: "方案已到期，續約後才能管理班級",
     oldHint: "還沒搬到網站的功能，暫時在舊版教師後台：",
-    tabs: { roster: "名單", seats: "座位", attendance: "簽到", stamp: "加扣章", rules: "懲罰與獎勵", settings: "設定", appearance: "外觀" },
-    stamp: {
-      pick: "點同學來選擇（可以多選）", picked: "已選 {n} 人", all: "全選", none: "取消全選",
-      plus: "蓋章", minus: "扣章", score: "{n} 章", minusTotal: "累積扣章 {n}",
-      done: "已幫 {n} 位同學{t}", noStudents: "請先在「名單」填入同學姓名"
-    },
-    rules: {
-      punish: "懲罰抽籤", punishHint: "新增一支籤，例如：掃走廊一週", reward: "兌換獎勵", rewardHint: "獎勵名稱，例如：免寫一次作業",
-      add: "新增", empty: "還沒有項目", edit: "修改", del: "刪除", cost: "{n} 章", costLabel: "需要幾個章",
-      editPunish: "修改懲罰", editReward: "修改獎勵", rewardName: "獎勵名稱", less: "少一章", more: "多一章",
-      cancel: "取消", save: "儲存", close: "關閉"
-    },
+    tabs: { roster: "名單", seats: "座位", attendance: "簽到", settings: "設定", appearance: "外觀" },
+    close: "關閉",
     roster: {
       add: "新增學生", count: "共 {n} 人　男 {b}　女 {g}", empty: "還沒有學生",
-      head: ["座號", "姓名", "性別", "職位", "章數", "備註"], vacant: "空位",
+      head: ["座號", "姓名", "性別", "職位", "備註"], vacant: "空位",
       edit: "編輯座位", number: "座號", name: "姓名", label: "同學標籤／職位", labelHint: "例如：資訊股長",
       note: "備註", noteHint: "可填寫同學備註", gender: "性別", genders: [["", "未設定"], ["男", "男生"], ["女", "女生"]],
       del: "刪除座位", delAsk: "確定要刪除這個座位嗎？", cancel: "取消", save: "儲存"
@@ -245,16 +235,14 @@ window.CONTENT = {
       signed: "已到", absent: "未到", late: "遲到", notYet: "尚未簽到",
       noStudents: "請先在「名單」填入同學姓名", noMatch: "沒有符合的同學"
     },
+    reg: {
+      title: "登記紀錄", desc: "任課老師上課時在大屏按的", bad: "不乖", late: "遲到",
+      ranges: [[1, "今天"], [7, "最近 7 天"]], empty: "沒有登記",
+      del: "刪除", delAsk: "確定要刪除這筆登記嗎？"
+    },
     saveFail: "儲存失敗：{e}",
     saved: "已儲存，大屏幾秒內會更新",
     info: { title: "班級資訊", classId: "班級代碼", joinKey: "加入碼", plan: "方案", expires: "到期日" },
-    pin: {
-      title: "管理者 PIN 碼",
-      desc: "大屏上進入「蓋章」要輸入這組 PIN 碼（給幹部、管理者用）。",
-      now: "目前：已設定 {n} 位數", none: "目前：還沒設定",
-      input: "新的 PIN 碼（4～8 位數字）", confirm: "再輸入一次",
-      save: "儲存 PIN 碼", bad: "PIN 碼必須是 4 至 8 位數字", mismatch: "兩次輸入的 PIN 碼不一樣"
-    },
     display: {
       title: "大屏顯示",
       dark: "深色模式",
