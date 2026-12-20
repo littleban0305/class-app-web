@@ -697,3 +697,36 @@ button.tenant-card:hover { background: var(--surface-2); border-color: rgba(255,
 .panel-sample { position: absolute; left: 20px; top: 20px; bottom: 20px; width: 200px; display: grid; place-items: center; border-radius: 16px; border: 1px solid var(--line); font-weight: 700; isolation: isolate; }
 .panel-sample::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--surface); opacity: var(--panel-alpha, 1); }
 input[type=range] { accent-color: var(--accent); width: 100%; }
+
+/* 名單 */
+.center { text-align: center; }
+.strong { font-weight: 800; }
+.roster { display: grid; gap: 6px; margin-top: 14px; overflow-x: auto; }
+.roster-row { display: grid; grid-template-columns: 70px 150px 60px 150px 60px minmax(120px, 1fr); gap: 10px; align-items: center; min-width: 640px; padding: 11px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font: 400 15px var(--font); text-align: left; }
+.roster-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.roster-row { cursor: pointer; transition: border-color .15s; }
+button.roster-row:hover { border-color: rgba(255,216,3,.5); }
+.roster-head { background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 14px; border-color: transparent; }
+.roster-row.boy, .seat-cell.boy { background: rgba(110,160,255,.16); }
+.roster-row.girl, .seat-cell.girl { background: rgba(255,130,175,.16); }
+/* 座位 */
+.seat-podium { margin: 14px 0; padding: 10px; text-align: center; font-weight: 800; font-size: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.seat-board { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+.seat-col { display: grid; gap: 8px; flex: 0 0 132px; }
+.seat-cell { height: 92px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); cursor: grab; user-select: none; transition: border-color .12s, opacity .12s; }
+.seat-cell small { color: var(--muted); font-weight: 700; }
+.seat-cell b { font-size: 18px; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.seat-cell.empty { align-items: center; justify-content: center; color: var(--muted); background: transparent; border-style: dashed; cursor: pointer; }
+.seat-cell.over, .seat-cell.picked { border: 3px solid var(--accent); }
+.seat-cell.dragging { opacity: .35; }
+/* 簽到 */
+.att-stats { margin: 10px 0 12px; gap: 20px; font-size: 13px; color: var(--muted); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 6px; vertical-align: middle; }
+.dot.ok { background: #4fc3b8; } .dot.late { background: #ffaa44; }
+.att-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 16px; }
+.att-card { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 18px; background: transparent; }
+.att-card.on { background: var(--surface-2); border-color: rgba(255,255,255,.18); }
+.att-card small { color: var(--muted); }
+.att-card b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.att-card:not(.on) b { color: var(--muted); }
+.att-card span { font-size: 13px; color: var(--muted); } .att-card span.ok { color: #4fc3b8; } .att-card span.late { color: #ffaa44; }

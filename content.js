@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.84",
+  version: "v0.9.85",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -216,7 +216,25 @@ window.CONTENT = {
     joinFail: "連不上班級資料：{e}",
     expired: "方案已到期，續約後才能管理班級",
     oldHint: "還沒搬到網站的功能，暫時在舊版教師後台：",
-    tabs: { settings: "設定", appearance: "外觀" },
+    tabs: { roster: "名單", seats: "座位", attendance: "簽到", settings: "設定", appearance: "外觀" },
+    roster: {
+      add: "新增學生", count: "共 {n} 人　男 {b}　女 {g}", empty: "還沒有學生",
+      head: ["座號", "姓名", "性別", "職位", "章數", "備註"], vacant: "空位",
+      edit: "編輯座位", number: "座號", name: "姓名", label: "同學標籤／職位", labelHint: "例如：資訊股長",
+      note: "備註", noteHint: "可填寫同學備註", gender: "性別", genders: [["", "未設定"], ["男", "男生"], ["女", "女生"]],
+      del: "刪除座位", delAsk: "確定要刪除這個座位嗎？", cancel: "取消", save: "儲存"
+    },
+    seats: {
+      left: "每排桌子向左挪", right: "每排桌子向右挪", podium: "講台", vacant: "空位",
+      hint: "拖曳座位可以換位置（手機：先點一個座位，再點要換過去的位置）。新增、刪除、編輯同學在「名單」。",
+      picked: "已選 {n} 號，點要換過去的位置；再點一次取消"
+    },
+    attendance: {
+      title: "簽到紀錄", filters: ["全部", "已到", "未到", "遲到"],
+      signed: "已到", absent: "未到", late: "遲到", notYet: "尚未簽到",
+      noStudents: "請先在「名單」填入同學姓名", noMatch: "沒有符合的同學"
+    },
+    saveFail: "儲存失敗：{e}",
     saved: "已儲存，大屏幾秒內會更新",
     info: { title: "班級資訊", classId: "班級代碼", joinKey: "加入碼", plan: "方案", expires: "到期日" },
     pin: {
