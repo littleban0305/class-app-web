@@ -763,3 +763,10 @@ button.roster-row:hover { border-color: rgba(255,216,3,.5); }
 .rate-card.main { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .rate-card b { font-size: 30px; line-height: 1.1; }
 .rate-card small { font-size: 13px; opacity: .8; }
+
+/* v0.9.90：方案標示、一次性加入碼、投票編輯 */
+.pro-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #ffc400; color: #3a2a00; font-size: 12px; font-weight: 800; vertical-align: middle; }
+.pro-lock { margin: 6px 0 10px; }
+.join-code { margin: 14px 0 4px; text-align: center; font-size: 44px; font-weight: 900; letter-spacing: 6px; font-variant-numeric: tabular-nums; }
+.join-code.dead { opacity: .35; text-decoration: line-through; }
+.vote-q { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 0 0 12px; display: grid; gap: 8px; }

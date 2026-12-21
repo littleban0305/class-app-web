@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.89",
+  version: "v0.9.90",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -216,7 +216,7 @@ window.CONTENT = {
     joinFail: "連不上班級資料：{e}",
     expired: "方案已到期，續約後才能管理班級",
     oldHint: "還沒搬到網站的功能，暫時在舊版教師後台：",
-    tabs: { roster: "名單", seats: "座位", attendance: "簽到", schedule: "課表", time: "時間", diary: "聯絡簿", rating: "評分", settings: "設定", appearance: "外觀" },
+    tabs: { roster: "名單", seats: "座位", attendance: "簽到", schedule: "課表", time: "時間", diary: "聯絡簿", vote: "投票", rating: "評分", settings: "設定", appearance: "外觀" },
     close: "關閉", cancel: "取消", save: "儲存",
     roster: {
       add: "新增學生", count: "共 {n} 人　男 {b}　女 {g}", empty: "還沒有學生",
@@ -274,6 +274,32 @@ window.CONTENT = {
       go: "開始匯入", ask: "確定要匯入 {n} 項？這個班原本的這些資料會被蓋掉。",
       doing: "正在匯入：{t}…", notReady: "紀錄還沒讀完，請重新整理後再試一次", fail: "匯入失敗，請檢查網路後再試",
       done: "匯入完成，大屏幾秒內會更新"
+    },
+    plus: {
+      pro: "PRO", proOnly: "這是 PRO 方案的功能。升級 PRO（或試用期間）就能使用。",
+      join: {
+        title: "新增大屏（一次性加入碼）",
+        desc: "大屏第一次加入班級時，輸入班級代碼和這裡產生的 6 位數加入碼。每個加入碼 {m} 分鐘內有效、只能用一次。",
+        make: "產生加入碼", left: "剩下 {s} 秒", expired: "已經過期，請重新產生", fail: "產生失敗：{e}"
+      },
+      rules: {
+        title: "班規", desc: "寫在這裡的班規會出現在大屏「其他 → 班規」。不寫就不顯示。PRO 方案可以聯絡客服做專屬的班級政策。",
+        ph: "例如：\n1. 上課鐘響前回到座位\n2. 作業隔天早上交", save: "儲存班規"
+      },
+      rate: {
+        title: "評分設定", scale: "分數制", s5: "5 顆星", s100: "100 分制（滑桿）",
+        delay: "下課幾分鐘後跳出", delayHint: "0 = 下課那一刻",
+        display: "顯示方式", dAuto: "自動（Windows 跳小視窗）", dPopup: "小視窗", dFull: "大屏全螢幕",
+        subjects: "要評分的科目", subjectsHint: "都不勾 = 每一科都評", noSubjects: "課表還沒有科目",
+        save: "儲存評分設定", score: "{n} 分"
+      },
+      vote: {
+        title: "預先設定的投票", desc: "先把投票題目設定好，上課時按「立即開始」，大屏會直接打開這個投票（大屏要開著）。一個投票可以有好幾題，大屏會一題接一題。",
+        add: "新增投票", empty: "還沒有預先設定的投票", edit: "編輯", del: "刪除", delAsk: "刪除這個投票？",
+        start: "立即開始", started: "已經叫大屏開始投票", qCount: "{n} 題",
+        name: "投票名稱", topic: "第 {n} 題題目", opts: "選項（一行一個，2～8 個）", addQ: "再加一題", rmQ: "刪除這題",
+        save: "儲存", bad: "每一題都要有題目和 2～8 個選項", untitled: "未命名投票"
+      }
     },
     saveFail: "儲存失敗：{e}",
     saved: "已儲存，大屏幾秒內會更新",

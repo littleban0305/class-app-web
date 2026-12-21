@@ -1,9 +1,10 @@
 rules_version = '2';
 
 // 公開版 Firestore 規則（大屏 App ＋ 官網 v0.5）
-// - plans/{classId}：方案（plan: 'pro' | 'vip'）和到期日（expiresAt: timestamp）；只有管理員（官網「管理」頁）能改
+// - plans/{classId}：方案（plan: 'go' | 'pro' | 'vip'，vip 是舊資料，當成 pro）和到期日（expiresAt: timestamp）；只有管理員（官網「管理」頁）能改
 // - classSecrets/{classId}：加入碼（joinKey: string）；App 讀不到，只拿來比對；只有管理員能寫
 // - classes/{classId}/members/{uid}：已加入這個班級的裝置（輸入正確加入碼才建立得了）
+// - classes/{classId}/joinCodes/{code}：一次性加入碼（老師在網站產生，expiresAt 前有效；大屏加入後刪掉）
 // - classes/{classId}/**：必須是這班的成員，而且方案是 Pro／VIP、還沒到期，才能讀寫
 // - admins/{uid}：管理員名單（只能在 Firebase Console 手動新增）
 // - applications/{id}：官網的方案申請；老師只能看、只能新增自己的；審核只有管理員能做
@@ -40,7 +41,7 @@ service cloud.firestore {
     // 方案是 Pro 或 VIP，而且到期日還沒到
     function planActive(classId) {
       return exists(planPath(classId))
-        && get(planPath(classId)).data.plan in ['pro', 'vip']
+        && get(planPath(classId)).data.plan in ['go', 'pro', 'vip']
         && get(planPath(classId)).data.expiresAt is timestamp
         && get(planPath(classId)).data.expiresAt > request.time;
     }
@@ -145,6 +146,7 @@ service cloud.firestore {
       allow list, delete: if false;
 
       // 成員登記：只能建立自己的那一份，而且加入碼要對、方案要有效
+      // 加入碼可以是：班級的固定加入碼（老師的網站帳號用），或還沒過期的一次性加入碼（大屏用）
       match /members/{uid} {
         allow get: if signedIn() && request.auth.uid == uid;
         allow create: if signedIn()
@@ -152,8 +154,14 @@ service cloud.firestore {
           && planActive(classId)
           && request.resource.data.keys().hasOnly(['joinKey', 'joinedAt'])
           && request.resource.data.joinKey is string
-          && exists(secretPath(classId))
-          && request.resource.data.joinKey == get(secretPath(classId)).data.joinKey;
+          && request.resource.data.joinKey.size() > 0
+          && request.resource.data.joinKey.size() <= 40
+          && (
+            (exists(secretPath(classId))
+              && request.resource.data.joinKey == get(secretPath(classId)).data.joinKey)
+            || (exists(/databases/$(database)/documents/classes/$(classId)/joinCodes/$(request.resource.data.joinKey))
+              && get(/databases/$(database)/documents/classes/$(classId)/joinCodes/$(request.resource.data.joinKey)).data.expiresAt > request.time)
+          );
         allow list, update, delete: if false;
       }
 

@@ -1,4 +1,4 @@
-// 班級管理（#manage?c=班級代碼&t=分頁）v0.9.89
+// 班級管理（#manage?c=班級代碼&t=分頁）v0.9.90
 // 取代原本的 Flutter 教師後台，分階段搬過來。讀寫的資料格式跟大屏 App（class_app）完全一樣：
 // - classes/{班級}：公開資料（大屏看的），寫的時候只 merge 有改的欄位
 // - classes/{班級}/private/state：教師完整資料，一樣只 merge 有改的欄位
@@ -13,7 +13,7 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = CA.esc;
   const fmt = (t, o) => t.replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ""));
-  const TABS = ["roster", "seats", "attendance", "schedule", "time", "diary", "rating", "settings", "appearance"];
+  const TABS = ["roster", "seats", "attendance", "schedule", "time", "diary", "vote", "rating", "settings", "appearance"];
   /** 這幾頁收到雲端更新（大屏簽到、登記、聯絡簿、評分）時自動重畫（「時間」頁有很多輸入框，不自動重畫） */
   const LIVE_TABS = ["roster", "seats", "attendance", "schedule", "diary", "rating"];
 
@@ -226,6 +226,7 @@
       const [pub, priv, look] = await Promise.all([D.loadPublic(app.classId), D.loadPrivate(app.classId), D.loadLook(app.classId)]);
       stopWatch();
       cls = { id: app.classId, app, pub, priv, look, ratings: null };
+      votes = null;
       const id0 = cls.id;
       REC.shards = {}; REC.cache = {}; REC.cleared = new Set(); REC.deleted = new Set(); REC.ready = false;
       unsubs = D.watch(id0,
@@ -265,7 +266,7 @@
 
   function drawPanel() {
     ({ roster: drawRoster, seats: drawSeats, attendance: drawAttendance,
-       schedule: drawSchedule, time: drawTime, diary: drawDiary, rating: drawRating,
+       schedule: drawSchedule, time: drawTime, diary: drawDiary, vote: drawVote, rating: drawRating,
        settings: drawSettings, appearance: drawAppearance })[tab]();
   }
   function stopWatch() { unsubs.forEach((u) => { try { u(); } catch (e) { /* 已經取消 */ } }); unsubs = []; }
@@ -795,8 +796,8 @@
   }
   function drawRating() {
     const T = M.rating, list = cls.ratings;
-    if (!list) { $("#manage-panel").innerHTML = `<section class="card"><p class="muted center">${esc(M.loading)}</p></section>`; return; }
-    if (!list.length) { $("#manage-panel").innerHTML = `<section class="card"><p class="muted center" style="padding:30px 0">${esc(T.empty)}</p></section>`; return; }
+    if (!list) { $("#manage-panel").innerHTML = rateConfigCard() + `<section class="card" style="margin-top:16px"><p class="muted center">${esc(M.loading)}</p></section>`; bindRateConfig(); return; }
+    if (!list.length) { $("#manage-panel").innerHTML = rateConfigCard() + `<section class="card" style="margin-top:16px"><p class="muted center" style="padding:30px 0">${esc(T.empty)}</p></section>`; bindRateConfig(); return; }
     const stars = (r) => (typeof r.stars === "number" ? Math.round(r.stars) : 0);
     const avgOf = (a) => a.reduce((s, r) => s + stars(r), 0) / a.length;
     const bySub = {}, byDate = {};
@@ -804,7 +805,7 @@
     const subs = Object.entries(bySub).sort((a, b) => avgOf(b[1]) - avgOf(a[1]));
     const starRow = (n) => `<span class="stars">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? "on" : ""}">★</i>`).join("")}</span>`;
     const dateLabel = (k) => { const p = k.split("-").map(Number); if (p.length < 3) return k; const dd = new Date(p[0], p[1] - 1, p[2]); return fmt(M.diary.date, { m: p[1], d: p[2], w: WEEK[(dd.getDay() + 6) % 7] }); };
-    $("#manage-panel").innerHTML = `<section class="card">
+    $("#manage-panel").innerHTML = rateConfigCard() + `<section class="card" style="margin-top:16px">
       <div class="rate-cards">
         <div class="rate-card main"><small>${esc(T.total)}</small><b>${avgOf(list).toFixed(1)}</b><small>${esc(fmt(T.count, { n: list.length }))}</small></div>
         ${subs.map(([s, a]) => `<div class="rate-card"><small>${esc(s || T.noSubject)}</small><b>${avgOf(a).toFixed(1)}</b><small>${esc(fmt(T.count, { n: a.length }))}</small></div>`).join("")}
@@ -814,10 +815,11 @@
       <h3>${esc(dateLabel(k))}</h3>
       ${byDate[k].sort((a, b) => int(a.lesson, 0) - int(b.lesson, 0)).map((r) => `<div class="rule-row">
         <b style="width:72px">${esc(fmt(M.schedule.lesson, { n: int(r.lesson, 0) + 1 }))}</b>
-        <span class="grow">${esc(str(r.subject))}</span>${starRow(stars(r))}
+        <span class="grow">${esc(str(r.subject))}</span>${typeof r.score === "number" ? `<b>${esc(fmt(M.plus.rate.score, { n: r.score }))}</b>` : starRow(stars(r))}
         <button class="icon-btn" type="button" title="${esc(T.del)}" data-rt="${esc(r.docId)}"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
       </div>`).join("")}
     </section>`).join("")}`;
+    bindRateConfig();
     $$("[data-rt]").forEach((b) => b.addEventListener("click", async () => {
       if (!confirm(T.delAsk)) return;
       try { await classRef(cls.id).collection("ratings").doc(b.dataset.rt).delete(); }
@@ -937,9 +939,13 @@
           </label>
         </form>
       </section>
+      ${joinCodeCard()}
+      ${rulesCard()}
       ${importCard()}
     </div>`;
     bindImport();
+    bindJoinCode();
+    bindRules();
 
     const form = $("#display-form");
     form.dark.addEventListener("change", () => saveLook({ darkMode: form.dark.checked }));
@@ -1019,8 +1025,199 @@
     });
   }
 
+  // ---------- 1.2.0：方案、加入碼、班規、評分設定、投票 ----------
+  const P = M.plus;
+  /** PRO（或試用、VIP）才能用的功能；沒有方案資料時不鎖 */
+  const isPro = () => { const a = cls.app || {}; return !!a.trialActive || !a.plan || a.plan === "pro" || a.plan === "vip"; };
+  const proBadge = () => `<span class="pro-badge">${esc(P.pro)}</span>`;
+  const proLock = () => `<p class="muted small pro-lock">${proBadge()} ${esc(P.proOnly)}</p>`;
+
+  // 一次性加入碼：classes/{班級}/joinCodes/{6 位數}，expiresAt 之前有效；大屏加入成功後會把它刪掉
+  const JOIN_MINUTES = 10;
+  let joinTimer = null;
+  function joinCodeCard() {
+    return `<section class="card">
+      <h3>${esc(P.join.title)}</h3>
+      <p class="muted small">${esc(fmt(P.join.desc, { m: JOIN_MINUTES }))}</p>
+      <div class="join-code" id="join-code" hidden></div>
+      <p class="muted small center" id="join-left"></p>
+      <button class="btn" type="button" id="join-make">${esc(P.join.make)}</button>
+    </section>`;
+  }
+  function bindJoinCode() {
+    if (joinTimer) { clearInterval(joinTimer); joinTimer = null; }
+    const btn = $("#join-make");
+    if (!btn) return;
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      const col = classRef(cls.id).collection("joinCodes");
+      try {
+        // 順手清掉過期的
+        const old = await col.where("expiresAt", "<", new Date()).get();
+        await Promise.all(old.docs.map((d) => d.ref.delete()));
+        const n = new Uint32Array(1); crypto.getRandomValues(n);
+        const code = String(100000 + (n[0] % 900000));
+        const until = new Date(Date.now() + JOIN_MINUTES * 60000);
+        await col.doc(code).set({ expiresAt: firebase.firestore.Timestamp.fromDate(until), createdAt: fv().serverTimestamp() });
+        const box = $("#join-code"); box.hidden = false; box.textContent = code.replace(/(\d{3})(\d{3})/, "$1 $2");
+        const tick = () => {
+          const s = Math.round((until - Date.now()) / 1000);
+          if (!$("#join-left")) { clearInterval(joinTimer); joinTimer = null; return; }
+          if (s <= 0) { $("#join-left").textContent = P.join.expired; $("#join-code").classList.add("dead"); clearInterval(joinTimer); joinTimer = null; return; }
+          $("#join-left").textContent = fmt(P.join.left, { s });
+        };
+        if (joinTimer) clearInterval(joinTimer);
+        joinTimer = setInterval(tick, 1000); tick();
+      } catch (e) { CA.toast(fmt(P.join.fail, { e: e.message || e })); }
+      btn.disabled = false;
+    });
+  }
+
+  // 班規：存在 appearance/bigscreen 的 classRules（大屏「其他 → 班規」）
+  function rulesCard() {
+    const t = typeof cls.look.classRules === "string" ? cls.look.classRules : "";
+    return `<section class="card">
+      <h3>${esc(P.rules.title)}</h3>
+      <p class="muted small">${esc(P.rules.desc)}</p>
+      <form class="form" id="rules-form">
+        <textarea name="rules" rows="8" maxlength="3000" placeholder="${esc(P.rules.ph)}">${esc(t)}</textarea>
+        <button class="btn" type="submit">${esc(P.rules.save)}</button>
+      </form>
+    </section>`;
+  }
+  function bindRules() {
+    const f = $("#rules-form");
+    if (!f) return;
+    f.addEventListener("submit", (e) => { e.preventDefault(); saveLook({ classRules: fe(f, "rules").value.trim() }); });
+  }
+
+  // 評分設定（PRO）：appearance/bigscreen 的 rating {scale, delay, display, subjects}
+  function rateCfg() {
+    const r = cls.look.rating && typeof cls.look.rating === "object" ? cls.look.rating : {};
+    return {
+      scale: r.scale === 100 ? 100 : 5,
+      delay: int(r.delay, 0),
+      display: ["popup", "full"].includes(r.display) ? r.display : "auto",
+      subjects: Array.isArray(r.subjects) ? r.subjects.map(String) : []
+    };
+  }
+  function rateConfigCard() {
+    const R = P.rate, c = rateCfg(), pro = isPro();
+    const subs = [...new Set(listField("scheduleEntries").map((e) => str(e.subject).trim()).filter(Boolean))].sort();
+    const dis = pro ? "" : "disabled";
+    return `<section class="card">
+      <h3>${esc(R.title)} ${pro ? "" : proBadge()}</h3>
+      ${pro ? "" : proLock()}
+      <form class="form" id="rate-form">
+        <div class="row">
+          <label>${esc(R.scale)}
+            <select name="scale" ${dis}><option value="5" ${c.scale === 5 ? "selected" : ""}>${esc(R.s5)}</option><option value="100" ${c.scale === 100 ? "selected" : ""}>${esc(R.s100)}</option></select></label>
+          <label>${esc(R.delay)}
+            <input type="number" name="delay" min="0" max="30" value="${c.delay}" ${dis}><span class="muted small">${esc(R.delayHint)}</span></label>
+          <label>${esc(R.display)}
+            <select name="display" ${dis}>
+              <option value="auto" ${c.display === "auto" ? "selected" : ""}>${esc(R.dAuto)}</option>
+              <option value="popup" ${c.display === "popup" ? "selected" : ""}>${esc(R.dPopup)}</option>
+              <option value="full" ${c.display === "full" ? "selected" : ""}>${esc(R.dFull)}</option>
+            </select></label>
+        </div>
+        <div>${esc(R.subjects)}　<span class="muted small">${esc(R.subjectsHint)}</span></div>
+        <div class="row">${subs.length ? subs.map((s) => `<label class="check"><input type="checkbox" name="sub" value="${esc(s)}" ${c.subjects.includes(s) ? "checked" : ""} ${dis}>${esc(s)}</label>`).join("") : `<span class="muted small">${esc(R.noSubjects)}</span>`}</div>
+        ${pro ? `<button class="btn" type="submit">${esc(R.save)}</button>` : ""}
+      </form>
+    </section>`;
+  }
+  function bindRateConfig() {
+    const f = $("#rate-form");
+    if (!f || !isPro()) return;
+    f.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const delay = Math.min(30, Math.max(0, int(fe(f, "delay").value, 0)));
+      saveLook({ rating: {
+        scale: fe(f, "scale").value === "100" ? 100 : 5, delay,
+        display: fe(f, "display").value,
+        subjects: $$('input[name="sub"]:checked', f).map((x) => x.value)
+      } });
+    });
+  }
+
+  // 投票（PRO）：classes/{班級}/votes/presets = { items: [{id, title, questions: [{topic, options}]}], launch: {id, at} }
+  let votes = null; // 讀進來的 items
+  const votesRef = () => classRef(cls.id).collection("votes").doc("presets");
+  async function drawVote() {
+    const V = P.vote, pro = isPro();
+    const panel = $("#manage-panel");
+    if (!pro) { panel.innerHTML = `<section class="card"><h3>${esc(V.title)} ${proBadge()}</h3>${proLock()}</section>`; return; }
+    if (votes === null) {
+      panel.innerHTML = `<section class="card"><p class="muted center">${esc(M.loading)}</p></section>`;
+      try { const s = await votesRef().get(); votes = s.exists && Array.isArray(s.data().items) ? s.data().items : []; }
+      catch (e) { panel.innerHTML = `<section class="card"><p class="msg">${esc(fmt(M.saveFail, { e: e.message || e }))}</p></section>`; return; }
+      if (tab !== "vote") return;
+    }
+    panel.innerHTML = `<section class="card">
+      <h3>${esc(V.title)}</h3>
+      <p class="muted small">${esc(V.desc)}</p>
+      ${votes.length ? votes.map((v, i) => `<div class="rule-row">
+        <b class="grow">${esc(v.title || V.untitled)}</b>
+        <span class="muted small">${esc(fmt(V.qCount, { n: (v.questions || []).length }))}</span>
+        <button class="btn btn-small" type="button" data-vstart="${i}">${esc(V.start)}</button>
+        <button class="btn btn-small btn-outline" type="button" data-vedit="${i}">${esc(V.edit)}</button>
+        <button class="icon-btn" type="button" title="${esc(V.del)}" data-vdel="${i}"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+      </div>`).join("") : `<p class="muted center" style="padding:20px 0">${esc(V.empty)}</p>`}
+      <button class="btn" type="button" id="vote-add" style="margin-top:14px">${esc(V.add)}</button>
+    </section>`;
+    $("#vote-add").addEventListener("click", () => editVote(-1));
+    $$("[data-vedit]").forEach((b) => b.addEventListener("click", () => editVote(Number(b.dataset.vedit))));
+    $$("[data-vdel]").forEach((b) => b.addEventListener("click", async () => {
+      if (!confirm(V.delAsk)) return;
+      const next = votes.filter((_, i) => i !== Number(b.dataset.vdel));
+      if (await saveVotes(next)) drawVote();
+    }));
+    $$("[data-vstart]").forEach((b) => b.addEventListener("click", async () => {
+      const v = votes[Number(b.dataset.vstart)];
+      try { await votesRef().set({ launch: { id: v.id, at: Date.now() } }, { merge: true }); CA.toast(V.started); }
+      catch (e) { CA.toast(fmt(M.saveFail, { e: e.message || e })); }
+    }));
+  }
+  async function saveVotes(list) {
+    try { await votesRef().set({ items: list, updatedAt: fv().serverTimestamp() }, { merge: true }); votes = list; CA.toast(M.saved); return true; }
+    catch (e) { CA.toast(fmt(M.saveFail, { e: e.message || e })); return false; }
+  }
+  function editVote(index) {
+    const V = P.vote;
+    const cur = index >= 0 ? votes[index] : { id: "v" + Date.now().toString(36), title: "", questions: [{ topic: "", options: ["", ""] }] };
+    let qs = (cur.questions || []).map((q) => ({ topic: str(q.topic), options: (q.options || []).map(String) }));
+    if (!qs.length) qs = [{ topic: "", options: ["", ""] }];
+    const qHtml = () => qs.map((q, i) => `<fieldset class="vote-q" data-q="${i}">
+        <label>${esc(fmt(V.topic, { n: i + 1 }))}<input name="topic" maxlength="80" value="${esc(q.topic)}"></label>
+        <label>${esc(V.opts)}<textarea name="opts" rows="4">${esc(q.options.join("\n"))}</textarea></label>
+        ${qs.length > 1 ? `<button class="btn btn-small btn-outline" type="button" data-rmq="${i}">${esc(V.rmQ)}</button>` : ""}
+      </fieldset>`).join("");
+    const { wrap, close } = modal(index >= 0 ? V.edit : V.add, `<form class="form" id="vote-form">
+        <label>${esc(V.name)}<input name="title" maxlength="40" value="${esc(cur.title || "")}"></label>
+        <div id="vote-qs">${qHtml()}</div>
+        <button class="btn btn-outline" type="button" id="vote-addq">${esc(V.addQ)}</button>
+        <p class="msg" id="vote-msg"></p>
+        <button class="btn" type="submit">${esc(V.save)}</button>
+      </form>`, 560);
+    const f = $("#vote-form", wrap);
+    const read = () => { qs = $$(".vote-q", f).map((fs) => ({ topic: fe(fs, "topic").value.trim(), options: fe(fs, "opts").value.split("\n").map((s) => s.trim()).filter(Boolean) })); };
+    const redraw = () => { $("#vote-qs", wrap).innerHTML = qHtml(); bindRm(); };
+    const bindRm = () => $$("[data-rmq]", wrap).forEach((b) => b.addEventListener("click", () => { read(); qs.splice(Number(b.dataset.rmq), 1); redraw(); }));
+    bindRm();
+    $("#vote-addq", wrap).addEventListener("click", () => { read(); qs.push({ topic: "", options: ["", ""] }); redraw(); });
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault(); read();
+      if (qs.some((q) => !q.topic || q.options.length < 2 || q.options.length > 8)) { $("#vote-msg", wrap).textContent = V.bad; return; }
+      const item = { id: cur.id, title: fe(f, "title").value.trim() || V.untitled, questions: qs };
+      const next = votes.slice();
+      if (index >= 0) next[index] = item; else next.push(item);
+      if (await saveVotes(next)) close();
+    });
+  }
+
   /** 登出或換帳號時清掉，下次重新讀 */
-  function reset() { stopWatch(); cls = null; picked = null; timeRows = null; importData = null; }
+  function reset() { stopWatch(); cls = null; picked = null; timeRows = null; importData = null; votes = null; if (joinTimer) { clearInterval(joinTimer); joinTimer = null; } }
 
   window.ClassManage = { open, reset };
 })();
