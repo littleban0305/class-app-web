@@ -11,11 +11,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=74">
-  <script src="content.js?v=75" defer></script>
+  <link rel="stylesheet" href="styles.css?v=75">
+  <script src="content.js?v=76" defer></script>
   <script src="firebase-config.js?v=1" defer></script>
-  <script src="app.js?v=69" defer></script>
-  <script src="manage.js?v=7" defer></script>
+  <script src="app.js?v=70" defer></script>
+  <script src="manage.js?v=8" defer></script>
 </head>
 <body class="no-nav">
   <header class="topbar">
@@ -55,6 +55,7 @@
         <div class="hero-art" aria-hidden="true"><div class="hero-glow"></div><div class="hero-sync" id="hero-sync"></div></div>
         </div></div>
       </div>
+      <a class="soon-banner" href="#soon"><span class="soon-tag">NEW</span><span data-t="soon.banner"></span><b data-t="soon.bannerBtn"></b></a>
       <section class="block">
         <h2 class="block-title" data-t="home.featuresTitle"></h2>
         <div class="carousel" id="carousel">
@@ -247,6 +248,26 @@
       </section>
     </div>
 
+    <!-- 支持開發（v0.9.91） -->
+    <section class="page" data-page="support" hidden>
+      <h2 data-t="support.title"></h2>
+      <div class="card support-card">
+        <p class="lead" data-t="support.lead"></p>
+        <h3 data-t="support.usesTitle"></h3>
+        <ul class="checks" id="support-uses"></ul>
+        <a class="btn btn-big" id="support-btn" target="_blank" rel="noopener" data-t="support.btn"></a>
+        <p class="muted small" id="support-soon" data-t="support.soon" hidden></p>
+        <p class="muted small" data-t="support.note"></p>
+      </div>
+    </section>
+
+    <!-- 即將推出（v0.9.91） -->
+    <section class="page" data-page="soon" hidden>
+      <h2 data-t="soon.title"></h2>
+      <p class="muted" data-t="soon.lead"></p>
+      <div class="soon-grid" id="soon-grid"></div>
+    </section>
+
     <!-- 服務條款 -->
     <section class="page" data-page="terms" hidden>
       <h2 data-t="terms.title"></h2>
@@ -254,7 +275,10 @@
     </section>
   </main>
 
-  <footer class="footer"><span data-t="footer"></span><span id="ver"></span></footer>
+  <footer class="footer">
+    <nav class="foot-links" id="foot-links" aria-label="快速跳頁"></nav>
+    <div class="foot-meta"><span data-t="footer"></span><span id="ver"></span></div>
+  </footer>
   <!-- 按「免費試用 VIP 14 天」跳出的確認視窗：按「開始」馬上開通，不用審核 -->
   <div class="modal-backdrop" id="trial-modal" hidden>
     <section class="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="trial-title">

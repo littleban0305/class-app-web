@@ -1,4 +1,4 @@
-// 班級管理（#manage?c=班級代碼&t=分頁）v0.9.90
+// 班級管理（#manage?c=班級代碼&t=分頁）v0.9.91
 // 取代原本的 Flutter 教師後台，分階段搬過來。讀寫的資料格式跟大屏 App（class_app）完全一樣：
 // - classes/{班級}：公開資料（大屏看的），寫的時候只 merge 有改的欄位
 // - classes/{班級}/private/state：教師完整資料，一樣只 merge 有改的欄位
@@ -971,8 +971,9 @@
     const L = M.look, look = cls.look;
     const bg = typeof look.background === "string" ? look.background : "";
     const op = typeof look.panelOpacity === "number" ? look.panelOpacity : 0.5;
-    $("#manage-panel").innerHTML = `<section class="card">
-      <h3>${esc(L.title)}</h3>
+    $("#manage-panel").innerHTML = styleCard() + `<section class="card" style="margin-top:16px">
+      <h3>${esc(L.title)} ${isPro() ? "" : proBadge()}</h3>
+      ${isPro() ? "" : proLock()}
       <p class="muted small">${esc(L.desc)}</p>
       <div class="bg-preview" id="bg-preview" ${bg ? `style="background-image:url(data:image/jpeg;base64,${bg})"` : ""}>
         <div class="panel-sample" id="panel-sample">${esc(L.sample)}</div>
@@ -990,11 +991,12 @@
         </label>
       </form>
     </section>`;
+    bindStyle();
     const sample = $("#panel-sample");
     const paint = (pct) => { sample.style.setProperty("--panel-alpha", bg ? pct / 100 : 1); };
     paint(Math.round(op * 100));
 
-    $("#bg-pick").addEventListener("click", () => $("#bg-file").click());
+    $("#bg-pick").addEventListener("click", () => { if (!isPro()) { CA.toast(P.proOnly); return; } $("#bg-file").click(); });
     $("#bg-file").addEventListener("change", async (ev) => {
       const file = ev.target.files[0]; ev.target.value = "";
       if (!file) return;
@@ -1196,7 +1198,9 @@
     const { wrap, close } = modal(index >= 0 ? V.edit : V.add, `<form class="form" id="vote-form">
         <label>${esc(V.name)}<input name="title" maxlength="40" value="${esc(cur.title || "")}"></label>
         <div id="vote-qs">${qHtml()}</div>
-        <button class="btn btn-outline" type="button" id="vote-addq">${esc(V.addQ)}</button>
+        <div class="row"><button class="btn btn-outline" type="button" id="vote-addq">${esc(V.addQ)}</button>
+          <button class="btn btn-outline" type="button" id="vote-people">${esc(V.people)}</button></div>
+        <p class="muted small">${esc(V.peopleHint)}</p>
         <p class="msg" id="vote-msg"></p>
         <button class="btn" type="submit">${esc(V.save)}</button>
       </form>`, 560);
@@ -1206,14 +1210,51 @@
     const bindRm = () => $$("[data-rmq]", wrap).forEach((b) => b.addEventListener("click", () => { read(); qs.splice(Number(b.dataset.rmq), 1); redraw(); }));
     bindRm();
     $("#vote-addq", wrap).addEventListener("click", () => { read(); qs.push({ topic: "", options: ["", ""] }); redraw(); });
+    // 選人：把名單放進最後一題的選項（沒有名字的用座號）
+    $("#vote-people", wrap).addEventListener("click", () => {
+      read();
+      const people = seatsNow().filter((s) => s.name.trim() || s.number.trim())
+        .map((s) => (s.name.trim() ? `${s.number} ${s.name.trim()}`.trim() : `${s.number}號`)).slice(0, 60);
+      if (!people.length) { CA.toast(V.noPeople); return; }
+      qs[qs.length - 1].options = people;
+      redraw();
+    });
     f.addEventListener("submit", async (e) => {
       e.preventDefault(); read();
-      if (qs.some((q) => !q.topic || q.options.length < 2 || q.options.length > 8)) { $("#vote-msg", wrap).textContent = V.bad; return; }
+      // 一般最多 8 個選項；選人（從名單帶入）最多 60 個
+      if (qs.some((q) => !q.topic || q.options.length < 2 || q.options.length > 60)) { $("#vote-msg", wrap).textContent = V.bad; return; }
       const item = { id: cur.id, title: fe(f, "title").value.trim() || V.untitled, questions: qs };
       const next = votes.slice();
       if (index >= 0) next[index] = item; else next.push(item);
       if (await saveVotes(next)) close();
     });
+  }
+
+  // 美術風格（v0.9.91）：appearance/bigscreen 的 style；GO 只有「經典」
+  const STYLE_IDS = ["default", "minimal", "esports", "cute", "candy"];
+  function styleCard() {
+    const S = P.style, now = STYLE_IDS.includes(cls.look.style) ? cls.look.style : "default", pro = isPro();
+    return `<section class="card">
+      <h3>${esc(S.title)}</h3>
+      <p class="muted small">${esc(S.desc)}</p>
+      <div class="style-grid">
+        ${STYLE_IDS.map((id) => {
+          const locked = !pro && id !== "default";
+          return `<button type="button" class="style-pick ${id === now ? "on" : ""}" data-style="${id}" ${locked ? "data-locked" : ""}>
+            <span class="style-sw sw-${id}"><i></i><i></i><i></i></span>
+            <b>${esc(S.names[id])}</b>${locked ? proBadge() : ""}
+            <small class="muted">${esc(S.descs[id])}</small>
+          </button>`;
+        }).join("")}
+      </div>
+    </section>`;
+  }
+  function bindStyle() {
+    $$("[data-style]").forEach((b) => b.addEventListener("click", async () => {
+      if (b.hasAttribute("data-locked")) { CA.toast(P.proOnly); return; }
+      await saveLook({ style: b.dataset.style });
+      $$("[data-style]").forEach((x) => x.classList.toggle("on", x === b));
+    }));
   }
 
   /** 登出或換帳號時清掉，下次重新讀 */

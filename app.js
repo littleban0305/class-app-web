@@ -1,4 +1,4 @@
-// 班級軟體網站 v0.9.90
+// 班級軟體網站 v0.9.91
 // 頁面用網址 # 切換（跟 ShareACC 一樣一頁式），Firebase 用 compat 版
 (() => {
   const C = window.CONTENT;
@@ -304,6 +304,13 @@
   function fillText() {
     $$("[data-t]").forEach((el) => { const v = get(el.dataset.t); if (typeof v === "string") el.textContent = v; });
     $("#ver").textContent = C.version;
+    // v0.9.91：頁尾快速跳頁、支持開發、即將推出
+    $("#foot-links").innerHTML = C.footLinks.map(([t, href]) => `<a href="${esc(href)}">${esc(t)}</a>`).join("");
+    $("#support-uses").innerHTML = C.support.uses.map((t) => `<li>${esc(t)}</li>`).join("");
+    const sb = $("#support-btn");
+    if (C.support.url) sb.href = C.support.url;
+    else { sb.removeAttribute("href"); sb.classList.add("disabled"); sb.setAttribute("aria-disabled", "true"); $("#support-soon").hidden = false; }
+    $("#soon-grid").innerHTML = C.soon.items.map(([t, d]) => `<div class="card soon-item"><span class="soon-tag">SOON</span><h3>${esc(t)}</h3><p class="muted">${esc(d)}</p></div>`).join("");
     document.title = C.brand;
     $("#hero-title").innerHTML = `${esc(C.home.titleA)}<br><span>${esc(C.home.titleB)}</span>`;
     $("#car-track").innerHTML = C.home.features.map(([k, h], i) => `<div class="fcard anim" data-i="${i}"><div class="fcard-art"><svg viewBox="0 0 200 130" aria-hidden="true">${ART[k] || ""}</svg></div><h3>${esc(h)}</h3></div>`).join("");
