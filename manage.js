@@ -1,4 +1,4 @@
-// 班級管理（#manage?c=班級代碼&t=分頁）v0.9.92
+// 班級管理（#manage?c=班級代碼&t=分頁）v0.9.93
 // 取代原本的 Flutter 教師後台，分階段搬過來。讀寫的資料格式跟大屏 App（class_app）完全一樣：
 // - classes/{班級}：公開資料（大屏看的），寫的時候只 merge 有改的欄位
 // - classes/{班級}/private/state：教師完整資料，一樣只 merge 有改的欄位
@@ -17,6 +17,22 @@
   /** 這幾頁收到雲端更新（大屏簽到、登記、聯絡簿、評分）時自動重畫（「時間」頁有很多輸入框，不自動重畫） */
   const LIVE_TABS = ["roster", "seats", "attendance", "schedule", "diary", "rating"];
 
+  // 選單分組和圖示
+  const GROUPS = [["people", ["roster", "seats", "attendance"]], ["lesson", ["schedule", "time", "diary", "materials"]], ["interact", ["vote", "rating", "chat"]], ["system", ["settings", "appearance"]]];
+  const ICONS = {
+    roster: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a6.5 6.5 0 0 1 3.5 5"/>',
+    seats: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+    attendance: '<circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.8 2.8L16 9.5"/>',
+    schedule: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    time: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.5l3.5 2"/>',
+    diary: '<path d="M6 3.5h11a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6zM6 3.5v17M10 8.5h5M10 12.5h5"/>',
+    materials: '<path d="M12 6.5C10 4.8 7 4.5 3.5 4.5v14c3.500 0 6.500.3 8.500 2 2-1.700 5-2 8.500-2v-14c-3.500 0-6.500.3-8.500 2zM12 6.500v14"/>',
+    vote: '<path d="M5 20.500v-7M12 20.500v-16M19 20.500v-10"/>',
+    rating: '<path d="M12 3.500l2.600 5.300 5.900.8-4.300 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800-4.300-4.100 5.900-.8z"/>',
+    chat: '<path d="M4 5h16v11.500H11l-4.500 4v-4H4z"/>',
+    settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>',
+    appearance: '<path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2-1 1.500-2.200-.6-1.500.3-2.800 2-2.800h2a3 3 0 0 0 3-3c0-5-3.800-9-8.500-9z"/><path d="M8 10h.01M12 7.500h.01M16 10h.01"/>'
+  };
   let cls = null; // { id, app, pub, priv, look }
   let tab = "roster";
   let unsubs = [];
@@ -213,6 +229,7 @@
     const id = (params.get("c") || "").trim();
     tab = TABS.includes(params.get("t")) ? params.get("t") : "roster";
     if (cls && cls.id === id) { draw(); return; }
+    $(`[data-page="manage"]`).classList.remove("managing");
     box().innerHTML = `<p class="muted">${esc(M.loading)}</p>`;
     try {
       const mine = await CA.loadMine();
@@ -244,25 +261,26 @@
 
   function draw() {
     const a = cls.app;
-    box().innerHTML = `
-      <div class="manage-head">
-        <div><h3 style="margin:0">${esc(a.school || "")} ${esc(a.className || "")}</h3>
-          <p class="muted small" style="margin:4px 0 0">${esc(M.info.classId)} ${esc(cls.id)}</p></div>
-        <a class="btn btn-small btn-outline" href="#my">${esc(M.back)}</a>
-      </div>
-      <div class="admin-tabs" role="tablist">
-        ${TABS.map((t) => `<button class="admin-tab ${t === tab ? "active" : ""}" type="button" data-manage-tab="${t}">${esc(M.tabs[t])}</button>`).join("")}
-      </div>
-      <div id="manage-panel"></div>
-      <p class="muted small manage-old">${esc(M.oldHint)}<a href="${esc(window.CLASS_APP_MANAGE_URL)}" target="_blank" rel="noopener">${esc(C.my.oldManage)}</a></p>`;
+    $(`[data-page="manage"]`).classList.add("managing"); // 班級名稱在左邊，不用再放大標題
+    box().innerHTML = `<div class="manage-shell">
+      <aside class="manage-side">
+        <p class="manage-class">${esc(a.school || "")} ${esc(a.className || "")}<small>${esc(M.info.classId)} ${esc(cls.id)}</small></p>
+        <nav class="side-scroll">${GROUPS.map(([g, ids]) => `<div class="side-group"><p>${esc(M.groups[g])}</p>
+          ${ids.map((t) => `<button class="side-tab ${t === tab ? "active" : ""}" type="button" data-manage-tab="${t}" ${t === tab ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[t]}</svg>${esc(M.tabs[t])}</button>`).join("")}</div>`).join("")}</nav>
+      </aside>
+      <div>
+        <div class="manage-head"><h2 class="manage-title" style="margin:0">${esc(M.tabs[tab])}</h2><a class="btn btn-small btn-outline" href="#my">${esc(M.back)}</a></div>
+        <div id="manage-panel"></div>
+        <p class="muted small manage-old">${esc(M.oldHint)}<a href="${esc(window.CLASS_APP_MANAGE_URL)}" target="_blank" rel="noopener">${esc(C.my.oldManage)}</a></p>
+      </div></div>`;
     $$("[data-manage-tab]").forEach((b) => b.addEventListener("click", () => {
       tab = b.dataset.manageTab;
       picked = null; timeRows = null; stopChat();
       history.replaceState(null, "", `#manage?c=${encodeURIComponent(cls.id)}&t=${tab}`);
       draw();
     }));
-    const on = $(".admin-tab.active", box()); // 分頁太多時，把目前這個捲到看得見的地方
-    if (on) on.parentElement.scrollLeft = on.offsetLeft - on.parentElement.offsetLeft - 40;
+    const on = $(".side-tab.active", box()), bar = $(".side-scroll", box()); // 手機：把目前的分頁捲到看得見的地方
+    if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - 90;
     drawPanel();
   }
 
@@ -474,7 +492,7 @@
         : !visible.length ? `<p class="muted center" style="padding:30px 0">${esc(A.noMatch)}</p>`
         : `<div class="att-grid">${visible.map((s) => {
             const r = recordOf(s), kind = !r ? "" : r.late ? "late" : "ok";
-            return `<div class="att-card ${r ? "on" : ""}"><small>${esc(s.number)}</small><b>${esc(s.name)}</b><span class="${kind}"><i class="dot ${kind}"></i>${esc(labelOf(r))}</span></div>`;
+            return `<div class="att-card ${r ? "on" : ""} ${kind}"><small>${esc(s.number)}</small><b>${esc(s.name)}</b><span class="${kind}"><i class="dot ${kind}"></i>${esc(labelOf(r))}</span></div>`;
           }).join("")}</div>`}
     </section>`;
     $$("input[name=att-f]").forEach((x) => x.addEventListener("change", () => { attFilter = Number(x.value); drawPanel(); }));
@@ -1404,7 +1422,7 @@
   }
 
   /** 登出或換帳號時清掉，下次重新讀 */
-  function reset() { stopWatch(); cls = null; picked = null; timeRows = null; importData = null; votes = null; if (joinTimer) { clearInterval(joinTimer); joinTimer = null; } }
+  function reset() { $(`[data-page="manage"]`).classList.remove("managing"); stopWatch(); cls = null; picked = null; timeRows = null; importData = null; votes = null; if (joinTimer) { clearInterval(joinTimer); joinTimer = null; } }
 
   window.ClassManage = { open, reset };
 })();
