@@ -1,0 +1,57 @@
+// 全站插畫（v0.9.96）：每頁標題旁的教室小物、首頁「購買福利」的小場景、即將推出的圖示
+// 同一套畫法：深藍外框、平塗、光從左上來所以陰影在右邊
+window.ART = (() => {
+  const K = "#272343", Y = "#ffd803", T = "#bae8e8", W = "#fff", P = "#ffb3c9", B = "#9cc4ff", G = "#8fdcc0", V = "#b9a6ff";
+  const sh = 'fill="#272343" fill-opacity=".13" stroke="none"';
+  const star = (x, y, r, f = Y, c = "") => `<path class="${c}" transform="translate(${x} ${y}) scale(${r / 10})" d="M0-10 2.9-3.6 9.8-2.9 4.6 1.8 6.1 8.7 0 5.2-6.1 8.7-4.6 1.8-9.8-2.9-2.9-3.6z" fill="${f}" stroke-width="${40 / r}"/>`;
+  const svg = (w, h, s, c = "") => `<svg class="art ${c}" viewBox="0 0 ${w} ${h}" fill="none" stroke="${K}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s}</svg>`;
+  const g = (i, s, c = "dr") => `<g class="${c}" style="--i:${i}">${s}</g>`;
+  const head = {
+    // 書包
+    plans: g(0, `<path d="M150 74c0-44 80-44 80 0" stroke-width="9"/><path d="M96 240V128c0-42 26-66 94-66s94 24 94 66v112z" fill="${B}"/><path ${sh} d="M236 68c32 8 48 28 48 60v112h-40V128c0-26-2-46-8-60z"/><path d="M124 122h132"/><path d="M118 240v-58c0-12 8-20 20-20h104c12 0 20 8 20 20v58" fill="${Y}"/><path d="M118 192h144"/><path d="M190 192v18" stroke-width="7"/>`) + g(2, star(190, 98, 15)) + g(1, `<path d="M52 240 74 120l22 5-18 115z" fill="${Y}"/><path d="M74 120l16-26 6 31z" fill="${W}"/><path d="M84 104l6-10 3 12z" fill="${K}"/><path d="M308 240V132h34v108z" fill="${W}"/><path d="M308 154h12M308 176h18M308 198h12M308 220h18"/>`),
+    // 紙和鉛筆
+    apply: g(0, `<path d="M90 240V40h150l40 40v160z" fill="${W}"/><path d="M240 40v40h40" fill="${T}"/><path d="M124 92h70M124 126h120M124 160h120"/><path d="M124 200l14 14 26-30" stroke-width="7"/>`) + g(2, `<path d="M212 222 298 92l28 19-86 130-34 14z" fill="${Y}"/><path ${sh} d="M312 101l14 10-86 130-14-9z"/><path d="M298 92l12-18c6-9 34 10 28 19l-12 18z" fill="${P}"/>`),
+    // 筆筒
+    me: g(1, `<path d="M128 130 104 34l24-6 26 102z" fill="${Y}"/><path d="M104 34l6-24 18 18z" fill="${W}"/><path d="M176 130V22h36v108z" fill="${W}"/><path d="M176 42h14M176 62h20M176 82h14M176 102h20"/><path d="M232 130l22-92c4-14 26-8 24 6l-20 86z" fill="${P}"/>`) + g(0, `<path d="M110 122h160l-12 118H122z" fill="${T}"/><path ${sh} d="M232 122h38l-12 118h-32z"/>${star(184, 184, 20)}`),
+    // 教室大屏
+    my: g(0, `<rect x="50" y="40" width="260" height="160" rx="16" fill="${K}"/><rect x="62" y="52" width="236" height="136" rx="8" fill="#e3f6f5"/><path d="M166 200h28v40h-28z" fill="${K}"/>`) + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => `<rect class="po" style="--i:${i}" x="${74 + i % 4 * 30}" y="${66 + (i / 4 | 0) * 37}" width="25" height="30" rx="8" fill="${i === 6 ? Y : i % 2 ? "#ffe1ec" : "#dcebff"}" stroke-width="2"/>`).join("") + g(3, `<path d="M212 82h70" stroke-width="7"/><rect x="216" y="108" width="62" height="24" rx="9" fill="${Y}" stroke-width="3"/><circle cx="224" cy="160" r="9" fill="${T}" stroke-width="3"/><circle cx="247" cy="160" r="9" fill="${T}" stroke-width="3"/><circle cx="270" cy="160" r="9" fill="${T}" stroke-width="3"/>`),
+    // 資料夾
+    admin: [["66", Y], ["128", P], ["190", G], ["252", B]].map(([x, c], i) => g(i, `<rect x="${x}" y="${i % 2 ? 58 : 40}" width="54" height="220" rx="6" fill="${c}"/><rect x="${+x + 12}" y="${i % 2 ? 80 : 62}" width="30" height="54" rx="4" fill="${W}"/><circle cx="${+x + 27}" cy="${i % 2 ? 196 : 184}" r="10" fill="${W}"/><path ${sh} d="M${+x + 42} ${i % 2 ? 60 : 42}h10v200h-10z"/>`)).join(""),
+    // 存錢罐
+    support: g(0, `<path d="M112 76c-18 12-26 30-26 54v76c0 22 12 34 34 34h120c22 0 34-12 34-34v-76c0-24-8-42-26-54z" fill="${W}"/><rect x="104" y="48" width="152" height="30" rx="10" fill="${P}"/><path d="M152 63h56" stroke-width="7"/>`) + [[126, 210], [166, 214], [208, 210], [240, 206], [146, 178], [190, 180], [228, 174]].map(([x, y], i) => g(i + 1, `<circle cx="${x}" cy="${y}" r="21" fill="${Y}"/><circle cx="${x}" cy="${y}" r="12" stroke-width="2.5"/>`)).join("") + g(9, `<circle cx="180" cy="18" r="22" fill="${Y}"/>${star(180, 19, 10, K)}`, "coin"),
+    // 紙飛機
+    soon: `<path class="trail" d="M8 214c70 22 96-46 58-66s-62 30-22 54 118 4 160-62" stroke-dasharray="3 13" stroke-width="5"/>` + g(0, `<path d="M330 34 168 104l58 26z" fill="${W}"/><path d="M330 34 226 130l12 62z" fill="${T}"/><path d="M330 34 238 192l34-42z" fill="${W}"/><path d="M226 130l12 62 20-32z" fill="${K}"/><path d="M272 150 330 34l-22 132z" fill="${W}"/>`, "fly"),
+    // 夾板
+    terms: g(0, `<rect x="88" y="36" width="196" height="230" rx="16" fill="${Y}"/><path ${sh} d="M264 38c12 0 20 8 20 18v190h-20z"/><rect x="108" y="66" width="156" height="200" rx="6" fill="${W}"/><rect x="140" y="20" width="92" height="38" rx="12" fill="${K}"/>`) + [98, 128, 158, 188, 218].map((y, i) => `<path class="ln" pathLength="1" style="--i:${i}" d="M130 ${y}h${i % 2 ? 80 : 112}" stroke-width="6"/>`).join("")
+  };
+  const N = ["王小明", "陳怡君", "林志豪", "張雅婷", "李承恩", "黃詩涵", "吳宗翰", "劉思妤", "蔡明軒", "楊子晴", "許家豪", "鄭佳玲", "謝佳穎", "郭思妤", "郭柏翰", "洪欣怡", "曾國維", "邱雅雯"];
+  const txt = (x, y, s, t, a = "middle", w = 700, f = K) => `<text x="${x}" y="${y}" font-size="${s}" text-anchor="${a}" font-weight="${w}" fill="${f}" stroke="none">${t}</text>`;
+  const HOP = [2, 9, 4, 13, 7, 16, 10]; // 選號跳的順序，最後停在 10 號座位
+  const tiles = [
+    // 座位、選號、投票、聯絡簿
+    svg(640, 520, `<rect x="0" y="0" width="640" height="560" rx="36" fill="${W}" stroke="none"/>${N.map((n, i) => { const k = HOP.indexOf(i), x = 26 + i % 6 * 99, y = 24 + (i / 6 | 0) * 99; return `<g class="st" style="--i:${i}"><rect x="${x}" y="${y}" width="90" height="90" rx="26" fill="${i % 2 ? "#ffe1ec" : "#dcebff"}" stroke-width="1.5"/>${k >= 0 ? `<rect class="${k === 6 ? "win" : "hot"}" style="--k:${k}" x="${x}" y="${y}" width="90" height="90" rx="26" fill="${Y}" stroke="none"/>` : ""}${txt(x + 45, y + 38, 24, i + 1, "middle", 300)}${txt(x + 45, y + 66, 20, n)}</g>`; }).join("")}
+      <g transform="translate(0 74)"><g class="up" style="--i:2"><rect x="30" y="262" width="272" height="290" rx="24" fill="${W}" stroke-width="2.5"/>${[["海生館", 200, "#dcebff"], ["科工館", 120, "#ffe1ec"], ["動物園", 80, "#dcf5e3"]].map(([t, w, c], i) => `<rect class="gx" style="--i:${i}" x="50" y="${284 + i * 48}" width="${w}" height="36" rx="10" fill="${c}" stroke="none"/><rect x="50" y="${284 + i * 48}" width="232" height="36" rx="10" stroke-width="1.5"/>${txt(64, 309 + i * 48, 18, t, "start")}`).join("")}</g>
+      <g class="up" style="--i:4"><path d="M340 276h270v280H340z" fill="#fffdf6" stroke-width="2.5"/><path d="M340 276c0-14 6-20 18-20h234c12 0 18 6 18 20v4H340z" fill="${K}"/>${[0, 1, 2, 3, 4, 5].map((i) => `<circle cx="${372 + i * 41}" cy="268" r="5" fill="#e3f6f5" stroke="none"/>`).join("")}${["數學習作 P.32～35", "明天帶美術用具", "英文第 5 課小考"].map((t, i) => `<path d="M340 ${330 + i * 42}h270" stroke="#f3e9cf" stroke-width="2"/><g class="wr" style="--i:${i}">${txt(362, 318 + i * 42, 20, i + 1 + ".", "start", 300)}${txt(388, 318 + i * 42, 20, t, "start")}</g>`).join("")}</g></g>`),
+    // 簽到
+    svg(440, 200, [["王小明", "07:21"], ["陳怡君", "07:24"], ["林志豪", "07:26"], ["張雅婷", "遲到"]].map(([n, t], i) => { const x = i % 2 * 222, y = (i / 2 | 0) * 102, late = i === 3; return `<rect x="${x + 2}" y="${y + 2}" width="212" height="90" rx="24" fill="${i % 2 ? "#ffe1ec" : "#dcebff"}" stroke-width="1.5"/><g class="ck" style="--i:${i}"><rect x="${x + 2}" y="${y + 2}" width="212" height="90" rx="24" fill="${late ? "#ffe0a8" : "#cdf0df"}" stroke-width="1.5"/><circle cx="${x + 178}" cy="${y + 47}" r="18" fill="${late ? "#e07a00" : "#0f8a6a"}" stroke="none"/><path d="${late ? `M${x + 178} ${y + 37}v11l7 5` : `M${x + 169} ${y + 47}l6 7 12-13`}" stroke="#fff"/>${txt(x + 24, y + 74, 18, t, "start", 400)}</g>${txt(x + 24, y + 48, 26, n, "start")}`; }).join("")),
+    // 雲端
+    svg(440, 200, `<path d="M132 116c-34 0-42-48-8-54 4-40 64-54 84-18 30-16 64 6 58 38 34 4 30 34 2 34z" transform="translate(14 -12)" fill="${W}"/>` + [[0, B], [290, P]].map(([x, c]) => `<rect x="${x + 16}" y="96" width="118" height="78" rx="10" fill="${K}"/><rect x="${x + 25}" y="105" width="100" height="60" rx="4" fill="${c}" stroke="none"/><path d="M${x + 4} 190h142l-12-16h-118z" fill="${W}"/>`).join("") + `<g class="p1"><rect x="58" y="116" width="34" height="38" rx="6" fill="${Y}" stroke-width="3"/><path d="M66 128h18M66 138h12" stroke-width="3"/></g>`),
+    // 手機
+    svg(380, 210, `<path d="M250 70c28 6 44 26 46 50M262 40c46 10 72 44 74 84" class="wave" stroke-width="6"/><rect x="126" y="14" width="124" height="230" rx="24" fill="${K}"/><rect x="136" y="24" width="104" height="220" rx="16" fill="${W}" stroke="none"/><rect x="150" y="48" width="76" height="62" rx="10" fill="#e3f6f5" stroke="none"/>${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${158 + i % 3 * 22}" y="${56 + (i / 3 | 0) * 24}" width="17" height="18" rx="5" fill="${i === 4 ? Y : i % 2 ? "#ffc2d5" : "#b9d5ff"}" stroke="none"/>`).join("")}${[0, 1].map((i) => `<path d="M152 ${134 + i * 32}h30" stroke-width="6"/><rect class="tg" style="--i:${i}" x="194" y="${124 + i * 32}" width="34" height="20" rx="10" fill="#d9d7e6" stroke="none"/><circle class="tk" style="--i:${i}" cx="204" cy="${134 + i * 32}" r="7" fill="${W}" stroke="none"/>`).join("")}`),
+    // 評分
+    svg(380, 210, `<g class="up" style="--i:0"><path d="M28 18h252c16 0 24 8 24 24v34c0 16-8 24-24 24H84l-30 26 4-26H28C12 100 4 92 4 76V42c0-16 8-24 24-24z" transform="translate(10 0)" fill="${W}"/><path d="M40 48h150M40 72h100" stroke-width="7"/></g><g>${[0, 1, 2, 3, 4].map((i) => star(56 + i * 67, 166, 30, "#fff") + `<g class="sr" style="--i:${i}">${star(56 + i * 67, 166, 30)}</g>`).join("")}</g>`),
+    // 自動更新
+    svg(380, 226, `<g class="sp"><path d="M260 60a94 94 0 1 0 22 92" stroke-width="16" stroke="${K}"/><path d="M296 42v54h-54z" fill="${K}" stroke-width="6"/></g><rect x="152" y="78" width="80" height="80" rx="24" fill="${Y}"/>${star(192, 119, 24, K)}`)
+  ];
+  // 即將推出：六個小圖示
+  const icon = (s) => `<svg viewBox="0 0 64 64" fill="none" stroke="${K}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s}</svg>`;
+  const soon = [
+    [T, icon(`<circle cx="20" cy="22" r="8" fill="${Y}"/><circle cx="44" cy="22" r="8" fill="${P}"/><path d="M6 52c0-20 28-20 28 0zM30 52c0-20 28-20 28 0z" fill="${W}"/>`)],
+    ["#ffd3e0", icon(`<path d="M8 12h34a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H22l-10 9v-9H8a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6z" transform="translate(2 0)" fill="${W}"/><path d="M30 30h24a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6v7l-9-7H30a6 6 0 0 1-6-6V36a6 6 0 0 1 6-6z" fill="${Y}"/>`)],
+    ["#cfe0ff", icon(`<rect x="6" y="10" width="52" height="44" rx="7" fill="${W}"/><path d="M6 24h52V17a7 7 0 0 0-7-7H13a7 7 0 0 0-7 7z" fill="${B}"/><path d="M14 17h.1M22 17h.1" stroke-width="5"/><rect x="14" y="32" width="14" height="14" rx="3" fill="${Y}"/><path d="M36 34h14M36 43h9"/>`)],
+    ["#bfeadb", icon(`<path d="M32 10c15 0 26 9 26 21S46 53 32 57c2-4 1-6 0-6C17 51 6 43 6 31s11-21 26-21z" fill="${W}"/><path d="M20 31h.1M32 31h.1M44 31h.1" stroke-width="7"/>`)],
+    ["#ffe680", icon(`<path d="M8 25v14h10l14 12V13L18 25z" fill="${W}"/><path d="M41 23c5 5 5 13 0 18M48 15c10 9 10 25 0 34"/>`)],
+    ["#ddd3ff", icon(`<path d="M18 18h28c10 0 14 10 14 22 0 10-10 12-15 3H19c-5 9-15 7-15-3 0-12 4-22 14-22z" fill="${W}"/><path d="M19 25v11M13.5 30.5h11"/><circle cx="42" cy="27" r="3" fill="${Y}"/><circle cx="49" cy="34" r="3" fill="${P}"/>`)]
+  ];
+  return { tiles, soon, head: Object.fromEntries(Object.entries(head).map(([k, s]) => [k, svg(360, 240, s)])), plane: svg(360, 240, head.soon) };
+})();

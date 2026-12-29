@@ -177,6 +177,9 @@
   });
   $("#st-dots").addEventListener("click", (e) => { const d = e.target.closest("button"); if (d) { scrollTo({ top: 0 }); go(Number(d.dataset.i) + 1); } });
   addEventListener("hashchange", () => { if ((location.hash || "#home") === "#home") { cancelAnimationFrame(raf); raf = 0; s = 0; prev = -1; c = 1e9; measure(); } });
+  // 上方列跟著頁面顏色走，往下捲才變回白色
+  const top = () => document.body.classList.toggle("scrolled", scrollY > 8);
+  addEventListener("scroll", top, { passive: true }); top();
   addEventListener("resize", measure);
   new ResizeObserver(measure).observe(hero); // 換頁回來、字型載好、按鈕改變時重新量
   const tick = () => { const d = new Date(); $(".u-clock").textContent = `${String(d.getHours()).padStart(2, "0")} : ${String(d.getMinutes()).padStart(2, "0")}`; };

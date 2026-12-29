@@ -1,4 +1,4 @@
-// 進場動畫、數字跳動、完成畫面（v0.9.95）：都照時間播，滑多快都看得到完整動作
+// 進場動畫、數字跳動、完成畫面（v0.9.95～96）：都照時間播，滑多快都看得到完整動作
 window.Motion = (() => {
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const money = (n) => "NT$" + Math.round(n).toLocaleString("zh-TW");
@@ -19,8 +19,30 @@ window.Motion = (() => {
     io.unobserve(x.target); x.target.classList.add("in");
     x.target.querySelectorAll("[data-n]").forEach((n) => count(n, 0, Number(n.dataset.n), 900));
   }), { threshold: .12 });
+  // 展示牆：滑鼠移上去再演一次
+  document.addEventListener("mouseover", (e) => {
+    const t = e.target.closest && e.target.closest(".tile.in"); if (!t || t.contains(e.relatedTarget) || calm.matches) return;
+    if (t.getAnimations({ subtree: true }).some((a) => a.playState === "running")) return; // 還在演就不打斷
+    t.classList.add("again"); void t.offsetWidth; t.classList.remove("again");
+  });
   return {
     count,
+    // 聯絡簿翻頁：跟大屏一樣，繞著上方裝訂條翻過去
+    flip(panel, draw, n) {
+      const old = panel.querySelector(".diary-card").cloneNode(true); draw();
+      const now = panel.querySelector(".diary-card"); if (calm.matches || !now) return;
+      const page = n > 0 ? old : now.cloneNode(true); if (n < 0) { const under = old; under.className += " flip under"; panel.append(under); }
+      page.className += " flip"; page.setAttribute("aria-hidden", "true"); page.inert = true; panel.append(page);
+      const a = page.animate(n > 0 ? [{ transform: "perspective(1400px) rotateX(0)" }, { transform: "perspective(1400px) rotateX(96deg)" }] : [{ transform: "perspective(1400px) rotateX(96deg)" }, { transform: "perspective(1400px) rotateX(0)" }], { duration: 480, easing: n > 0 ? "cubic-bezier(.5,0,.75,.4)" : "cubic-bezier(.23,1,.32,1)", fill: "forwards" });
+      a.finished.catch(() => {}).then(() => panel.querySelectorAll(".flip").forEach((x) => x.remove()));
+    },
+    // 分頁的黃底從舊位置滑到新位置
+    slide(box, was) {
+      const on = box.querySelector(".side-tab.active"); if (!on || calm.matches || !was.width) return;
+      const now = on.getBoundingClientRect();
+      const pill = document.createElement("i"); pill.className = "side-pill"; on.prepend(pill);
+      pill.animate([{ transform: `translate(${was.left - now.left}px, ${was.top - now.top}px)`, width: `${was.width}px`, height: `${was.height}px` }, { transform: "none", width: `${now.width}px`, height: `${now.height}px` }], { duration: 380, easing: "cubic-bezier(.3,1.3,.4,1)" });
+    },
     // 進到畫面裡才開始播；同一批依序播
     watch(els) { [...els].forEach((el, i) => { el.classList.remove("in"); el.classList.add("mo"); el.style.setProperty("--i", i); io.observe(el); }); },
     // 送出成功：色塊從按鈕擴散開、打勾，畫面蓋住時換頁

@@ -1,4 +1,4 @@
-// 班級軟體網站 v0.9.95
+// 班級軟體網站 v0.9.96
 // 頁面用網址 # 切換（跟 ShareACC 一樣一頁式），Firebase 用 compat 版
 (() => {
   const C = window.CONTENT;
@@ -134,6 +134,8 @@
   });
 
   // ---------- 文字 ----------
+  // 標題換行只斷在標點或空格後面，不會把一個詞拆開
+  const phrase = (s) => String(s).split(/(?<=[、，：。])|(?<=[\u4e00-\u9fff]) /).map((x) => `<span class="ph">${esc(x)}</span>`).join(" ").replace(/([、，：。])<\/span> /g, "$1</span>");
   function fillText() {
     $$("[data-t]").forEach((el) => { const v = get(el.dataset.t); if (typeof v === "string") el.textContent = v; });
     $("#ver").textContent = C.version;
@@ -143,10 +145,15 @@
     const sb = $("#support-btn");
     if (C.support.url) sb.href = C.support.url;
     else { sb.removeAttribute("href"); sb.classList.add("disabled"); sb.setAttribute("aria-disabled", "true"); $("#support-soon").hidden = false; }
-    $("#soon-grid").innerHTML = C.soon.items.map(([t, d]) => `<div class="card soon-item"><span class="soon-tag">SOON</span><h3>${esc(t)}</h3><p class="muted">${esc(d)}</p></div>`).join("");
+    $("#soon-grid").innerHTML = C.soon.items.map(([t, d], i) => `<div class="card soon-item"><span class="soon-ic" style="background:${ART.soon[i][0]}">${ART.soon[i][1]}</span><h3>${esc(t)}</h3><p class="muted">${esc(d)}</p></div>`).join("");
     document.title = C.brand;
     $("#hero-title").innerHTML = `${esc(C.home.titleA)}<br><span>${esc(C.home.titleB)}</span>`;
-    $("#perks").innerHTML = C.home.perks.map((x) => `<li>${esc(x)}</li>`).join("");
+    // 購買福利：前六項各配一個小場景，最後放「即將推出」
+    $("#perks").innerHTML = ART.tiles.map((svg, i) => `<article class="tile t${i + 1}" data-mo><h3>${phrase(C.home.perks[i])}</h3>${svg}</article>`).join("")
+      + `<a class="tile t7" data-mo href="#soon"><h3>${phrase(C.soon.banner)}</h3><b class="btn btn-outline">${esc(C.soon.bannerBtn)}</b>${ART.plane}</a>`;
+    $("#days-title").innerHTML = phrase(C.home.perks[6]);
+    $("#days-row").innerHTML = Array.from({ length: 14 }, (_, i) => `<li style="--i:${i}">${i + 1}</li>`).join("");
+    $$("[data-art]").forEach((el) => { el.innerHTML = ART.head[el.dataset.art]; });
     $("#terms-box").innerHTML = C.terms.body.map((p) => `<p>${esc(p)}</p>`).join("");
   }
 
@@ -231,10 +238,25 @@
     if (page === "my") renderMy();
     if (page === "admin") renderAdmin();
     if (page === "manage" && window.ClassManage) window.ClassManage.open(params);
-    if (changed) Motion.watch($$("[data-rise], [data-mo], .plan-card, .soon-item, #profile-form, .account-layout > section, .account-main > section", $(`[data-page="${page}"]`)));
+    if (changed) Motion.watch($$("[data-rise], [data-mo], .plan-card, .soon-item, #days, .class-card, #profile-form, .account-layout > section, .account-main > section", $(`[data-page="${page}"]`)));
 
   }
-  window.addEventListener("hashchange", route);
+  // 換頁動畫（View Transitions）：從方案卡去結帳時，卡片會直接變成收據；瀏覽器不支援就直接換頁
+  let from = null;
+  document.addEventListener("click", (e) => { const a = e.target.closest('.plan-card a[href^="#apply"]'); from = a && user ? a.closest(".plan-inner") : null; });
+  window.addEventListener("hashchange", () => {
+    const card = from; from = null;
+    if (!document.startViewTransition || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) { route(); return; }
+    if (card) card.style.viewTransitionName = "picked";
+    const vt = document.startViewTransition(() => {
+      route();
+      if (!card) return;
+      card.style.viewTransitionName = "";
+      const rc = $(".receipt"); if (rc.offsetParent) { rc.style.viewTransitionName = "picked"; rc.classList.add("mo", "in", "still"); }
+    });
+    vt.ready.catch(() => {});
+    vt.finished.finally(() => { if (card) { card.style.viewTransitionName = ""; $(".receipt").style.viewTransitionName = ""; } });
+  });
 
   // ---------- Firebase ----------
   function loadScript(src) {

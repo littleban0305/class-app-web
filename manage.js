@@ -274,10 +274,12 @@
         <p class="muted small manage-old">${esc(M.oldHint)}<a href="${esc(window.CLASS_APP_MANAGE_URL)}" target="_blank" rel="noopener">${esc(C.my.oldManage)}</a></p>
       </div></div>`;
     $$("[data-manage-tab]").forEach((b) => b.addEventListener("click", () => {
+      const was = $(".side-tab.active", box()).getBoundingClientRect();
       tab = b.dataset.manageTab;
       picked = null; timeRows = null; stopChat();
       history.replaceState(null, "", `#manage?c=${encodeURIComponent(cls.id)}&t=${tab}`);
       draw();
+      Motion.slide(box(), was); // 黃色底從上一個分頁滑過來
     }));
     const on = $(".side-tab.active", box()), bar = $(".side-scroll", box()); // 手機：把目前的分頁捲到看得見的地方
     if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - 90;
@@ -487,6 +489,7 @@
         <span><i class="dot"></i>${esc(A.absent)} ${students.length - signed}</span>
         <span><i class="dot late"></i>${esc(A.late)} ${late}</span>
       </div>
+      <div class="att-bar"><i style="flex:${signed - late}"></i><i class="late" style="flex:${late}"></i><i class="no" style="flex:${students.length - signed}"></i></div>
       <div class="chips">${A.filters.map((t, k) => `<label class="chip"><input type="radio" name="att-f" value="${k}" ${k === attFilter ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div>
       ${!students.length ? `<p class="muted center" style="padding:30px 0">${esc(A.noStudents)}</p>`
         : !visible.length ? `<p class="muted center" style="padding:30px 0">${esc(A.noMatch)}</p>`
@@ -750,11 +753,11 @@
     const T = M.diary, key = dateKey(diaryDate), isToday = key === today();
     const all = diary(), day = all.filter((e) => e.date === key);
     const d = diaryDate;
-    $("#manage-panel").innerHTML = `<section class="card">
+    $("#manage-panel").innerHTML = `<section class="card diary-card">
       <div class="row" style="justify-content:space-between">
         <div class="row">
           <button class="icon-btn" type="button" id="dy-prev" title="${esc(T.prev)}"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-          <b style="font-size:18px">${esc(fmt(T.date, { m: d.getMonth() + 1, d: d.getDate(), w: WEEK[(d.getDay() + 6) % 7] }))}</b>
+          <b style="font-size:26px">${esc(fmt(T.date, { m: d.getMonth() + 1, d: d.getDate(), w: WEEK[(d.getDay() + 6) % 7] }))}</b>
           <button class="icon-btn" type="button" id="dy-next" title="${esc(T.next)}"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
           ${isToday ? "" : `<button class="btn btn-small btn-outline" type="button" id="dy-today">${esc(T.today)}</button>`}
         </div>
@@ -772,7 +775,7 @@
           <button class="icon-btn" type="button" title="${esc(T.del)}" data-dy="del:${i}"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
         </div>`).join("") : `<p class="muted center" style="padding:24px 0">${esc(T.empty)}</p>`}
     </section>`;
-    const shift = (n) => { diaryDate = new Date(diaryDate.getFullYear(), diaryDate.getMonth(), diaryDate.getDate() + n); drawPanel(); };
+    const shift = (n) => { diaryDate = new Date(diaryDate.getFullYear(), diaryDate.getMonth(), diaryDate.getDate() + n); Motion.flip($("#manage-panel"), drawPanel, n); };
     $("#dy-prev").addEventListener("click", () => shift(-1));
     $("#dy-next").addEventListener("click", () => shift(1));
     const t = $("#dy-today"); if (t) t.addEventListener("click", () => { diaryDate = new Date(); drawPanel(); });
