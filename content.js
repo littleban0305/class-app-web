@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.91",
+  version: "v0.9.92",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -216,7 +216,7 @@ window.CONTENT = {
     joinFail: "連不上班級資料：{e}",
     expired: "方案已到期，續約後才能管理班級",
     oldHint: "還沒搬到網站的功能，暫時在舊版教師後台：",
-    tabs: { roster: "名單", seats: "座位", attendance: "簽到", schedule: "課表", time: "時間", diary: "聯絡簿", vote: "投票", rating: "評分", settings: "設定", appearance: "外觀" },
+    tabs: { roster: "名單", seats: "座位", attendance: "簽到", schedule: "課表", time: "時間", diary: "聯絡簿", vote: "投票", rating: "評分", materials: "教材", chat: "詢問", settings: "設定", appearance: "外觀" },
     close: "關閉", cancel: "取消", save: "儲存",
     roster: {
       add: "新增學生", count: "共 {n} 人　男 {b}　女 {g}", empty: "還沒有學生",
@@ -276,6 +276,23 @@ window.CONTENT = {
       done: "匯入完成，大屏幾秒內會更新"
     },
     plus: {
+      materials: {
+        title: "自動開教材", desc: "大屏會照課表，自動打開下一節要用的電子書或網頁。",
+        when: "照課堂的教材，什麼時候打開", atStart: "上課的時候", after: "下課後 {n} 分鐘",
+        atLesson: "上「{s}」時打開", atTimes: "每天 {t} 打開", steps: "{n} 個步驟", onlyPath: "打開資料夾",
+        empty: "還沒有教材。按「新增教材」，填科目和要打開的檔案或網址。", add: "新增教材", edit: "編輯教材", del: "刪除教材", delAsk: "確定要刪除這個教材嗎？", untitled: "教材",
+        name: "名稱", namePh: "例如：英語電子書", mode: "什麼時候開", modeLesson: "照課表的科目", modeTimed: "每天指定時間",
+        keywords: "科目名稱（多個用逗號分開）", keywordsPh: "例如：英語, 英文", times: "時間（多個用逗號分開）",
+        stepTitle: "要做的步驟", noSteps: "還沒有步驟，按下面的按鈕加一個。", up: "往上移", rmStep: "刪除步驟",
+        types: { open: "開檔案或資料夾", web: "開網頁", wait: "等幾秒", key: "按鍵", click: "點位置" },
+        ph: { open: "例如：D:\\電子書\\英語.exe", web: "https://" },
+        clickAt: "{w}（左 {x}%、上 {y}%）", clickHint: "「點位置」要在教室電腦上錄製，這裡只能調整順序或刪除。",
+        badKeywords: "請填科目名稱", badTimes: "時間請寫成 12:40 這樣", badSteps: "至少要有一個步驟，檔案和網址不能空白"
+      },
+      chat: {
+        title: "詢問", desc: "同學從大屏傳來的訊息會出現在這裡，你的回覆會馬上顯示在大屏上。",
+        me: "我", screen: "大屏", read: "已讀", ph: "輸入要傳到大屏的訊息", send: "傳送", empty: "還沒有訊息", fail: "讀取失敗：{e}"
+      },
       style: {
         title: "美術風格", desc: "換大屏的整體配色，按一下大屏幾秒內就會變。電競風一律是深色。",
         names: { default: "經典", minimal: "極簡", esports: "電競", cute: "可愛", candy: "糖果" },

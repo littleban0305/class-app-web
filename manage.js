@@ -1,4 +1,4 @@
-// 班級管理（#manage?c=班級代碼&t=分頁）v0.9.91
+// 班級管理（#manage?c=班級代碼&t=分頁）v0.9.92
 // 取代原本的 Flutter 教師後台，分階段搬過來。讀寫的資料格式跟大屏 App（class_app）完全一樣：
 // - classes/{班級}：公開資料（大屏看的），寫的時候只 merge 有改的欄位
 // - classes/{班級}/private/state：教師完整資料，一樣只 merge 有改的欄位
@@ -13,7 +13,7 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = CA.esc;
   const fmt = (t, o) => t.replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ""));
-  const TABS = ["roster", "seats", "attendance", "schedule", "time", "diary", "vote", "rating", "settings", "appearance"];
+  const TABS = ["roster", "seats", "attendance", "schedule", "time", "diary", "vote", "rating", "materials", "chat", "settings", "appearance"];
   /** 這幾頁收到雲端更新（大屏簽到、登記、聯絡簿、評分）時自動重畫（「時間」頁有很多輸入框，不自動重畫） */
   const LIVE_TABS = ["roster", "seats", "attendance", "schedule", "diary", "rating"];
 
@@ -257,19 +257,21 @@
       <p class="muted small manage-old">${esc(M.oldHint)}<a href="${esc(window.CLASS_APP_MANAGE_URL)}" target="_blank" rel="noopener">${esc(C.my.oldManage)}</a></p>`;
     $$("[data-manage-tab]").forEach((b) => b.addEventListener("click", () => {
       tab = b.dataset.manageTab;
-      picked = null; timeRows = null;
+      picked = null; timeRows = null; stopChat();
       history.replaceState(null, "", `#manage?c=${encodeURIComponent(cls.id)}&t=${tab}`);
       draw();
     }));
+    const on = $(".admin-tab.active", box()); // 分頁太多時，把目前這個捲到看得見的地方
+    if (on) on.parentElement.scrollLeft = on.offsetLeft - on.parentElement.offsetLeft - 40;
     drawPanel();
   }
 
   function drawPanel() {
     ({ roster: drawRoster, seats: drawSeats, attendance: drawAttendance,
-       schedule: drawSchedule, time: drawTime, diary: drawDiary, vote: drawVote, rating: drawRating,
+       schedule: drawSchedule, time: drawTime, diary: drawDiary, vote: drawVote, rating: drawRating, materials: drawMaterials, chat: drawChat,
        settings: drawSettings, appearance: drawAppearance })[tab]();
   }
-  function stopWatch() { unsubs.forEach((u) => { try { u(); } catch (e) { /* 已經取消 */ } }); unsubs = []; }
+  function stopWatch() { stopChat(); unsubs.forEach((u) => { try { u(); } catch (e) { /* 已經取消 */ } }); unsubs = []; }
   /** 雲端有更新：正在看的是即時分頁、沒有開著視窗、沒有選到座位，才重畫（不打斷操作） */
   function liveRedraw() {
     if (!LIVE_TABS.includes(tab) || !$("#manage-panel") || $("#manage-modal") || picked !== null) return;
@@ -1255,6 +1257,150 @@
       await saveLook({ style: b.dataset.style });
       $$("[data-style]").forEach((x) => x.classList.toggle("on", x === b));
     }));
+  }
+
+  // ---------- v0.9.92：教材（PRO）：materialFolders、materialOpenDelay，大屏照這個自動開電子書 ----------
+  const AT_START = 99; // 跟 App 的 kOpenAtClassStart 一樣：上課時才打開
+  const KEYS = ["Enter", "Esc", "空白鍵", "F5", "F11", "Page Up", "Page Down", "往左", "往上", "往右", "往下"];
+  const openDelay = () => { const v = cls.priv.materialOpenDelay ?? cls.pub.materialOpenDelay; return typeof v === "number" ? v : 5; };
+  const words = (v) => str(v).split(/[,，、\s]+/).filter(Boolean);
+  const TRASH = `<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>`;
+  function drawMaterials() {
+    const T = P.materials, panel = $("#manage-panel");
+    if (!isPro()) { panel.innerHTML = `<section class="card"><h3>${esc(T.title)} ${proBadge()}</h3>${proLock()}</section>`; return; }
+    const list = listField("materialFolders", false), delay = openDelay();
+    const whenText = (m) => (m.timed ? fmt(T.atTimes, { t: str(m.times) }) : fmt(T.atLesson, { s: words(m.keywords).join("、") }));
+    panel.innerHTML = `<section class="card">
+      <h3>${esc(T.title)}</h3><p class="muted small">${esc(T.desc)}</p>
+      <form class="form" id="mat-delay"><label>${esc(T.when)}<select name="delay">
+        <option value="${AT_START}" ${delay === AT_START ? "selected" : ""}>${esc(T.atStart)}</option>
+        ${[...new Set([0, 1, 2, 3, 5, 8, 10, ...(delay === AT_START ? [] : [delay])])].sort((a, b) => a - b).map((n) => `<option value="${n}" ${n === delay ? "selected" : ""}>${esc(fmt(T.after, { n }))}</option>`).join("")}
+      </select></label></form>
+    </section>
+    <section class="card" style="margin-top:16px">
+      ${list.length ? list.map((m, i) => `<div class="rule-row">
+        <span class="grow"><b>${esc(str(m.name) || T.untitled)}</b><br><span class="muted small">${esc(whenText(m))}　${esc(Array.isArray(m.steps) && m.steps.length ? fmt(T.steps, { n: m.steps.length }) : T.onlyPath)}</span></span>
+        <button class="btn btn-small btn-outline" type="button" data-medit="${i}">${esc(T.edit)}</button>
+        <button class="icon-btn" type="button" title="${esc(T.del)}" aria-label="${esc(T.del)}" data-mdel="${i}">${TRASH}</button>
+      </div>`).join("") : `<p class="muted center" style="padding:20px 0">${esc(T.empty)}</p>`}
+      <button class="btn" type="button" id="mat-add" style="margin-top:14px">${esc(T.add)}</button>
+    </section>`;
+    fe($("#mat-delay"), "delay").addEventListener("change", async (e) => {
+      const v = Number(e.target.value);
+      try { await D.writeBoth(cls.id, { materialOpenDelay: v }); cls.pub.materialOpenDelay = v; cls.priv.materialOpenDelay = v; CA.toast(M.saved); }
+      catch (x) { CA.toast(fmt(M.saveFail, { e: x.message || x })); }
+    });
+    $("#mat-add").addEventListener("click", () => editMaterial(-1));
+    $$("[data-medit]").forEach((b) => b.addEventListener("click", () => editMaterial(Number(b.dataset.medit))));
+    $$("[data-mdel]").forEach((b) => b.addEventListener("click", async () => {
+      if (!confirm(T.delAsk)) return;
+      if (await saveField("materialFolders", list.filter((_, i) => i !== Number(b.dataset.mdel)))) drawMaterials();
+    }));
+  }
+  function editMaterial(index) {
+    const T = P.materials, list = listField("materialFolders", false);
+    const cur = index >= 0 ? list[index] : { name: "", keywords: "", path: "" };
+    // 只有資料夾路徑的舊設定，打開時換成一個「開檔案」步驟
+    let steps = Array.isArray(cur.steps) && cur.steps.length ? cur.steps.map((x) => ({ ...x })) : str(cur.path) ? [{ type: "open", value: cur.path }] : [];
+    const field = (x, i) => x.type === "wait"
+      ? `<input type="number" min="1" max="60" data-sv="${i}" value="${int(x.seconds, 3)}" aria-label="${esc(T.types.wait)}">`
+      : x.type === "key" ? `<select data-sv="${i}" aria-label="${esc(T.types.key)}">${KEYS.map((k) => `<option ${k === x.value ? "selected" : ""}>${k}</option>`).join("")}</select>`
+      : x.type === "click" ? `<span class="muted small">${esc(fmt(T.clickAt, { w: str(x.window) || str(x.app) || "—", x: Math.round((x.x ?? .5) * 100), y: Math.round((x.y ?? .5) * 100) }))}</span>`
+      : `<input data-sv="${i}" value="${esc(str(x.value))}" placeholder="${esc(T.ph[x.type] || "")}" aria-label="${esc(T.types[x.type] || x.type)}">`;
+    const stepHtml = () => steps.map((x, i) => `<div class="mat-step">
+        <b>${i + 1}</b><span class="mat-kind">${esc(T.types[x.type] || x.type)}</span><span class="grow">${field(x, i)}</span>
+        <button class="icon-btn" type="button" data-sup="${i}" ${i ? "" : "disabled"} title="${esc(T.up)}" aria-label="${esc(T.up)}"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+        <button class="icon-btn" type="button" data-sdel="${i}" title="${esc(T.rmStep)}" aria-label="${esc(T.rmStep)}">${TRASH}</button>
+      </div>`).join("") || `<p class="muted small">${esc(T.noSteps)}</p>`;
+    const { wrap, close } = modal(index >= 0 ? T.edit : T.add, `<form class="form" id="mat-form">
+        <label>${esc(T.name)}<input name="name" maxlength="20" value="${esc(str(cur.name))}" placeholder="${esc(T.namePh)}"></label>
+        <label>${esc(T.mode)}<select name="mode"><option value="lesson">${esc(T.modeLesson)}</option><option value="timed" ${cur.timed ? "selected" : ""}>${esc(T.modeTimed)}</option></select></label>
+        <label data-for="lesson">${esc(T.keywords)}<input name="keywords" value="${esc(str(cur.keywords))}" placeholder="${esc(T.keywordsPh)}"></label>
+        <label data-for="timed">${esc(T.times)}<input name="times" value="${esc(str(cur.times))}" placeholder="12:40, 15:00"></label>
+        <div><b>${esc(T.stepTitle)}</b><div id="mat-steps"></div>
+          <div class="row" style="margin-top:10px">${["open", "web", "wait", "key"].map((k) => `<button class="btn btn-small btn-outline" type="button" data-sadd="${k}">＋ ${esc(T.types[k])}</button>`).join("")}</div>
+          <p class="muted small">${esc(T.clickHint)}</p></div>
+        <p class="msg" id="mat-msg"></p>
+        <button class="btn" type="submit">${esc(M.save)}</button>
+      </form>`, 620);
+    const f = $("#mat-form", wrap);
+    const read = () => $$("[data-sv]", f).forEach((el) => {
+      const x = steps[Number(el.dataset.sv)];
+      if (x.type === "wait") x.seconds = Math.min(60, Math.max(1, int(el.value, 3))); else x.value = el.value.trim();
+    });
+    const redraw = () => {
+      $("#mat-steps", f).innerHTML = stepHtml();
+      $$("[data-sup]", f).forEach((b) => b.addEventListener("click", () => { read(); const i = Number(b.dataset.sup); [steps[i - 1], steps[i]] = [steps[i], steps[i - 1]]; redraw(); }));
+      $$("[data-sdel]", f).forEach((b) => b.addEventListener("click", () => { read(); steps.splice(Number(b.dataset.sdel), 1); redraw(); }));
+    };
+    const mode = () => { const v = fe(f, "mode").value; $$("[data-for]", f).forEach((l) => { l.hidden = l.dataset.for !== v; }); };
+    redraw(); mode();
+    fe(f, "mode").addEventListener("change", mode);
+    $$("[data-sadd]", f).forEach((b) => b.addEventListener("click", () => {
+      read(); const k = b.dataset.sadd;
+      steps.push(k === "wait" ? { type: k, seconds: 3 } : { type: k, value: k === "key" ? KEYS[0] : "" }); redraw();
+    }));
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault(); read();
+      const bad = (t) => { $("#mat-msg", f).textContent = t; };
+      const timed = fe(f, "mode").value === "timed", keywords = fe(f, "keywords").value.trim(), times = fe(f, "times").value.trim().replace(/：/g, ":");
+      if (!timed && !words(keywords).length) return bad(T.badKeywords);
+      if (timed && (!words(times).length || !words(times).every(validTime))) return bad(T.badTimes);
+      if (!steps.length || steps.some((x) => (x.type === "open" || x.type === "web") && !x.value)) return bad(T.badSteps);
+      const { timed: _t, times: _m, ...rest } = cur;
+      const item = { ...rest, name: fe(f, "name").value.trim() || words(keywords)[0] || T.untitled, keywords, path: "", steps, ...(timed ? { timed: true } : {}), ...(times ? { times } : {}) };
+      const next = listField("materialFolders", false).slice();
+      if (index >= 0) next[index] = item; else next.push(item);
+      if (await saveField("materialFolders", next)) { CA.toast(M.saved); close(); }
+    });
+  }
+
+  // ---------- v0.9.92：詢問（PRO）：classes/{班級}/chat，跟大屏即時聊天；看到大屏的訊息就標成已讀 ----------
+  let chatStop = null, chatList = [];
+  const chatRef = () => classRef(cls.id).collection("chat");
+  function stopChat() { if (chatStop) { chatStop(); chatStop = null; } chatList = []; }
+  const chatOnScreen = () => tab === "chat" && !document.hidden && !$(`[data-page="manage"]`).hidden && !!$("#chat-rows");
+  async function markRead() {
+    if (!cls || !chatOnScreen()) return;
+    const ids = chatList.filter((m) => m.from === "bigscreen" && !m.readAt && m.id).map((m) => m.id);
+    if (!ids.length) return;
+    const now = Date.now(), batch = CA.db.batch();
+    ids.forEach((id) => batch.update(chatRef().doc(id), { readAt: now }));
+    try { await batch.commit(); } catch (e) { console.warn("[manage] mark read failed", e); }
+  }
+  document.addEventListener("visibilitychange", markRead);
+  window.addEventListener("hashchange", () => setTimeout(markRead, 0));
+  function drawChatRows() {
+    const T = P.chat, el = $("#chat-rows"); if (!el) return;
+    const at = (n) => { const d = new Date(n); return `${dateKey(d) === today() ? "" : `${d.getMonth() + 1}/${d.getDate()} `}${two(d.getHours())}:${two(d.getMinutes())}`; };
+    el.innerHTML = chatList.length ? chatList.map((m) => `<div class="cmsg ${m.from === "teacher" ? "mine" : ""}">
+        <p>${esc(str(m.text))}</p><small class="muted">${esc(m.from === "teacher" ? T.me : T.screen)}　${esc(at(m.at))}${m.from === "teacher" && m.readAt ? `　${esc(T.read)}` : ""}</small></div>`).join("")
+      : `<p class="muted center" style="margin:auto">${esc(T.empty)}</p>`;
+    el.scrollTop = el.scrollHeight;
+  }
+  function drawChat() {
+    const T = P.chat, panel = $("#manage-panel");
+    if (!isPro()) { panel.innerHTML = `<section class="card"><h3>${esc(T.title)} ${proBadge()}</h3>${proLock()}</section>`; return; }
+    panel.innerHTML = `<section class="card">
+      <h3>${esc(T.title)}</h3><p class="muted small">${esc(T.desc)}</p>
+      <div id="chat-rows" class="chat-rows" aria-live="polite"></div>
+      <form class="chat-send" id="chat-form"><input name="text" maxlength="500" autocomplete="off" placeholder="${esc(T.ph)}" aria-label="${esc(T.ph)}"><button class="btn" type="submit">${esc(T.send)}</button></form>
+    </section>`;
+    drawChatRows();
+    const id0 = cls.id;
+    if (!chatStop) chatStop = chatRef().orderBy("at").limitToLast(300).onSnapshot((snap) => {
+      if (!cls || cls.id !== id0) return;
+      chatList = snap.docs.map((d) => ({ ...d.data(), id: d.id })); drawChatRows(); markRead();
+    }, (e) => { const el = $("#chat-rows"); if (el) el.innerHTML = `<p class="msg">${esc(fmt(T.fail, { e: e.message || e }))}</p>`; });
+    const f = $("#chat-form");
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = fe(f, "text"), text = input.value.trim(); if (!text) return;
+      const now = Date.now(), id = `${now}_teacher`;
+      input.value = "";
+      try { await chatRef().doc(id).set({ id, from: "teacher", text, at: now }); }
+      catch (x) { if (!input.value) input.value = text; CA.toast(fmt(M.saveFail, { e: x.message || x })); }
+    });
   }
 
   /** 登出或換帳號時清掉，下次重新讀 */
