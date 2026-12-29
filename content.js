@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.94",
+  version: "v0.9.95",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -96,7 +96,7 @@ window.CONTENT = {
     mySubjects: "教的科目（可複選）",
     save: "儲存", saved: "資料已儲存",
     needRole: "至少要勾一個身分", needClass: "請填帶的班級", needSubject: "至少選一個科目",
-    needHomeroom: "只有班導可以申請方案，先到完善資料勾「我是班導」", goProfile: "前往完善資料"
+    badgeName: "你的稱呼", badgeSchool: "學校", needHomeroom: "只有班導可以申請方案，先到完善資料勾「我是班導」", goProfile: "前往完善資料"
   },
   counties: ["臺北市", "新北市", "基隆市", "桃園市", "新竹市", "新竹縣", "苗栗縣", "臺中市", "彰化縣", "南投縣", "雲林縣", "嘉義市", "嘉義縣", "臺南市", "高雄市", "屏東縣", "宜蘭縣", "花蓮縣", "臺東縣", "澎湖縣", "金門縣", "連江縣"],
   grades: ["一年級", "二年級", "三年級", "四年級", "五年級", "六年級", "七年級", "八年級", "九年級", "高一", "高二", "高三"],

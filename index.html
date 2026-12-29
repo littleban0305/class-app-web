@@ -10,13 +10,14 @@
   <meta property="og:description" content="讓教室大屏變成班級小幫手">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=78">
-  <script src="content.js?v=79" defer></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@300;400;700&display=swap">
+  <link rel="stylesheet" href="styles.css?v=79">
+  <script src="content.js?v=80" defer></script>
   <script src="firebase-config.js?v=1" defer></script>
-  <script src="app.js?v=72" defer></script>
+  <script src="motion.js?v=1" defer></script>
+  <script src="app.js?v=73" defer></script>
   <script src="manage.js?v=11" defer></script>
-  <script src="story.js?v=1" defer></script>
+  <script src="story.js?v=2" defer></script>
 </head>
 <body class="no-nav">
   <header class="topbar">
@@ -68,7 +69,7 @@
           <ul class="checks" id="perks"></ul>
           <a class="btn btn-big" href="#plans" data-t="home.perksBtn"></a>
         </div>
-        <div class="plan-cards home-plans" id="home-plans" data-rise></div>
+        <div class="plan-cards home-plans" id="home-plans"></div>
       </section>
     </section>
 
@@ -89,13 +90,13 @@
       <h2 data-t="apply.title"></h2>
       <div class="card center-card" id="apply-need" hidden><p data-t="profile.needHomeroom"></p><a class="btn" href="#profile" data-t="profile.goProfile"></a></div>
       <form class="checkout" id="apply-form">
-        <div class="form">
+        <div class="form" data-mo>
           <fieldset class="opts"><legend data-t="apply.plan"></legend><div id="ap-plans"></div></fieldset>
           <fieldset class="opts" id="ap-bill-box"><legend data-t="apply.billing"></legend><div id="ap-bills"></div></fieldset>
           <label><span data-t="apply.note"></span><textarea name="note" rows="3" maxlength="300"></textarea></label>
           <label class="check"><input type="checkbox" name="agree" required><span><span data-t="apply.agree"></span><a href="#terms" target="_blank" data-t="terms.title"></a></span></label>
         </div>
-        <aside class="card">
+        <aside class="card receipt" data-mo>
           <h3 data-t="apply.summary"></h3>
           <ul class="kv-list" id="ap-sum"></ul>
           <p class="ap-price" id="ap-price"></p>
@@ -139,6 +140,8 @@
     <!-- 完善資料 -->
     <section class="page" data-page="profile" hidden>
       <div class="page-head"><a class="back-link" href="#me" id="profile-back" hidden data-t="me.back"></a><h2 id="profile-title" data-t="profile.title"></h2></div>
+      <div class="pf-shell">
+      <aside class="badge-wrap" aria-hidden="true"><div class="id-badge" id="id-badge"><i class="id-hole"></i><div class="account-avatar" id="id-avatar"></div><b id="id-name"></b><span id="id-school"></span><span id="id-class"></span><p id="id-subs"></p></div></aside>
       <form class="card form profile-form" id="profile-form">
         <label><span data-t="profile.name"></span><input name="name" required maxlength="20"></label>
         <div class="two">
@@ -174,6 +177,7 @@
         <p class="msg" id="profile-msg"></p>
         <button class="btn btn-big" type="submit" data-t="profile.save"></button>
       </form>
+      </div>
     </section>
 
     <!-- 我的班級 -->

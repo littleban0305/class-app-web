@@ -1,4 +1,4 @@
-// 班級軟體網站 v0.9.94
+// 班級軟體網站 v0.9.95
 // 頁面用網址 # 切換（跟 ShareACC 一樣一頁式），Firebase 用 compat 版
 (() => {
   const C = window.CONTENT;
@@ -154,8 +154,20 @@
 
   // ---------- 方案卡片 ----------
   function renderPlans() {
-    $("#plan-cards").innerHTML = planCardsHtml(billing);
-    $("#home-plans").innerHTML = planCardsHtml("month"); // 首頁電腦版：放在購買福利右邊
+    drawCards($("#plan-cards"), planCardsHtml(billing));
+    drawCards($("#home-plans"), planCardsHtml("month")); // 首頁電腦版：放在購買福利右邊
+  }
+  // 重畫時：已經進場過的卡片不重播，只讓價格跳到新的數字
+  function drawCards(box, html) {
+    const seen = {}; $$(".plan-card.in", box).forEach((c) => { const n = $("[data-n]", c); seen[c.dataset.id] = n ? Number(n.dataset.n) : 0; });
+    box.innerHTML = html;
+    const fresh = [];
+    $$(".plan-card", box).forEach((c) => {
+      if (!(c.dataset.id in seen)) { fresh.push(c); return; }
+      c.classList.add("mo", "in", "still");
+      const n = $("[data-n]", c); if (n) Motion.count(n, seen[c.dataset.id], Number(n.dataset.n), 600);
+    });
+    Motion.watch(fresh);
   }
   function planCardsHtml(billing) {
     const P = C.plans;
@@ -165,8 +177,8 @@
       const off = price != null && offerOn(); // 試用優惠：劃掉原價、顯示打折後的價格
       const priceHtml = price == null
         ? `<div class="plan-price"><small>${esc(P.noYear)}</small></div>`
-        : `<div class="plan-price">${off ? `<span class="plan-old">${money(price)}</span>` : ""}${money(off ? offerPrice(price, billing) : price)}<small>${yearly ? P.perYear : P.perMonth}</small></div>`;
-      return `<div class="plan-card ${p.id} ${off ? "offer" : ""}">
+        : `<div class="plan-price">${off ? `<span class="plan-old">${money(price)}</span>` : ""}<span data-n="${off ? offerPrice(price, billing) : price}">${money(off ? offerPrice(price, billing) : price)}</span><small>${yearly ? P.perYear : P.perMonth}</small></div>`;
+      return `<div data-id="${p.id}" class="plan-card ${p.id} ${off ? "offer" : ""}">
         ${off ? `<span class="plan-tag offer">${esc(P.offerTag)}</span>` : p.tag ? `<span class="plan-tag">${esc(p.tag)}</span>` : ""}
         <div class="plan-inner">
           <div class="plan-name">${p.id === "vip" ? `<svg class="crown" viewBox="0 0 24 24"><path d="M3 18l2-10 5 5 2-7 2 7 5-5 2 10z"/></svg>` : ""}${esc(p.name)}</div>
@@ -184,6 +196,7 @@
   }));
 
   // ---------- 切換頁面 ----------
+  let shown = "";
   function route() {
     let [name, query] = (location.hash.slice(1) || "home").split("?");
     const params = new URLSearchParams(query || "");
@@ -208,6 +221,7 @@
       setTimeout(askTrial); // 等方案頁出來再跳確認視窗
     }
     const page = $(`[data-page="${name}"]`) ? name : "home";
+    const changed = page !== shown; shown = page;
     $$(".page").forEach((p) => (p.hidden = p.dataset.page !== page));
     $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.route === page || (page === "profile" && a.dataset.route === "me") || (page === "manage" && a.dataset.route === "my")));
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -217,6 +231,7 @@
     if (page === "my") renderMy();
     if (page === "admin") renderAdmin();
     if (page === "manage" && window.ClassManage) window.ClassManage.open(params);
+    if (changed) Motion.watch($$("[data-rise], [data-mo], .plan-card, .soon-item, #profile-form, .account-layout > section, .account-main > section", $(`[data-page="${page}"]`)));
 
   }
   window.addEventListener("hashchange", route);
@@ -421,11 +436,25 @@
     $("#profile-msg").textContent = "";
     syncRoleBoxes();
     fillSchools();
+    fillAvatar($("#id-avatar")); drawBadge();
+  }
+  // 名牌：邊填邊出現，改到的那一行跳一下
+  function drawBadge() {
+    const f = $("#profile-form").elements, P = C.profile, name = f.name.value.trim(), school = f.school.value.trim();
+    const put = (id, v, dim) => { const el = $(id); if (el.textContent === v) return; el.textContent = v; el.classList.toggle("dim", !!dim); el.classList.remove("hop"); void el.offsetWidth; el.classList.add("hop"); };
+    if (!(profile && profile.avatar) && !(user && user.photoURL)) $("#id-avatar").textContent = name.charAt(0) || "?";
+    put("#id-name", name || P.badgeName, !name);
+    put("#id-school", school || P.badgeSchool, !school);
+    put("#id-class", f.homeroom.checked ? `${f.grade.value}${f.classNo.value ? f.classNo.value + "班" : ""} ${C.me.roleHomeroom}` : "");
+    const box = $("#id-subs"), want = f.subject.checked ? $$("#pf-subjects input:checked").map((x) => x.value) : [];
+    $$("span", box).forEach((x) => { if (!want.includes(x.textContent)) x.remove(); });
+    const have = $$("span", box).map((x) => x.textContent);
+    want.filter((x) => !have.includes(x)).forEach((x) => { const el = document.createElement("span"); el.textContent = x; el.className = "hop"; box.append(el); });
   }
   $("#pf-homeroom").addEventListener("change", syncRoleBoxes);
   $("#pf-subject").addEventListener("change", syncRoleBoxes);
-  $("#pf-county").addEventListener("change", () => { $("#pf-school").value = ""; fillSchools(); });
-  $("#profile-form").addEventListener("input", () => { $("#profile-msg").textContent = ""; });
+  $("#pf-county").addEventListener("change", () => { $("#pf-school").value = ""; fillSchools(); drawBadge(); });
+  $("#profile-form").addEventListener("input", () => { $("#profile-msg").textContent = ""; drawBadge(); });
   $("#profile-form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const f = ev.target, P = C.profile, msg = $("#profile-msg");
@@ -444,10 +473,9 @@
     try {
       await db.doc(`users/${user.uid}`).set(data, { merge: true });
       profile = { ...(profile || {}), ...data }; // 頭像另外存，不要弄丟
-      toast(P.saved);
       renderHeaderAvatar();
       const h = pendingHash || "#me"; pendingHash = "";
-      location.hash = h;
+      Motion.done(P.saved, $("#profile-form [type=submit]"), () => { location.hash = h; });
     } catch (e) { msg.textContent = "儲存失敗：" + e.message; }
   });
 
@@ -466,7 +494,8 @@
     $("#apply-msg").textContent = "";
     drawApply();
   }
-  function drawApply() {
+  let apPrice = 0;
+  function drawApply(live) {
     const A = C.apply, p = profile || {}, i = applyInfo();
     const opt = (name, v, on, title, sub) => `<label class="opt"><input type="radio" name="${name}" value="${v}" ${on ? "checked" : ""}><span><b>${esc(title)}</b><small>${esc(sub)}</small></span></label>`;
     const per = (n, b) => `${money(i.offer ? offerPrice(n, b) : n)}${b === "year" ? C.plans.perYear : C.plans.perMonth}`;
@@ -475,12 +504,14 @@
     $("#ap-bills").innerHTML = i.x.year == null ? "" : opt("billing", "month", i.bill === "month", A.month, per(i.x.month, "month")) + opt("billing", "year", i.bill === "year", A.year, per(i.x.year, "year"));
     const row = (k, v) => `<li><span>${esc(k)}</span><strong>${esc(v || "-")}</strong></li>`;
     $("#ap-sum").innerHTML = row(A.school, p.school) + row(A.className, `${p.grade || ""}${p.classNo || ""}班`) + row(A.teacher, p.name) + row(A.contact, p.contact) + row(A.plan, `${i.x.name} ${A[i.bill]}`);
-    $("#ap-price").innerHTML = `${money(i.price)}<small>${esc(i.bill === "year" ? C.plans.perYear : C.plans.perMonth)}</small>${i.offer ? `<del>${esc(A.was.replace("{p}", money(i.listPrice)))}</del>` : ""}`;
+    $("#ap-price").innerHTML = `<span data-n="${i.price}">${money(i.price)}</span><small>${esc(i.bill === "year" ? C.plans.perYear : C.plans.perMonth)}</small>${i.offer ? `<del>${esc(A.was.replace("{p}", money(i.listPrice)))}</del>` : ""}`;
+    if (live) { Motion.count($("#ap-price span"), apPrice, i.price, 500); $("#ap-sum li:last-child").classList.add("flash"); }
+    apPrice = i.price;
   }
   $("#apply-form").addEventListener("change", (e) => {
     if (e.target.name !== "plan" && e.target.name !== "billing") return;
     ap[e.target.name] = e.target.value; const name = e.target.name;
-    drawApply();
+    drawApply(true);
     const on = $(`#apply-form input[name=${name}]:checked`); if (on) on.focus();
   });
   $("#apply-form").addEventListener("submit", async (ev) => {
@@ -500,7 +531,7 @@
       });
       try { await loadMine(); } catch (e) { hasClass = true; }
       $("#nav-my").hidden = false; renderTrialUI();
-      f.reset(); toast(A.sent); location.hash = "#my";
+      Motion.done(A.sent, btn, () => { f.reset(); location.hash = "#my"; });
     } catch (e) { $("#apply-msg").textContent = A.fail.replace("{e}", e.message); }
     finally { btn.disabled = false; btn.textContent = A.submit; }
   });
