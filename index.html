@@ -11,11 +11,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=77">
-  <script src="content.js?v=78" defer></script>
+  <link rel="stylesheet" href="styles.css?v=78">
+  <script src="content.js?v=79" defer></script>
   <script src="firebase-config.js?v=1" defer></script>
-  <script src="app.js?v=71" defer></script>
-  <script src="manage.js?v=10" defer></script>
+  <script src="app.js?v=72" defer></script>
+  <script src="manage.js?v=11" defer></script>
+  <script src="story.js?v=1" defer></script>
 </head>
 <body class="no-nav">
   <header class="topbar">
@@ -43,8 +44,8 @@
   <main>
     <!-- 首頁 -->
     <section class="page" data-page="home">
-      <div class="hero">
-        <div class="hero-text">
+      <div class="story" id="story"><div class="stage" id="stage" data-s="0">
+        <div class="st-hero" id="st-hero">
           <h1 id="hero-title"></h1>
           <p class="lead" data-t="home.lead"></p>
           <div class="hero-actions">
@@ -52,26 +53,22 @@
             <a class="btn btn-big btn-outline" href="#trial" id="home-trial" data-t="home.cta2"></a>
           </div>
         </div>
-        <div class="hero-art" aria-hidden="true"><div class="hero-glow"></div><div class="hero-sync" id="hero-sync"></div></div>
-        </div></div>
-      </div>
-      <a class="soon-banner" href="#soon"><span class="soon-tag">NEW</span><span data-t="soon.banner"></span><b data-t="soon.bannerBtn"></b></a>
-      <section class="block">
-        <h2 class="block-title" data-t="home.featuresTitle"></h2>
-        <div class="carousel" id="carousel">
-          <div class="car-track" id="car-track"></div>
-          <button class="car-arrow prev" type="button" id="car-prev" aria-label="上一個"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-          <button class="car-arrow next" type="button" id="car-next" aria-label="下一個"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        <div class="device" id="device" aria-hidden="true">
+          <div class="screen" id="screen"></div><i class="d-neck"></i><i class="d-foot"></i>
+          <div class="phone" id="phone"><div class="p-in"><b data-t="home.phoneTitle"></b><div id="p-msg"><span data-t="home.phoneMsg"></span></div><div id="p-btn" data-t="home.phoneSend"></div></div></div>
+          <svg id="p-plane" viewBox="0 0 24 24"><path d="M2 11l20-9-7 20-4-8z"/></svg>
         </div>
-        <div class="car-dots" id="car-dots"></div>
-      </section>
+        <div class="st-caps" id="st-caps"></div>
+        <nav class="st-dots" id="st-dots" aria-label="功能介紹"></nav>
+      </div></div>
+      <a class="soon-banner" data-rise href="#soon"><span class="soon-tag">NEW</span><span data-t="soon.banner"></span><b data-t="soon.bannerBtn"></b></a>
       <section class="block perks-row">
-        <div class="perks">
+        <div class="perks" data-rise>
           <h2 class="block-title" data-t="home.perksTitle"></h2>
           <ul class="checks" id="perks"></ul>
           <a class="btn btn-big" href="#plans" data-t="home.perksBtn"></a>
         </div>
-        <div class="plan-cards home-plans" id="home-plans"></div>
+        <div class="plan-cards home-plans" id="home-plans" data-rise></div>
       </section>
     </section>
 
@@ -89,22 +86,23 @@
 
     <!-- 申請 -->
     <section class="page" data-page="apply" hidden>
-      <div id="apply-chat-slot"></div>
-      <form class="card form" id="apply-form" hidden>
-        <label><span data-t="apply.school"></span><input name="school" required maxlength="40"></label>
-        <label><span data-t="apply.className"></span><input name="className" required maxlength="30"></label>
-        <label><span data-t="apply.classId"></span><input name="classId" required maxlength="30" pattern="[A-Za-z0-9_-]{2,30}"></label>
-        <label><span data-t="apply.teacher"></span><input name="teacher" required maxlength="30"></label>
-        <label><span data-t="apply.contact"></span><input name="contact" required maxlength="60"></label>
-        <div class="two">
-          <label><span data-t="apply.plan"></span><select name="plan"><option value="go">Go</option><option value="pro" selected>Pro</option><option value="vip">VIP</option></select></label>
-          <label><span data-t="apply.billing"></span><select name="billing"><option value="month" data-t="plans.month"></option><option value="year" data-t="plans.year"></option></select></label>
+      <h2 data-t="apply.title"></h2>
+      <div class="card center-card" id="apply-need" hidden><p data-t="profile.needHomeroom"></p><a class="btn" href="#profile" data-t="profile.goProfile"></a></div>
+      <form class="checkout" id="apply-form">
+        <div class="form">
+          <fieldset class="opts"><legend data-t="apply.plan"></legend><div id="ap-plans"></div></fieldset>
+          <fieldset class="opts" id="ap-bill-box"><legend data-t="apply.billing"></legend><div id="ap-bills"></div></fieldset>
+          <label><span data-t="apply.note"></span><textarea name="note" rows="3" maxlength="300"></textarea></label>
+          <label class="check"><input type="checkbox" name="agree" required><span><span data-t="apply.agree"></span><a href="#terms" target="_blank" data-t="terms.title"></a></span></label>
         </div>
-        <label class="check"><input type="checkbox" name="trial"><span data-t="apply.trial"></span></label>
-        <label><span data-t="apply.note"></span><textarea name="note" rows="3" maxlength="300"></textarea></label>
-        <label class="check"><input type="checkbox" name="agree" required><span><a href="#terms" data-t="apply.agree"></a></span></label>
-        <p class="msg" id="apply-msg"></p>
-        <button class="btn btn-big" type="submit" data-t="apply.submit"></button>
+        <aside class="card">
+          <h3 data-t="apply.summary"></h3>
+          <ul class="kv-list" id="ap-sum"></ul>
+          <p class="ap-price" id="ap-price"></p>
+          <p class="msg" id="apply-msg"></p>
+          <button class="btn btn-big" type="submit" id="ap-go" data-t="apply.submit"></button>
+          <p class="muted small" data-t="apply.lead"></p>
+        </aside>
       </form>
     </section>
 
@@ -141,24 +139,16 @@
     <!-- 完善資料 -->
     <section class="page" data-page="profile" hidden>
       <div class="page-head"><a class="back-link" href="#me" id="profile-back" hidden data-t="me.back"></a><h2 id="profile-title" data-t="profile.title"></h2></div>
-      <div id="profile-chat-slot">
-      <!-- 小幫手聊天框（完善資料、編輯資料、前往結帳共用，會被搬到要用的頁面） -->
-      <div class="chat card" id="pf-chat" hidden>
-        <div class="chat-head">
-          <span class="bot-avatar"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.5l-5.2 2.7 1-5.8L3.6 9.3l5.8-.8z"/></svg></span>
-          <div><b data-t="chat.botName"></b><small data-t="chat.botRole"></small></div>
-        </div>
-        <div class="chat-log" id="chat-log"></div>
-        <div class="chat-input" id="chat-input"></div>
-      </div>
-      </div>
       <form class="card form profile-form" id="profile-form">
         <label><span data-t="profile.name"></span><input name="name" required maxlength="20"></label>
         <div class="two">
           <label><span data-t="profile.county"></span><select name="county" required id="pf-county"></select></label>
           <label><span data-t="profile.school"></span><input name="school" required maxlength="40" list="pf-schools" id="pf-school" autocomplete="off"><datalist id="pf-schools"></datalist></label>
         </div>
-        <label><span data-t="profile.contact"></span><input name="contact" required maxlength="60"></label>
+        <div class="two">
+          <label><span data-t="profile.contactType"></span><select name="contactType" id="pf-contact-type"></select></label>
+          <label><span data-t="profile.contact"></span><input name="contact" required maxlength="50"></label>
+        </div>
 
         <p class="pf-sub" data-t="profile.roleTitle"></p>
         <div class="roles">
@@ -207,7 +197,6 @@
           <button class="admin-tab active" type="button" data-admin-tab="apps"><span data-t="admin.tabApps"></span><span class="admin-badge" id="admin-badge" hidden></span></button>
           <button class="admin-tab" type="button" data-admin-tab="classes" data-t="admin.tabClasses"></button>
           <button class="admin-tab" type="button" data-admin-tab="teachers" data-t="admin.tabTeachers"></button>
-          <button class="admin-tab" type="button" data-admin-tab="bot" data-t="admin.tabBot"></button>
         </div>
         <section class="admin-card" id="admin-panel">
           <div class="admin-toolbar">

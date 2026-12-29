@@ -1,4 +1,4 @@
-// 班級軟體網站 v0.9.93
+// 班級軟體網站 v0.9.94
 // 頁面用網址 # 切換（跟 ShareACC 一樣一頁式），Firebase 用 compat 版
 (() => {
   const C = window.CONTENT;
@@ -11,173 +11,6 @@
   const toDate = (v) => (v && v.toDate ? v.toDate() : v ? new Date(v) : null);
   const money = (n) => "NT$" + Number(n).toLocaleString("zh-TW");
 
-
-  // 功能介紹的示意動畫（SVG＋CSS 動畫，只有中間那張會動）
-  const INK = "#272343";
-  const T = (x, y, t, size, fill, extra = "") => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Fredoka, 'Chiron GoRound TC', sans-serif" font-weight="700" font-size="${size}" fill="${fill}" ${extra}>${t}</text>`;
-  const starPath = (x, y, r) => { let d = ""; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; d += (i ? "L" : "M") + (x + rr * Math.cos(a)).toFixed(1) + " " + (y + rr * Math.sin(a)).toFixed(1); } return d + "Z"; };
-  // 圓角游標（尖端在 0,0）
-  const cursor = `<path d="M2.2 2.4C1.6.9 3 -.4 4.5.3l14.6 6.9c1.6.8 1.3 3-.4 3.4l-5.9 1.4c-.6.1-1 .5-1.2 1.1l-2.4 5.6c-.7 1.6-3 1.5-3.5-.2z" fill="#fff" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`;
-  const seatBox = (x, y, n, g, extra = "") => `<rect x="${x}" y="${y}" width="28" height="28" rx="8" fill="${g ? "#FFE1EC" : "#DCEBFF"}" stroke="${g ? "#F4B7CB" : "#B5CDF0"}" stroke-width="2.5" ${extra}/>${T(x + 14, y + 19.5, n, 14, INK)}`;
-  const ART = {
-    // 座位表：滑鼠移到 5 號 → 亮黃框 → 跳出同學資料
-    seats: `<rect x="20" y="8" width="160" height="114" rx="14" fill="#E3F4F4"/>
-      <rect x="66" y="16" width="68" height="15" rx="7.5" fill="#fff"/>${T(100, 27.5, "講台", 10, INK)}` +
-      [[1,0,0],[2,1,0],[3,2,0],[4,0,1],[5,1,1],[6,2,1]].map(([n, c, r]) => seatBox(44 + c * 40, 40 + r * 38, n, n % 2 === 0, n === 5 ? 'class="a-seat5"' : "")).join("") +
-      `<rect class="a-seat-dim" x="20" y="8" width="160" height="114" rx="14" fill="#000"/>
-      <g class="a-seat-card">
-        <clipPath id="seatcardclip"><rect x="44" y="31" width="112" height="66" rx="11"/></clipPath>
-        <g clip-path="url(#seatcardclip)">
-          <rect x="44" y="31" width="112" height="66" fill="#fff"/>
-          <rect x="44" y="31" width="112" height="30" fill="#DCEBFF"/>
-          <circle cx="62" cy="46" r="10" fill="#fff" stroke="#9a97b8" stroke-width=".8"/>${T(62, 50.5, "5", 12, INK)}
-          <text x="78" y="51" font-family="'Chiron GoRound TC', sans-serif" font-weight="800" font-size="13" fill="${INK}">小華</text>
-          <path d="M141 42.5l7 7M148 42.5l-7 7" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>
-          <rect class="a-btn-a" x="54" y="69" width="43" height="20" rx="10" fill="#FFE58A"/>
-          <rect x="54" y="69" width="43" height="20" rx="10" fill="none" stroke="#9a97b8" stroke-width="1"/>
-          <circle cx="66" cy="79" r="4" fill="none" stroke="${INK}" stroke-width="1"/><path d="M64.3 81.2q1.7-1.4 3.4 0" fill="none" stroke="${INK}" stroke-width=".9" stroke-linecap="round"/><circle cx="64.6" cy="78" r=".6" fill="${INK}"/><circle cx="67.4" cy="78" r=".6" fill="${INK}"/>
-          <text x="73" y="82.5" font-family="'Chiron GoRound TC', sans-serif" font-weight="800" font-size="9" fill="${INK}">不乖</text>
-          <rect class="a-btn-b" x="103" y="69" width="43" height="20" rx="10" fill="#FFE58A"/>
-          <rect x="103" y="69" width="43" height="20" rx="10" fill="none" stroke="#9a97b8" stroke-width="1"/>
-          <circle cx="115" cy="79" r="4" fill="none" stroke="${INK}" stroke-width="1"/><path d="M115 76.6v2.6l1.8 1" fill="none" stroke="${INK}" stroke-width="1" stroke-linecap="round"/>
-          <text x="122" y="82.5" font-family="'Chiron GoRound TC', sans-serif" font-weight="800" font-size="9" fill="${INK}">遲到</text>
-        </g>
-        <rect x="44" y="31" width="112" height="66" rx="11" fill="none" stroke="#9a97b8" stroke-width=".8"/>
-      </g>
-      <g class="a-seat-cur">${cursor}</g>`,
-    // 選號（簡化）：自動跳出「要抽幾個人」→ 點開始選號 → 座位亂跳 → 停在一個人
-    pick: (() => {
-      let g = `<rect x="20" y="8" width="160" height="114" rx="14" fill="#E3F4F4"/>
-        <rect x="66" y="16" width="68" height="15" rx="7.5" fill="#fff"/>${T(100, 27.5, "講台", 10, INK)}`;
-      [[1,0,0],[2,1,0],[3,2,0],[4,0,1],[5,1,1],[6,2,1]].forEach(([n, c, r]) => {
-        const x = 44 + c * 40, y = 40 + r * 38, girl = n % 2 === 0;
-        g += `<rect x="${x}" y="${y}" width="28" height="28" rx="8" fill="${girl ? "#FFE1EC" : "#DCEBFF"}" stroke="${girl ? "#F4B7CB" : "#B5CDF0"}" stroke-width="2.5"/>`;
-        g += `<rect class="a-pk a-pk${n}" x="${x}" y="${y}" width="28" height="28" rx="8" fill="#FFD803" stroke="${INK}" stroke-width="3"/>`;
-        g += T(x + 14, y + 19.5, n, 14, INK);
-      });
-      g += `<rect class="a-pk-dim" x="20" y="8" width="160" height="114" rx="14" fill="#000"/>
-        <g class="a-pk-sheet">
-          <rect x="48" y="50" width="104" height="66" rx="12" fill="#fff" stroke="#9a97b8" stroke-width=".8"/>
-          ${T(100, 64, "要抽幾個人", 8.5, INK, 'font-weight="400"')}
-          <circle cx="74" cy="80" r="7" fill="none" stroke="#9a97b8" stroke-width=".9"/><path d="M71 80h6" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/>
-          ${T(100, 86, "1", 17, INK)}
-          <circle cx="126" cy="80" r="7" fill="none" stroke="#9a97b8" stroke-width=".9"/><path d="M123 80h6M126 77v6" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/>
-          <rect class="a-pk-go" x="58" y="94" width="84" height="15" rx="7.5" fill="#FFD803"/>${T(100, 104.5, "開始選號", 8, INK)}
-        </g>
-        <g class="a-pk-cur">${cursor}</g>`;
-      return g;
-    })(),
-    // 聯絡簿（跟大屏一樣、簡化）：封面往上翻開 → 事項（灰色長條＋編號）一條條出現 → 封面蓋回去
-    diary: (() => {
-      const F = "'Chiron GoRound TC', sans-serif";
-      const today = new Date(), M = today.getMonth() + 1, D = today.getDate();
-      const page = "M40 20h120v94a10 10 0 0 1-10 10H50a10 10 0 0 1-10-10z";
-      let g = `<path d="${page}" transform="translate(0 3)" fill="rgba(0,0,0,.25)"/>
-        <path d="${page}" fill="#FFFDF5"/>`;
-      [64, 82, 100].forEach((y) => { g += `<path d="M48 ${y}h104" stroke="#EFE9D8" stroke-width="1"/>`; });
-      g += `<text x="52" y="46" font-family="${F}" font-weight="900" font-size="12" fill="${INK}">${M} 月 ${D} 日</text>
-        <g class="a-dadd"><circle cx="144" cy="38" r="8" fill="#FFD803"/><path d="M144 34.5v7M140.5 38h7" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/></g>`;
-      [44, 32, 38].forEach((w, i) => {
-        const y = 52 + i * 18;
-        g += `<g class="a-dl a-dl${i}">${T(56, y + 8.5, i + 1, 8, "#9a97b8")}<rect x="64" y="${y + 2}" width="${w * 1.6}" height="8" rx="4" fill="#d9d6ea"/></g>`;
-      });
-      g += `<g class="a-dcover"><path d="${page}" fill="#3a3566"/>
-        <rect x="58" y="50" width="84" height="44" rx="10" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
-        ${T(100, 70, "聯絡簿", 15, "#fff")}${T(100, 85, `${M}/${D}`, 7.5, "#FFD803")}</g>`;
-      g += `<rect x="36" y="9" width="128" height="14" rx="7" fill="${INK}"/>`;
-      [58, 79, 100, 121, 142].forEach((x) => { g += `<rect x="${x - 2.5}" y="4" width="5" height="14" rx="2.5" fill="#cfcde6"/>`; });
-      g += `<g class="a-dcur">${cursor}</g>`;
-      return g;
-    })(),
-    // 簽到（簡化）：07:29 點第一張 → 準時；時間跳到 07:30 → 點第二張 → 遲到
-    checkin: (() => {
-      const F = "'Chiron GoRound TC', sans-serif";
-      let g = `<rect x="20" y="8" width="160" height="114" rx="14" fill="#E3F4F4"/>
-        <clipPath id="ckclip"><rect x="40" y="12" width="120" height="28"/></clipPath>
-        <g clip-path="url(#ckclip)"><g class="a-ck-time">
-          ${T(102, 35, "07:29", 20, "#FFD803", `stroke="${INK}" stroke-width="3" paint-order="stroke" letter-spacing="2.4"`)}
-          ${T(102, 63, "07:30", 20, "#FFD803", `stroke="${INK}" stroke-width="3" paint-order="stroke" letter-spacing="2.4"`)}
-        </g></g>`;
-      const card = (x, n, girl) => `<rect x="${x}" y="48" width="50" height="56" rx="11" fill="${girl ? "#FFE1EC" : "#DCEBFF"}" stroke="${girl ? "#F4B7CB" : "#B5CDF0"}" stroke-width="2"/>
-        ${T(x + 25, 66, n, 12, INK)}<rect x="${x + 12}" y="74" width="26" height="7" rx="3.5" fill="#b9b6d3"/>`;
-      const result = (x, cls, bg, stroke, label, color) => `<g class="${cls}"><rect x="${x}" y="48" width="50" height="56" rx="11" fill="${bg}" stroke="${stroke}" stroke-width="2"/>
-        <rect x="${x + 12}" y="58" width="26" height="7" rx="3.5" fill="#c9c7da"/>
-        <rect x="${x + 8}" y="74" width="34" height="18" rx="9" fill="${color}"/>${T(x + 25, 86.5, label, 9, "#fff")}</g>`;
-      g += card(44, 1, false) + card(106, 2, true);
-      g += result(44, "a-ck-on", "#E6F7EE", "#8fd6ad", "準時", "#2E9E5B");
-      g += result(106, "a-ck-late", "#FFF0D9", "#f3c27a", "遲到", "#E07A00");
-      g += `<g class="a-ck-cur">${cursor}</g>`;
-      return g;
-    })(),
-    // 投票：兩邊長條一直長，贏的那邊戴皇冠
-    vote: `<rect x="30" y="8" width="140" height="114" rx="14" fill="#E3F4F4"/>${T(100, 30, "午餐吃什麼？", 12, INK)}
-      <rect x="54" y="46" width="104" height="22" rx="11" fill="#fff"/><rect class="a-vote-a" x="54" y="46" width="104" height="22" rx="11" fill="#FFD803"/>${T(72, 61.5, "麵", 11, INK)}
-      <rect x="54" y="80" width="104" height="22" rx="11" fill="#fff"/><rect class="a-vote-b" x="54" y="80" width="104" height="22" rx="11" fill="#b9a6ff"/>${T(72, 95.5, "飯", 11, INK)}
-      <g class="a-vote-win"><circle cx="43" cy="57" r="8" fill="#2E9E5B"/><path d="M39 57l3 3 5-6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
-      <g class="a-vote-lose"><circle cx="43" cy="91" r="8" fill="#e5484d"/><path d="M40 88l6 6M46 88l-6 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></g>`,
-    // 教師評分（跟軟體一樣）：右下角圓形 LOGO 跳出 → 星星卡片往左滑出 → 點第 4 顆 → LOGO 變勾勾 → 按勾勾綠色填滿 → 收起來
-    rating: (() => {
-      const cx = 139, cy = 65, r = 16, L = cx - 82;
-      const stars = [0, 14, 28, 42, 56].map((d) => L + d);
-      let g = `<defs><linearGradient id="rtlogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a7dff"/><stop offset="1" stop-color="#4f7bff"/></linearGradient>
-          <filter id="rtglow" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
-          <clipPath id="rtcard"><rect class="a-rt-clip" x="${cx}" y="${cy - 18}" width="0" height="36"/></clipPath>
-          <clipPath id="rtcircle"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath></defs>
-        <rect x="20" y="8" width="160" height="114" rx="14" fill="#E3F4F4"/>
-        <g class="a-rt-all">
-          <g clip-path="url(#rtcard)">
-            <g class="a-rt-glow" filter="url(#rtglow)"><path d="M${L} ${cy - 12}h${cx - L}v24H${L}a12 12 0 0 1 0-24z" fill="#FFD803"/></g>
-            <path d="M${L} ${cy - 12}h${cx - L}v24H${L}a12 12 0 0 1 0-24z" fill="#fff" stroke="${INK}" stroke-width="1.4"/>` +
-            stars.map((x) => `<path d="${starPath(x, cy + .5, 6.5)}" fill="none" stroke="#B8B5C8" stroke-width="1.4" stroke-linejoin="round"/>`).join("") +
-            stars.slice(0, 4).map((x, i) => `<path class="a-rt-star a-rs${i}" d="${starPath(x, cy + .5, 6.5)}" fill="#FFC400" stroke="#FFC400" stroke-width="1.4" stroke-linejoin="round"/>`).join("") +
-          `</g>
-          <g class="a-rt-icon">
-            <g class="a-rt-glow" filter="url(#rtglow)"><circle cx="${cx}" cy="${cy}" r="${r + 2}" fill="#FFD803"/></g>
-            <g clip-path="url(#rtcircle)">
-              <rect x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" fill="url(#rtlogo)"/>
-              <path d="${starPath(cx, cy + 1, 8.5)}" fill="#fff"/>
-              <rect class="a-rt-white" x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" fill="#fff"/>
-              <circle class="a-rt-fill" cx="${cx}" cy="${cy}" r="${r}" fill="#2BB673"/>
-              <path class="a-rt-check" d="M${cx - 7} ${cy}l5 5 9-10" fill="none" stroke="#2BB673" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-            </g>
-            <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${INK}" stroke-width="1.6"/>
-          </g>
-        </g>
-        <g class="a-rt-cur">${cursor}</g>`;
-      return g;
-    })(),
-    // 自訂外觀：大屏背景一直換
-    theme: (() => {
-      const X = 28, Y = 14, W = 144, H = 86;
-      const cloud = (x, y, k, c = "#fff") => `<g transform="translate(${x} ${y}) scale(${k})" fill="${c}"><circle cx="0" cy="0" r="7"/><circle cx="8" cy="-3" r="9"/><circle cx="17" cy="0" r="7"/><rect x="0" y="0" width="17" height="7"/></g>`;
-      const st = (x, y, r, c) => `<path d="${starPath(x, y, r)}" fill="${c}"/>`;
-      const bgs = [
-        // 藍天草地
-        `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#8fc0ff"/><circle cx="150" cy="30" r="8" fill="#FFD803"/>${cloud(40, 30, .7)}${cloud(108, 24, .5)}
-         <path d="M${X} 86q30-22 62-8t82 2v20H${X}z" fill="#7fe0c0"/><path d="M${X} 94q40-14 80-4t64 0v10H${X}z" fill="#5fcf9f"/>`,
-        // 粉紅泡泡
-        `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#ffb8cf"/><circle cx="50" cy="34" r="12" fill="#fff" opacity=".55"/><circle cx="150" cy="76" r="18" fill="#fff" opacity=".45"/><circle cx="120" cy="28" r="6" fill="#fff" opacity=".7"/><circle cx="72" cy="88" r="8" fill="#fff" opacity=".5"/>`,
-        // 星空
-        `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#2b2a63"/><circle cx="150" cy="30" r="9" fill="#fff6c4"/><circle cx="154" cy="27" r="8" fill="#2b2a63"/>
-         ${st(44, 28, 3, "#FFD803")}${st(120, 22, 2.2, "#fff")}${st(96, 44, 1.6, "#fff")}${st(160, 84, 2.4, "#FFD803")}${st(36, 86, 1.8, "#fff")}`,
-        // 夕陽海邊
-        `<defs><linearGradient id="thsun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9a6ff"/><stop offset=".6" stop-color="#ffb08a"/><stop offset="1" stop-color="#FFE58A"/></linearGradient></defs>
-         <rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="url(#thsun)"/><circle cx="148" cy="78" r="13" fill="#FFD803"/><rect x="${X}" y="80" width="${W}" height="20" fill="#7aa8ff"/>
-         <path d="M120 86h20M132 92h22M40 90h18" stroke="#cfe0ff" stroke-width="2" stroke-linecap="round"/>`
-      ];
-      let g = `<rect x="22" y="8" width="156" height="98" rx="10" fill="#3a3566" stroke="rgba(255,255,255,.3)" stroke-width="1"/>
-        <clipPath id="thclip"><rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="5"/></clipPath>
-        <g clip-path="url(#thclip)">
-          <rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#E3F4F4"/>${cloud(40, 30, .6)}${cloud(130, 86, .55)}${st(156, 26, 3.5, "#FFD803")}${st(48, 88, 2.5, "#b9a6ff")}<circle cx="100" cy="24" r="2" fill="#FF9FBD"/>` +
-          bgs.map((b, i) => `<g class="a-bg a-bg${i + 1}">${b}</g>`).join("") +
-        `</g>
-        <rect x="40" y="30" width="58" height="48" rx="7" fill="rgba(255,255,255,.8)"/>` +
-        [0, 1, 2, 3, 4, 5].map((i) => `<rect x="${46 + (i % 3) * 16}" y="${38 + Math.floor(i / 3) * 18}" width="12" height="12" rx="3" fill="${i % 2 ? "#FFE1EC" : "#DCEBFF"}" stroke="${i % 2 ? "#F4B7CB" : "#B5CDF0"}" stroke-width="1"/>`).join("") +
-        `${T(138, 60, "10:00", 17, "#FFD803", 'stroke="' + INK + '" stroke-width="2.6" paint-order="stroke" letter-spacing="2.2"')}
-        <rect x="88" y="106" width="24" height="9" fill="#3a3566"/><rect x="72" y="115" width="56" height="6" rx="3" fill="#3a3566" stroke="rgba(255,255,255,.3)" stroke-width="1"/>`;
-      return g;
-    })()
-  };
 
   let auth = null, db = null, user = null, isAdmin = false, billing = "month", authReady = false;
   const NEED_LOGIN = ["plans", "apply", "my", "admin", "profile", "me", "trial", "manage"];
@@ -313,94 +146,11 @@
     $("#soon-grid").innerHTML = C.soon.items.map(([t, d]) => `<div class="card soon-item"><span class="soon-tag">SOON</span><h3>${esc(t)}</h3><p class="muted">${esc(d)}</p></div>`).join("");
     document.title = C.brand;
     $("#hero-title").innerHTML = `${esc(C.home.titleA)}<br><span>${esc(C.home.titleB)}</span>`;
-    $("#car-track").innerHTML = C.home.features.map(([k, h], i) => `<div class="fcard anim" data-i="${i}"><div class="fcard-art"><svg viewBox="0 0 200 130" aria-hidden="true">${ART[k] || ""}</svg></div><h3>${esc(h)}</h3></div>`).join("");
-    $("#car-dots").innerHTML = C.home.features.map((_, i) => `<button type="button" data-i="${i}" aria-label="第 ${i + 1} 個"></button>`).join("");
     $("#perks").innerHTML = C.home.perks.map((x) => `<li>${esc(x)}</li>`).join("");
     $("#terms-box").innerHTML = C.terms.body.map((p) => `<p>${esc(p)}</p>`).join("");
   }
 
 
-
-  // ---------- 首頁 Banner：大屏＋老師手機連動（手機按送出 → 光點飛過去 → 大屏跳出通知） ----------
-  function heroSync() {
-    const F = "'Chiron GoRound TC', sans-serif";
-    let g = `<defs>
-        <clipPath id="hsScreen"><rect x="16" y="16" width="178" height="106" rx="4"/></clipPath>
-        <filter id="hsGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter>
-      </defs>
-      <!-- 大屏 -->
-      <rect x="9" y="9" width="192" height="120" rx="10" fill="#3a3566" stroke="rgba(255,255,255,.3)" stroke-width="1"/>
-      <rect x="96" y="129" width="18" height="12" fill="#3a3566"/><rect x="78" y="140" width="54" height="7" rx="3.5" fill="#3a3566" stroke="rgba(255,255,255,.3)" stroke-width="1"/>
-      <g clip-path="url(#hsScreen)">
-        <rect x="16" y="16" width="178" height="106" fill="#E3F4F4"/>
-        <rect x="24" y="32" width="88" height="82" rx="8" fill="rgba(255,255,255,.65)"/>
-        <rect x="50" y="37" width="36" height="9" rx="4.5" fill="#fff"/>${T(68, 43.6, "講台", 5.5, INK)}`;
-    [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]].forEach(([c, r], i) => {
-      const x = 33 + c * 26, y = 54 + r * 28, girl = i % 2 === 1;
-      g += `<rect x="${x}" y="${y}" width="20" height="20" rx="6" fill="${girl ? "#FFE1EC" : "#DCEBFF"}" stroke="${girl ? "#F4B7CB" : "#B5CDF0"}" stroke-width="1.6"/>${T(x + 10, y + 13.5, i + 1, 9, INK)}`;
-    });
-    g += `<text id="hs-clock" x="154" y="65" text-anchor="middle" letter-spacing="2.6" font-family="Fredoka, sans-serif" font-weight="700" font-size="20" fill="#FFD803" stroke="${INK}" stroke-width="3" paint-order="stroke">10:00</text>
-        ${T(153, 80, "數學課", 8, INK)}`;
-    ["#FFE58A", "#FFC9D7", "#BDEBD7", "#D9CCFF"].forEach((c, i) => { g += `<circle cx="${132 + i * 14}" cy="100" r="5.5" fill="${c}" stroke="${INK}" stroke-width="1.3"/>`; });
-    // 大屏上方跳出的通知
-    g += `<g class="hs-notice">
-          <rect x="52" y="20" width="106" height="18" rx="9" fill="#FFD803" stroke="${INK}" stroke-width="1.4"/>
-          <g class="hs-bell"><path d="M64 24.3a3.4 3.4 0 0 1 3.4 3.4v2.1l1.2 1.5h-9.2l1.2-1.5v-2.1a3.4 3.4 0 0 1 3.4-3.4z" fill="${INK}"/><circle cx="64" cy="32.9" r="1.1" fill="${INK}"/></g>
-          <rect x="74" y="26.5" width="70" height="5" rx="2.5" fill="rgba(39,35,67,.45)"/>
-        </g>
-      </g>
-      <!-- 老師的手機 -->
-      <g transform="rotate(-9 205 118)">
-        <rect x="176" y="62" width="58" height="104" rx="11" fill="${INK}" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
-        <rect x="180" y="66" width="50" height="96" rx="8" fill="#fff"/>
-        <rect x="197" y="68" width="16" height="3" rx="1.5" fill="${INK}"/>
-        <rect x="186" y="80" width="26" height="5" rx="2.5" fill="#b9b6d3"/>
-        <rect x="185" y="92" width="40" height="30" rx="6" fill="#F4F3FA" stroke="#d9d6ea" stroke-width=".8"/>
-        <rect class="hs-type" x="189" y="98" width="30" height="4.5" rx="2.25" fill="#9a97b8"/>
-        <rect class="hs-type2" x="189" y="106" width="20" height="4.5" rx="2.25" fill="#9a97b8"/>
-        <g class="hs-send"><rect x="185" y="130" width="40" height="14" rx="7" fill="#FFD803"/>
-          <path class="hs-btnplane" d="M199 137l12-5-4 11-2.5-4.5z" fill="${INK}" stroke="${INK}" stroke-width=".6" stroke-linejoin="round"/></g>
-        <circle class="hs-tap" cx="205" cy="137" r="7" fill="rgba(39,35,67,.25)"/>
-      </g>
-      <!-- 手機按鈕上的黑色飛機直接飛出去，飛到大屏上面，再往下掉進通知變成鈴鐺 -->
-      <g class="hs-plane"><g transform="rotate(22)"><path d="M-6.4 -.4l12-5-4 11-2.5-4.5z" fill="${INK}" stroke="${INK}" stroke-width=".6" stroke-linejoin="round"/></g></g>`;
-    $("#hero-sync").innerHTML = `<svg viewBox="0 0 240 172" aria-hidden="true">${g}</svg>`;
-    const tick = () => { const d = new Date(), el = $("#hs-clock"); if (el) el.textContent = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
-    tick(); setInterval(tick, 10000);
-  }
-
-  // ---------- 功能介紹輪播：橫排、左右卡片往下彎、可以滑 ----------
-  let cur = 1;
-  function layoutCarousel() {
-    const cards = $$(".fcard"), n = cards.length;
-    cards.forEach((c, i) => {
-      let o = i - cur;
-      if (o > n / 2) o -= n; if (o < -n / 2) o += n;
-      const a = Math.abs(o);
-      c.style.transform = `translateX(calc(-50% + ${o * 74}%)) translateY(${a * a * 14 + a * 10}px) rotate(${o * 9}deg) scale(${1 - Math.min(a, 2) * .1})`;
-      c.style.zIndex = 10 - a;
-      c.style.opacity = a > 2 ? 0 : a === 2 ? .35 : 1;
-      c.style.pointerEvents = a > 1 ? "none" : "auto";
-      c.classList.toggle("active", o === 0);
-    });
-    $$("#car-dots button").forEach((d, i) => d.classList.toggle("on", i === cur));
-  }
-  const go = (d) => { const n = C.home.features.length; cur = (cur + d + n) % n; layoutCarousel(); };
-  $("#car-prev").addEventListener("click", () => go(-1));
-  $("#car-next").addEventListener("click", () => go(1));
-  $("#car-dots").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { cur = +b.dataset.i; layoutCarousel(); } });
-  $("#car-track").addEventListener("click", (e) => { const c = e.target.closest(".fcard"); if (c && !c.classList.contains("active")) { cur = +c.dataset.i; layoutCarousel(); } });
-  let sx = null, sy = null;
-  const car = $("#carousel");
-  car.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-  car.addEventListener("touchend", (e) => {
-    if (sx == null) return;
-    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
-    sx = null;
-  });
-  car.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") sx = e.clientX; });
-  car.addEventListener("pointerup", (e) => { if (e.pointerType === "mouse" && sx != null) { const dx = e.clientX - sx; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); sx = null; } });
 
   // ---------- 方案卡片 ----------
   function renderPlans() {
@@ -460,7 +210,7 @@
     const page = $(`[data-page="${name}"]`) ? name : "home";
     $$(".page").forEach((p) => (p.hidden = p.dataset.page !== page));
     $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.route === page || (page === "profile" && a.dataset.route === "me") || (page === "manage" && a.dataset.route === "my")));
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "instant" });
     if (page === "apply") openApply(params);
     if (page === "profile") renderProfile();
     if (page === "me") renderMe();
@@ -483,7 +233,6 @@
     firebase.initializeApp(window.CLASS_APP_FIREBASE_CONFIG);
     auth = firebase.auth();
     db = firebase.firestore();
-    loadBotSettings();
     auth.onAuthStateChanged(async (u) => {
       user = u && !u.isAnonymous ? u : null;
       authReady = true;
@@ -616,7 +365,7 @@
   }
   $("#me-avatar-btn").addEventListener("click", async () => {
     const f = await pickAvatarFile(); if (!f) return;
-    try { await saveAvatar(await shrinkImage(f)); toast(C.chat.avatarSet); } catch (e) { toast(C.chat.avatarBad); }
+    try { await saveAvatar(await shrinkImage(f)); toast(C.me.avatarSet); } catch (e) { toast(C.me.avatarBad); }
   });
   $("#me-avatar-reset").addEventListener("click", async () => {
     try { await saveAvatar(""); } catch (e) { toast(e.message); }
@@ -648,384 +397,7 @@
     $("#pf-homeroom-box").hidden = !$("#pf-homeroom").checked;
     $("#pf-subject-box").hidden = !$("#pf-subject").checked;
   }
-  // ---------- 完善資料聊天機器人「小班」：一題一題問，答完整理給老師確認再存 ----------
-  let chatAns = {}, chatBusy = false, chatToken = 0;
-  const CANCEL = new Error("chat-cancel"); // 換頁開新對話時，舊對話停下來
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const chatLog = () => $("#chat-log");
-  function scrollChat() { const l = chatLog(); l.scrollTop = l.scrollHeight; }
-  // 小幫手說話：照後台設定的回覆方式和等待時長
-  async function botSay(html) {
-    const tok = chatToken;
-    const mode = C.chat.mode || "typing", wait = Math.max(0, Number(C.chat.delay) || 0);
-    const row = document.createElement("div");
-    row.className = "msg-row bot";
-    const bubble = document.createElement("div");
-    row.append(bubble); chatLog().append(row);
-    if (mode === "instant") {
-      row.hidden = true; await sleep(wait);
-      if (tok !== chatToken) { row.remove(); throw CANCEL; }
-      row.hidden = false;
-      bubble.className = "bubble"; bubble.innerHTML = html;
-    } else {
-      bubble.className = "bubble typing"; bubble.innerHTML = "<i></i><i></i><i></i>"; scrollChat();
-      await sleep(wait);
-      if (tok !== chatToken) { row.remove(); throw CANCEL; }
-      bubble.className = "bubble";
-      if (mode === "typewriter" && !html.includes("<")) {
-        // 一個字一個字打出來（有表格的整理訊息就整段出現）
-        const text = new DOMParser().parseFromString(html, "text/html").body.textContent;
-        bubble.textContent = "";
-        for (const ch of text) { bubble.textContent += ch; scrollChat(); await sleep(35); }
-      } else bubble.innerHTML = html;
-    }
-    scrollChat();
-  }
-  function userSay(text) {
-    const row = document.createElement("div");
-    row.className = "msg-row me"; row.innerHTML = `<div class="bubble">${esc(text)}</div>`;
-    chatLog().append(row); scrollChat();
-  }
-  const BACK = Symbol("back");
-  let chatCanBack = false; // 第一題沒有「返回上一題」
-  const backBtn = () => (chatCanBack ? `<button type="button" class="qback">↩ ${esc(C.chat.back)}</button>` : "");
-  const setInput = (html) => {
-    $("#chat-input").innerHTML = html;
-    const i = $("#chat-input input"); if (i) i.focus({ preventScroll: true });
-    requestAnimationFrame(scrollChat); // 下面的按鈕變高後，對話還是要捲到最底
-    const b = $("#chat-input .qback");
-    if (b) b.addEventListener("click", () => { setInput(""); userSay(C.chat.back); setInput.resolve && setInput.resolve(BACK); });
-  };
-  // 文字輸入：回傳老師打的字
-  function askText(ph, opts = {}) {
-    return new Promise((resolve) => {
-      setInput(`<form class="chat-text"><input ${opts.type ? `type="${opts.type}" inputmode="numeric" min="1" max="40"` : ""} placeholder="${esc(ph)}" ${opts.list ? `list="${opts.list}"` : ""} value="${esc(opts.value || "")}" maxlength="40" autocomplete="off" required>
-        <button class="send" type="submit" aria-label="${esc(C.chat.send)}"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></form>
-        ${keepChips(opts)}${backBtn()}`);
-      setInput.resolve = resolve;
-      const form = $("#chat-input form"), input = form.querySelector("input");
-      const done = (v) => { v = String(v).trim(); if (!v) return; setInput(""); userSay(v); resolve(v); };
-      form.addEventListener("submit", (e) => { e.preventDefault(); done(input.value); });
-      $$("#chat-input .qchip").forEach((b) => b.addEventListener("click", () => done(b.dataset.v)));
-    });
-  }
-  // 快速選項：沿用原本的答案（編輯資料）、或「沒有」之類的捷徑
-  const keepChips = (opts) => {
-    const list = [...(opts.keep != null && opts.keep !== "" ? [[C.chat.keep.replace("{v}", opts.keep), opts.keep]] : []), ...(opts.quick || []).map((q) => [q, q])];
-    return list.length ? `<div class="chat-chips">${list.map(([t, v]) => `<button type="button" class="qchip" data-v="${esc(v)}">${esc(t)}</button>`).join("")}</div>` : "";
-  };
-  // 選一個
-  function askPick(options, cls = "") {
-    return new Promise((resolve) => {
-      const opts = options.map((o) => (Array.isArray(o) ? o : [o, o])); // [顯示文字, 回傳值]
-      setInput(`<div class="chat-chips ${cls}">${opts.map(([t, v]) => `<button type="button" class="qchip" data-v="${esc(v)}" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>${backBtn()}`);
-      setInput.resolve = resolve;
-      $$("#chat-input .qchip").forEach((b) => b.addEventListener("click", () => { setInput(""); userSay(b.dataset.t); resolve(b.dataset.v); }));
-    });
-  }
-  // 有搜尋欄的選單（學校）：打字篩選，點一下選；清單裡找不到也可以直接送出打的字
-  function askSearch(list, ph, keep) {
-    return new Promise((resolve) => {
-      setInput(`<div class="chat-text"><input placeholder="${esc(ph)}" autocomplete="off" maxlength="40">
-        <button class="send" type="button" aria-label="${esc(C.chat.send)}"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></div>
-        ${keepChips({ keep })}<div class="chat-list"></div>${backBtn()}`);
-      setInput.resolve = resolve;
-      const input = $("#chat-input input"), box = $("#chat-input .chat-list");
-      const done = (v) => { v = String(v).trim(); if (!v) return; setInput(""); userSay(v); resolve(v); };
-      const draw = () => {
-        const q = input.value.trim();
-        const hits = (q ? list.filter((n) => n.includes(q)) : list).slice(0, 60);
-        box.innerHTML = hits.map((n) => `<button type="button" class="list-item" data-v="${esc(n)}">${esc(n)}</button>`).join("")
-          || `<p class="chat-empty">${esc(C.chat.noSchool)}</p>`;
-      };
-      input.addEventListener("input", draw);
-      box.addEventListener("click", (e) => { const b = e.target.closest(".list-item"); if (b) done(b.dataset.v); });
-      $$("#chat-input .chat-chips .qchip").forEach((b) => b.addEventListener("click", () => done(b.dataset.v)));
-      $("#chat-input .send").addEventListener("click", () => done(input.value));
-      input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); done(input.value); } });
-      draw();
-    });
-  }
-  // 選很多個（按確定）
-  function askMulti(options, preset = []) {
-    return new Promise((resolve) => {
-      setInput(`<div class="chat-chips">${options.map((o) => `<button type="button" class="qchip qtoggle ${preset.includes(o) ? "on" : ""}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>
-        <p class="chat-warn" hidden>${esc(C.chat.needOne)}</p><button type="button" class="btn chat-ok">${esc(C.chat.ok)}</button>${backBtn()}`);
-      setInput.resolve = resolve;
-      $$("#chat-input .qtoggle").forEach((b) => b.addEventListener("click", () => b.classList.toggle("on")));
-      $("#chat-input .chat-ok").addEventListener("click", () => {
-        const v = $$("#chat-input .qtoggle.on").map((b) => b.dataset.v);
-        if (!v.length) { $("#chat-input .chat-warn").hidden = false; return; }
-        setInput(""); userSay(v.join("、")); resolve(v);
-      });
-    });
-  }
-
-  // 通用的一題一題問：steps 裡每題 run() 回傳答案或 BACK；confirm 題選「重新填」會從頭再問（不清對話）
-  async function runSteps(steps, ans, T, backFirst = false) {
-    const active = (i) => !steps[i].when || steps[i].when();
-    let i = 0;
-    while (i < steps.length && !active(i)) i++;
-    while (i < steps.length) {
-      // 前面還有「真的問過」的題目才顯示返回上一題（跳過的題目不算）
-      let prev = i - 1; while (prev >= 0 && !active(prev)) prev--;
-      chatCanBack = backFirst || prev >= 0;
-      const v = await steps[i].run();
-      if (v === BACK) {
-        let j = i - 1; while (j >= 0 && !active(j)) j--;
-        if (j < 0) { if (backFirst) return BACK; continue; }
-        i = j; continue;
-      }
-      if (steps[i].key === "confirm") {
-        if (v === "redo") {
-          for (const k in ans) delete ans[k];
-          if (steps.onRedo) steps.onRedo(); // 例如結帳：從方案卡選好的方案要留著
-          i = 0; while (i < steps.length && !active(i)) i++;
-          await botSay(esc(T.again)); continue;
-        }
-        break;
-      }
-      if (steps[i].set) steps[i].set(v); else ans[steps[i].key] = v;
-      i++; while (i < steps.length && !active(i)) i++;
-    }
-    chatCanBack = false;
-  }
-  function openChat(slot) {
-    const box = $("#pf-chat");
-    $(slot).append(box); box.hidden = false;
-    $(".chat-head b").textContent = C.chat.botName; $(".chat-head small").textContent = C.chat.botRole;
-    chatToken++; chatCanBack = false; chatLog().innerHTML = ""; setInput("");
-    return chatToken;
-  }
-  async function chatFail(e, retry) {
-    if (e === CANCEL) return;
-    chatCanBack = false;
-    try { await botSay(`<span class="err">失敗：${esc(e.message)}</span>`); } catch (x) { return; }
-    setInput(`<div class="chat-chips"><button type="button" class="qchip" id="chat-retry">${esc(C.chat.retry)}</button></div>`);
-    $("#chat-retry").addEventListener("click", retry);
-  }
-  const sumRow = (k, v) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`;
-
-  // 完善資料／編輯資料
-  async function startChat() {
-    if (profile) return startEditChat();
-    openChat("#profile-chat-slot");
-    const T = C.chat, old = null, ans = {};
-    chatAns = ans;
-    const oldType = old && old.contact ? (T.contactTypes.find((t) => old.contact.startsWith(t + "：")) || "其他") : "";
-    const oldContact = old && old.contact ? old.contact.replace(/^[^：]+：/, "") : "";
-    const steps = [
-      { key: "name", run: async () => { await botSay(esc(T.askName)); return askText(T.namePh, { keep: old && old.name }); } },
-      { key: "county", run: async () => { await botSay(esc(T.askCounty.replace("{name}", ans.name))); return askPick(C.counties, "county"); } },
-      { key: "school", run: async () => {
-          const list = (await loadSchools())[ans.county] || [];
-          await botSay(esc(T.askSchool)); return askSearch(list, T.schoolPh, old && old.county === ans.county ? old.school : ""); } },
-      { key: "roles", run: async () => { await botSay(esc(T.askRole)); return askMulti([T.roleHomeroom, T.roleSubject], old ? [old.homeroom ? T.roleHomeroom : "", old.subject ? T.roleSubject : ""] : []); },
-        set: (v) => { ans.homeroom = v.includes(T.roleHomeroom); ans.subject = v.includes(T.roleSubject); } },
-      { key: "grade", when: () => ans.homeroom, run: async () => { await botSay(esc(T.askGrade)); return askPick(C.grades, "grade"); } },
-      { key: "classNo", when: () => ans.homeroom, run: async () => {
-          await botSay(esc(T.askClassNo.replace("{grade}", ans.grade)));
-          for (;;) { const v = await askText(T.classNoPh, { type: "number", keep: old && old.grade === ans.grade && old.classNo ? String(old.classNo) : "" }); if (v === BACK) return BACK; const n = parseInt(v, 10); if (n >= 1 && n <= 40) return n; } } },
-      { key: "subjects", when: () => ans.subject, run: async () => { await botSay(esc(T.askSubjects)); return askMulti(C.subjects, (old && old.subjects) || []); } },
-      { key: "contactType", run: async () => { await botSay(esc(T.askContactType)); return askPick(T.contactTypes); } },
-      { key: "contact", run: async () => {
-          const t = ans.contactType, label = t === "其他" ? "聯絡方式" : t;
-          await botSay(esc(T.askContact.replace("{type}", label)));
-          const v = await askText((T.contactPh || {})[t] || "聯絡方式", { keep: oldType === t ? oldContact : "" });
-          return v === BACK ? BACK : (t === "其他" ? v : `${t}：${v}`); } },
-      { key: "confirm", run: async () => {
-          const M = C.me;
-          await botSay(`${esc(T.summary)}<ul class="chat-sum">${sumRow(C.profile.name.replace(/（.*）/, ""), ans.name)}${sumRow(M.county, ans.county)}${sumRow(M.school, ans.school)}${ans.homeroom ? sumRow(T.roleHomeroom, `${ans.grade}${ans.classNo}班`) : ""}${ans.subject ? sumRow(T.roleSubject, ans.subjects.join("、")) : ""}${sumRow(M.contact, ans.contact)}</ul>`);
-          return askPick([[T.save, "ok"], [T.redo, "redo"]]); } }
-    ];
-    try {
-      await botSay(esc(T.hello));
-      await runSteps(steps, ans, T);
-      const data = {
-        name: ans.name, county: ans.county, school: ans.school, contact: ans.contact,
-        homeroom: ans.homeroom, subject: ans.subject,
-        grade: ans.homeroom ? ans.grade : "", classNo: ans.homeroom ? ans.classNo : 0,
-        subjects: ans.subject ? ans.subjects : [],
-        email: user.email || "", updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      };
-      await db.doc(`users/${user.uid}`).set(data, { merge: true });
-      profile = data;
-      await botSay(esc(T.saved));
-      renderHeaderAvatar();
-      await sleep(700);
-      const h = pendingHash || "#me"; pendingHash = "";
-      location.hash = h;
-    } catch (e) { chatFail(e, startChat); }
-  }
-
-  // 編輯資料：第一題直接問要改哪一項，改完問還要不要改別的，最後一次儲存
-  async function startEditChat() {
-    openChat("#profile-chat-slot");
-    const T = C.chat, I = T.editItems, ans = { ...profile };
-    let avatarChanged = false;
-    const typeOf = (c) => (c ? (T.contactTypes.find((t) => c.startsWith(t + "：")) || "其他") : "");
-    const sec = {
-      name: [{ key: "name", run: async () => { await botSay(esc(T.editAskName)); return askText(T.namePh, { keep: ans.name }); } }],
-      school: [
-        { key: "county", run: async () => { await botSay(esc(T.editAskCounty)); return askPick(C.counties, "county"); } },
-        { key: "school", run: async () => {
-            const list = (await loadSchools())[ans.county] || [];
-            await botSay(esc(T.askSchool)); return askSearch(list, T.schoolPh, profile.county === ans.county ? profile.school : ""); } }
-      ],
-      roles: [
-        { key: "roles", run: async () => { await botSay(esc(T.askRole)); return askMulti([T.roleHomeroom, T.roleSubject], [ans.homeroom ? T.roleHomeroom : "", ans.subject ? T.roleSubject : ""]); },
-          set: (v) => { ans.homeroom = v.includes(T.roleHomeroom); ans.subject = v.includes(T.roleSubject); } },
-        // 新勾的身分才補問，原本就有的不用再問
-        { key: "grade", when: () => ans.homeroom && !profile.homeroom, run: async () => { await botSay(esc(T.askGrade)); return askPick(C.grades, "grade"); } },
-        { key: "classNo", when: () => ans.homeroom && !profile.homeroom, run: () => askClassNo() },
-        { key: "subjects", when: () => ans.subject && !profile.subject, run: async () => { await botSay(esc(T.askSubjects)); return askMulti(C.subjects, ans.subjects || []); } }
-      ],
-      cls: [
-        { key: "grade", run: async () => { await botSay(esc(T.askGrade)); return askPick(C.grades, "grade"); } },
-        { key: "classNo", run: () => askClassNo() }
-      ],
-      subjects: [{ key: "subjects", run: async () => { await botSay(esc(T.askSubjects)); return askMulti(C.subjects, ans.subjects || []); } }],
-      contact: [
-        { key: "contactType", run: async () => { await botSay(esc(T.editAskContactType)); return askPick(T.contactTypes); } },
-        { key: "contact", run: async () => {
-            const t = ans.contactType, label = t === "其他" ? "聯絡方式" : t;
-            await botSay(esc(T.askContact.replace("{type}", label)));
-            const oldV = typeOf(profile.contact) === t ? profile.contact.replace(/^[^：]+：/, "") : "";
-            const v = await askText((T.contactPh || {})[t] || "聯絡方式", { keep: oldV });
-            return v === BACK ? BACK : (t === "其他" ? v : `${t}：${v}`); } }
-      ],
-      avatar: [{ key: "avatar", run: async () => {
-          await botSay(esc(T.askAvatar));
-          for (;;) {
-            const v = await askPick([[T.avatarUpload, "up"], [T.avatarDefault, ""]]);
-            if (v === BACK) return BACK;
-            if (v === "") { avatarChanged = true; return ""; }
-            const f = await pickAvatarFile();
-            if (!f) { await botSay(esc(T.askAvatar)); continue; }
-            try {
-              const url = await shrinkImage(f);
-              userSayHtml(`<img class="chat-avatar" src="${url}" alt="">`);
-              avatarChanged = true; return url;
-            } catch (e) { await botSay(esc(T.avatarBad)); }
-          } } }]
-    };
-    async function askClassNo() {
-      await botSay(esc(T.askClassNo.replace("{grade}", ans.grade)));
-      for (;;) { const v = await askText(T.classNoPh, { type: "number" }); if (v === BACK) return BACK; const n = parseInt(v, 10); if (n >= 1 && n <= 40) return n; }
-    }
-    const items = () => Object.keys(I).filter((k) => (k !== "cls" || ans.homeroom) && (k !== "subjects" || ans.subject));
-    try {
-      let first = true;
-      for (;;) {
-        chatCanBack = false;
-        await botSay(esc(first ? T.askEdit : T.askEditMore));
-        const opts = items().map((k) => [I[k], k]);
-        const k = await askPick(first ? opts : [[T.editDone, "done"], ...opts]);
-        if (k === "done") break;
-        const r = await runSteps(sec[k], ans, T, true);
-        if (r === BACK) continue; // 按返回上一題 → 回到「要改哪一項」
-        first = false;
-      }
-      const data = {
-        name: ans.name || "", county: ans.county || "", school: ans.school || "", contact: ans.contact || "",
-        homeroom: !!ans.homeroom, subject: !!ans.subject,
-        grade: ans.homeroom ? ans.grade || "" : "", classNo: ans.homeroom ? ans.classNo || 0 : 0,
-        subjects: ans.subject ? ans.subjects || [] : [],
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      };
-      if (avatarChanged) data.avatar = ans.avatar || "";
-      await db.doc(`users/${user.uid}`).set(data, { merge: true });
-      profile = { ...profile, ...data };
-      await botSay(esc(T.editSaved));
-      renderHeaderAvatar();
-      await sleep(700);
-      const h = pendingHash || "#me"; pendingHash = "";
-      location.hash = h;
-    } catch (e) { chatFail(e, startEditChat); }
-  }
-  function userSayHtml(html) {
-    const row = document.createElement("div");
-    row.className = "msg-row me"; row.innerHTML = `<div class="bubble">${html}</div>`;
-    chatLog().append(row); scrollChat();
-  }
-
-  // 前往結帳（申請方案）：試用不走這裡了（按鈕直接開通）；有試用優惠就自動打折
-  async function startApplyChat(params) {
-    openChat("#apply-chat-slot");
-    const T = C.chat, P = C.plans, p = profile || {}, ans = {};
-    try {
-      if (!p.homeroom) {
-        await botSay(esc(T.applyNeedHomeroom));
-        setInput(`<div class="chat-chips"><a class="qchip" href="#profile">${esc(C.profile.goProfile)}</a></div>`);
-        return;
-      }
-      const offer = offerOn();
-      const planOf = (id) => P.list.find((x) => x.id === id) || P.list[1];
-      const want = params.get("plan"), wantOk = P.list.some((x) => x.id === want);
-      const wantBill = wantOk && ["month", "year"].includes(params.get("billing"));
-      const billOf = (x) => (x.year != null ? ans.billing || "month" : "month");
-      const listOf = (x, bill) => (bill === "year" ? x.year : x.month);
-      const priceOf = (x, bill) => (offer ? offerPrice(listOf(x, bill), bill) : listOf(x, bill));
-      // 例如「年繳 NT$4,319（原價 5,399）」
-      const priceText = (x, bill) => `${bill === "year" ? "年繳" : "月繳"} NT$${priceOf(x, bill).toLocaleString("zh-TW")}${offer ? `（原價 ${listOf(x, bill).toLocaleString("zh-TW")}）` : ""}`;
-      // 試用後購買、續約：沿用原本的班級代碼，班級資料接著用；新班級才由系統隨機產生（老師申請時看不到，開通後才顯示）
-      const base = mine.apps.find((a) => a.status === "approved");
-      const classId = base ? base.classId : newClassId();
-      const presetPlan = () => { ans.classId = classId; if (wantOk) { ans.plan = want; if (wantBill) ans.billing = params.get("billing"); } };
-      presetPlan();
-      const steps = [
-        // 從方案卡按「前往結帳」進來：第一題確認方案，可以確定繼續，也可以回方案頁重選
-        { key: "planOk", when: () => wantOk, run: async () => {
-            const x = planOf(want), bill = wantBill && params.get("billing") === "year" && x.year != null ? "year" : "month";
-            await botSay(esc(T.askPlanConfirm.replace("{plan}", `${x.name}（${priceText(x, bill)}）`)));
-            const v = await askPick([[T.planOk, "ok"], [T.planChange, "change"]]);
-            if (v === "change") { location.hash = "#plans"; throw CANCEL; }
-            return v; } },
-        // 沒帶方案（直接打 #apply 進來）才問
-        { key: "plan", when: () => !wantOk, run: async () => {
-            await botSay(esc(T.askPlan));
-            return askPick(P.list.map((x) => [`${x.name}（NT$${priceOf(x, "month")}／月）`, x.id])); } },
-        { key: "billing", when: () => planOf(ans.plan).year != null && !wantBill, run: async () => {
-            const x = planOf(ans.plan);
-            await botSay(esc(T.askBilling));
-            return askPick([[priceText(x, "month"), "month"], [priceText(x, "year"), "year"]]); } },
-        { key: "note", run: async () => { await botSay(esc(T.askNote)); const v = await askText(T.notePh, { quick: [T.noNote] }); return v === T.noNote ? "" : v; } },
-        { key: "agree", run: async () => {
-            await botSay(`${esc(T.askAgree)}<br><a href="#terms" target="_blank" class="chat-link">${esc(C.terms.title)}</a>`);
-            return askPick([[T.agree, "yes"]]); } },
-        { key: "confirm", run: async () => {
-            const x = planOf(ans.plan), bill = billOf(x);
-            await botSay(`${esc(T.applySummary)}<ul class="chat-sum">${sumRow("學校", p.school)}${sumRow("班級", `${p.grade}${p.classNo}班`)}${sumRow("方案", x.name)}${sumRow("價格", priceText(x, bill))}${ans.note ? sumRow("備註", ans.note) : ""}</ul>`);
-            return askPick([[T.submit, "ok"], [T.redo, "redo"]]); } }
-      ];
-      steps.onRedo = presetPlan;
-      await botSay(esc(T.helloApply.replace("{name}", p.name || "")));
-      if (offer) await botSay(esc(T.offerOn));
-      await runSteps(steps, ans, T);
-      const x = planOf(ans.plan), bill = billOf(x);
-      await db.collection("applications").add({
-        uid: user.uid, email: user.email || "",
-        school: p.school || "", className: `${p.grade}${p.classNo}班`, classId: ans.classId,
-        teacher: p.name || "", contact: p.contact || "",
-        plan: ans.plan, billing: bill, trial: false, note: ans.note || "",
-        offer, price: priceOf(x, bill), listPrice: listOf(x, bill),
-        status: "pending", createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-      try { await loadMine(); } catch (e) { hasClass = true; }
-      $("#nav-my").hidden = false; renderTrialUI();
-      await botSay(esc(T.applyDone));
-      await sleep(900);
-      location.hash = "#my";
-    } catch (e) { chatFail(e, () => startApplyChat(params)); }
-  }
-
-
-
   function renderProfile() {
-    // 第一次填和編輯資料都用小幫手聊天
-    $("#profile-form").hidden = true;
-    $('[data-page="profile"]').classList.add("chatting");
-    startChat(); return;
     const f = $("#profile-form"), p = profile || {}, P = C.profile;
     $("#pf-county").innerHTML = `<option value="">${esc(P.pickCounty)}</option>` + C.counties.map((c) => `<option>${esc(c)}</option>`).join("");
     $("#pf-grade").innerHTML = C.grades.map((g) => `<option>${esc(g)}</option>`).join("");
@@ -1033,7 +405,11 @@
     f.name.value = p.name || (user && user.displayName) || "";
     f.county.value = p.county || "";
     f.school.value = p.school || "";
-    f.contact.value = p.contact || "";
+    // 聯絡方式存成「LINE：帳號」；沒有種類的舊資料當成「其他」
+    const type = P.contactTypes.find((t) => (p.contact || "").startsWith(t + "：")) || (p.contact ? "其他" : P.contactTypes[0]);
+    f.contactType.innerHTML = P.contactTypes.map((t) => `<option>${esc(t)}</option>`).join("");
+    f.contactType.value = type;
+    f.contact.value = type === "其他" ? p.contact || "" : (p.contact || "").slice(type.length + 1);
     f.homeroom.checked = !!p.homeroom;
     f.subject.checked = !!p.subject;
     if (p.grade) f.grade.value = p.grade;
@@ -1049,12 +425,14 @@
   $("#pf-homeroom").addEventListener("change", syncRoleBoxes);
   $("#pf-subject").addEventListener("change", syncRoleBoxes);
   $("#pf-county").addEventListener("change", () => { $("#pf-school").value = ""; fillSchools(); });
+  $("#profile-form").addEventListener("input", () => { $("#profile-msg").textContent = ""; });
   $("#profile-form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const f = ev.target, P = C.profile, msg = $("#profile-msg");
     const subjects = $$("#pf-subjects input:checked").map((x) => x.value);
     const data = {
-      name: f.name.value.trim(), county: f.county.value, school: f.school.value.trim(), contact: f.contact.value.trim(),
+      name: f.name.value.trim(), county: f.county.value, school: f.school.value.trim(),
+      contact: f.contactType.value === "其他" ? f.contact.value.trim() : `${f.contactType.value}：${f.contact.value.trim()}`,
       homeroom: f.homeroom.checked, subject: f.subject.checked,
       grade: f.homeroom.checked ? f.grade.value : "", classNo: f.homeroom.checked ? Number(f.classNo.value) || 0 : 0,
       subjects: f.subject.checked ? subjects : [],
@@ -1065,7 +443,7 @@
     if (data.subject && !data.subjects.length) { msg.textContent = P.needSubject; return; }
     try {
       await db.doc(`users/${user.uid}`).set(data, { merge: true });
-      profile = data;
+      profile = { ...(profile || {}), ...data }; // 頭像另外存，不要弄丟
       toast(P.saved);
       renderHeaderAvatar();
       const h = pendingHash || "#me"; pendingHash = "";
@@ -1074,49 +452,57 @@
   });
 
   // ---------- 申請 ----------
-  function openApply(params) {
-    $("#apply-form").hidden = true;
-    startApplyChat(params);
-    return;
-    const f = $("#apply-form"), p = profile || {};
-    $("#apply-msg").textContent = "";
-    $("#apply-msg").className = "msg";
-    // 只有班導能申請；資料從完善資料帶進來
-    if (!p.homeroom) { $("#apply-msg").innerHTML = `${esc(C.profile.needHomeroom)}　<a href="#profile">${esc(C.profile.goProfile)}</a>`; }
-    if (!f.school.value) f.school.value = p.school || "";
-    if (!f.className.value && p.grade) f.className.value = `${p.grade}${p.classNo || ""}班`;
-    if (!f.teacher.value) f.teacher.value = p.name || "";
-    if (!f.contact.value) f.contact.value = p.contact || "";
-    if (params.get("plan")) f.plan.value = params.get("plan");
-    if (params.get("billing")) f.billing.value = params.get("billing");
-    if (params.get("trial")) f.trial.checked = true;
+  // 班導才能申請；有試用優惠就自動打折；試用後購買、續約沿用原本的班級代碼
+  let ap = { plan: "pro", billing: "month" };
+  function applyInfo() {
+    const x = C.plans.list.find((p) => p.id === ap.plan), bill = x.year != null ? ap.billing : "month", offer = offerOn();
+    const listPrice = bill === "year" ? x.year : x.month;
+    return { x, bill, offer, listPrice, price: offer ? offerPrice(listPrice, bill) : listPrice };
   }
+  function openApply(params) {
+    const p = profile || {}, L = C.plans.list;
+    $("#apply-need").hidden = !!p.homeroom; $("#apply-form").hidden = !p.homeroom;
+    ap = { plan: L.some((x) => x.id === params.get("plan")) ? params.get("plan") : "pro", billing: params.get("billing") === "year" ? "year" : "month" };
+    $("#apply-msg").textContent = "";
+    drawApply();
+  }
+  function drawApply() {
+    const A = C.apply, p = profile || {}, i = applyInfo();
+    const opt = (name, v, on, title, sub) => `<label class="opt"><input type="radio" name="${name}" value="${v}" ${on ? "checked" : ""}><span><b>${esc(title)}</b><small>${esc(sub)}</small></span></label>`;
+    const per = (n, b) => `${money(i.offer ? offerPrice(n, b) : n)}${b === "year" ? C.plans.perYear : C.plans.perMonth}`;
+    $("#ap-plans").innerHTML = C.plans.list.map((x) => opt("plan", x.id, x.id === ap.plan, x.name, per(x.month, "month"))).join("");
+    $("#ap-bill-box").hidden = i.x.year == null;
+    $("#ap-bills").innerHTML = i.x.year == null ? "" : opt("billing", "month", i.bill === "month", A.month, per(i.x.month, "month")) + opt("billing", "year", i.bill === "year", A.year, per(i.x.year, "year"));
+    const row = (k, v) => `<li><span>${esc(k)}</span><strong>${esc(v || "-")}</strong></li>`;
+    $("#ap-sum").innerHTML = row(A.school, p.school) + row(A.className, `${p.grade || ""}${p.classNo || ""}班`) + row(A.teacher, p.name) + row(A.contact, p.contact) + row(A.plan, `${i.x.name} ${A[i.bill]}`);
+    $("#ap-price").innerHTML = `${money(i.price)}<small>${esc(i.bill === "year" ? C.plans.perYear : C.plans.perMonth)}</small>${i.offer ? `<del>${esc(A.was.replace("{p}", money(i.listPrice)))}</del>` : ""}`;
+  }
+  $("#apply-form").addEventListener("change", (e) => {
+    if (e.target.name !== "plan" && e.target.name !== "billing") return;
+    ap[e.target.name] = e.target.value; const name = e.target.name;
+    drawApply();
+    const on = $(`#apply-form input[name=${name}]:checked`); if (on) on.focus();
+  });
   $("#apply-form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    const f = ev.target, msg = $("#apply-msg");
-    msg.className = "msg";
-    if (!user) { msg.textContent = C.apply.needLogin; openLogin(); return; }
-    if (!profile || !profile.homeroom) { msg.innerHTML = `${esc(C.profile.needHomeroom)}　<a href="#profile">${esc(C.profile.goProfile)}</a>`; return; }
-    const data = {
-      uid: user.uid, email: user.email || "",
-      school: f.school.value.trim(), className: f.className.value.trim(),
-      classId: f.classId.value.trim().toLowerCase(), teacher: f.teacher.value.trim(),
-      contact: f.contact.value.trim(), plan: f.plan.value,
-      billing: f.plan.value === "go" ? "month" : f.billing.value,
-      trial: f.trial.checked, note: f.note.value.trim(),
-      status: "pending", createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    };
+    const f = ev.target, A = C.apply, btn = $("#ap-go"), p = profile, i = applyInfo();
+    if (!user || !p || !p.homeroom) return;
+    btn.disabled = true; btn.textContent = A.sending; $("#apply-msg").textContent = "";
+    const base = mine.apps.find((a) => a.status === "approved");
     try {
-      if (data.trial) {
-        const used = await db.collection("applications").where("uid", "==", user.uid).where("trial", "==", true).limit(1).get();
-        if (!used.empty) { msg.textContent = C.apply.trialUsed; return; }
-      }
-      await db.collection("applications").add(data);
-      f.reset();
-      toast(C.apply.sent);
-      hasClass = true; $("#nav-my").hidden = false;
-      location.hash = "#my";
-    } catch (e) { msg.textContent = "送出失敗：" + e.message; }
+      await db.collection("applications").add({
+        uid: user.uid, email: user.email || "",
+        school: p.school || "", className: `${p.grade}${p.classNo}班`, classId: base ? base.classId : newClassId(),
+        teacher: p.name || "", contact: p.contact || "",
+        plan: i.x.id, billing: i.bill, trial: false, note: f.elements.note.value.trim(),
+        offer: i.offer, price: i.price, listPrice: i.listPrice,
+        status: "pending", createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      try { await loadMine(); } catch (e) { hasClass = true; }
+      $("#nav-my").hidden = false; renderTrialUI();
+      f.reset(); toast(A.sent); location.hash = "#my";
+    } catch (e) { $("#apply-msg").textContent = A.fail.replace("{e}", e.message); }
+    finally { btn.disabled = false; btn.textContent = A.submit; }
   });
 
   // ---------- 我的班級 ----------
@@ -1188,46 +574,6 @@
     b.textContent = n; b.hidden = !n;
   }
 
-  // ---------- 小幫手設定（settings/chatbot）：名稱、回覆方式、等待時長、提示文字 ----------
-  const BOT_DEFAULT = JSON.parse(JSON.stringify(C.chat));
-  const BOT_KEYS = ["botName", "botRole", "mode", "delay", ...C.admin.botTexts.map(([k]) => k)];
-  function applyBot(data) { BOT_KEYS.forEach((k) => { C.chat[k] = data && data[k] !== undefined && data[k] !== "" ? data[k] : BOT_DEFAULT[k]; }); }
-  async function loadBotSettings() {
-    try { const d = await db.doc("settings/chatbot").get(); if (d.exists) applyBot(d.data()); } catch (e) { /* 讀不到就用預設 */ }
-  }
-  function drawBotSettings() {
-    const A = C.admin.bot, c = C.chat;
-    $("#admin-list").innerHTML = `<form class="form bot-form" id="bot-form">
-      <h3>${esc(A.basic)}</h3>
-      <div class="two">
-        <label>${esc(A.name)}<input name="botName" maxlength="12" value="${esc(c.botName)}"></label>
-        <label>${esc(A.role)}<input name="botRole" maxlength="20" value="${esc(c.botRole)}"></label>
-      </div>
-      <label>${esc(A.mode)}<select name="mode">${A.modes.map(([v, t]) => `<option value="${v}" ${c.mode === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
-      <label>${esc(A.delay)}：<b id="bot-delay-v">${(c.delay / 1000).toFixed(1)}</b> ${esc(A.seconds)}<input type="range" name="delay" min="0" max="3000" step="100" value="${Number(c.delay) || 0}"></label>
-      <h3>${esc(A.texts)}</h3>
-      <p class="muted small">${esc(A.hint)}</p>
-      ${C.admin.botTexts.map(([k, label]) => `<label>${esc(label)}<textarea name="${k}" rows="2" maxlength="200">${esc(c[k])}</textarea></label>`).join("")}
-      <div class="row bot-actions">
-        <button class="btn" type="submit">${esc(A.save)}</button>
-        <button class="btn btn-outline" type="button" id="bot-reset">${esc(A.reset)}</button>
-      </div>
-    </form>`;
-    $("#admin-count").textContent = ""; $("#admin-empty").hidden = true;
-    const f = $("#bot-form");
-    f.delay.addEventListener("input", () => { $("#bot-delay-v").textContent = (f.delay.value / 1000).toFixed(1); });
-    $("#bot-reset").addEventListener("click", () => { applyBot(null); drawBotSettings(); indicator(C.admin.bot.reset + "（還沒儲存）", ""); });
-    f.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const data = {};
-      BOT_KEYS.forEach((k) => { if (f[k]) data[k] = k === "delay" ? Number(f[k].value) : f[k].value.trim(); });
-      try {
-        await db.doc("settings/chatbot").set(data);
-        applyBot(data); indicator(C.admin.saved, "success");
-      } catch (err) { indicator(C.admin.failed + err.message, "error"); }
-    });
-  }
-
   async function renderAdmin() {
     const A = C.admin;
     if (!user) return;
@@ -1235,8 +581,6 @@
     $("#admin-body").hidden = !isAdmin;
     if (!isAdmin) return;
     $$("[data-admin-tab]").forEach((b) => b.classList.toggle("active", b.dataset.adminTab === adminTab));
-    $(".admin-toolbar").hidden = adminTab === "bot";
-    if (adminTab === "bot") { drawBotSettings(); return; }
     $("#admin-search").placeholder = A.search[adminTab];
     const f = $("#admin-filter"), keep = f.dataset.tab === adminTab ? f.value : null;
     f.innerHTML = A.filters[adminTab].map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
@@ -1398,8 +742,6 @@
 
   // ---------- 開始 ----------
   fillText();
-  heroSync();
-  layoutCarousel();
   renderPlans();
   route();
   initFirebase().catch((e) => toast("Firebase 載入失敗：" + e.message));

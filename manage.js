@@ -316,8 +316,8 @@
           <span><b>${esc(s.number)}</b></span>
           <span class="${s.name.trim() ? "strong" : "muted"}">${esc(s.name.trim() ? s.name : R.vacant)}</span>
           <span>${esc(s.gender || "—")}</span>
-          <span>${esc(s.label || "—")}</span>
-          <span class="muted">${esc(s.note || "—")}</span>
+          <span class="${s.label ? "" : "none"}">${esc(s.label || "—")}</span>
+          <span class="muted ${s.note ? "" : "none"}">${esc(s.note || "—")}</span>
         </button>`).join("")}
       </div>` : `<p class="muted center" style="padding:30px 0">${esc(R.empty)}</p>`}
     </section>`;
@@ -587,49 +587,45 @@
   function drawSchedule() {
     const T = M.schedule, all = schedule();
     const maxLesson = all.length ? Math.max(...all.map((e) => e.lesson)) + 1 : 6;
-    const day = all.filter((e) => e.weekday === schedDay);
-    const timeOf = (e) => (!e || (!e.startTime && !e.endTime) ? "--:-- ~ --:--" : `${e.startTime || "--:--"} ~ ${e.endTime || "--:--"}`);
-    let rows = "";
+    const icon = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+    let grid = "<b></b>" + T.days.map((t, d) => `<b class="wd d${d}">${esc(t)}</b>`).join("");
     for (let l = 0; l < maxLesson; l++) {
-      const e = day.find((x) => x.lesson === l);
-      rows += `<button class="sched-row" type="button" data-lesson="${l}">
-        <span class="sched-no"><b>${esc(fmt(T.lesson, { n: l + 1 }))}</b><small>${esc(timeOf(e))}</small></span>
-        <span class="grow"><b class="${e && e.subject.trim() ? "" : "muted"}">${esc(e && e.subject.trim() ? e.subject : T.addSubject)}</b>
-          ${e && e.teacher.trim() ? `<small class="muted">${esc(e.teacher)}</small>` : ""}</span>
-        <svg class="sched-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>
-      </button>`;
+      const row = all.filter((e) => e.lesson === l), t = row.find((e) => e.startTime || e.endTime);
+      grid += `<div class="week-no"><b>${esc(fmt(T.lesson, { n: l + 1 }))}</b><small>${t ? `${esc(t.startTime)}～${esc(t.endTime)}` : ""}</small></div>`;
+      T.days.forEach((_, d) => {
+        const e = row.find((x) => x.weekday === d), sub = e && e.subject.trim();
+        grid += `<button class="week-cell wd d${d} ${sub ? "" : "no"}" type="button" data-lesson="${l}" data-day="${d}">${esc(sub || T.empty)}${e && e.teacher.trim() ? `<small>${esc(e.teacher)}</small>` : ""}</button>`;
+      });
     }
-    $("#manage-panel").innerHTML = `<section class="card">
+    grid += "<span class=\"week-pad\"></span>" + T.days.map((t, d) => `<div class="week-tools wd d${d}">
+        <button class="icon-btn" type="button" data-sd-add="${d}" title="${esc(`${t}：${T.addDay}`)}">${icon("M12 5v14M5 12h14")}</button>
+        <button class="icon-btn" type="button" data-sd-rm="${d}" title="${esc(`${t}：${T.removeDay}`)}" ${all.some((e) => e.weekday === d) ? "" : "disabled"}>${icon("M5 12h14")}</button></div>`).join("");
+    $("#manage-panel").innerHTML = `<section>
       <div class="row" style="justify-content:space-between">
-        <div class="chips">${T.days.map((t, k) => `<label class="chip"><input type="radio" name="sd" value="${k}" ${k === schedDay ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div>
+        <p class="muted" style="margin:0">${esc(T.hint)}</p>
         <div class="row">
           <button class="btn btn-small btn-outline" type="button" id="sd-rm-all" ${maxLesson ? "" : "disabled"}>${esc(T.removeAll)}</button>
-          <button class="btn btn-small btn-outline" type="button" id="sd-add-all">${esc(T.addAll)}</button>
+          <button class="btn btn-small" type="button" id="sd-add-all">${esc(T.addAll)}</button>
         </div>
       </div>
-      <div class="row" style="justify-content:space-between;margin-top:14px">
-        <b>${esc(fmt(T.count, { d: T.days[schedDay], n: day.length }))}</b>
-        <div class="row">
-          <button class="btn btn-small btn-outline" type="button" id="sd-rm-day" ${day.length ? "" : "disabled"}>${esc(T.removeDay)}</button>
-          <button class="btn btn-small" type="button" id="sd-add-day">${esc(T.addDay)}</button>
-        </div>
-      </div>
-      <div class="sched-list">${rows}</div>
-      <p class="muted small">${esc(T.hint)}</p>
+      <div class="chips sched-days" style="margin-top:14px">${T.days.map((t, k) => `<label class="chip"><input type="radio" name="sd" value="${k}" ${k === schedDay ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div>
+      <div class="week" data-day="${schedDay}">${grid}</div>
     </section>`;
-    $$("input[name=sd]").forEach((x) => x.addEventListener("change", () => { schedDay = Number(x.value); drawPanel(); }));
+    $$("input[name=sd]").forEach((x) => x.addEventListener("change", () => { schedDay = Number(x.value); $(".week").dataset.day = schedDay; }));
     const save = async (list) => { if (await saveField("scheduleEntries", list)) drawPanel(); };
-    $("#sd-add-day").addEventListener("click", () => {
+    $$("[data-sd-add]").forEach((b) => b.addEventListener("click", () => {
+      schedDay = Number(b.dataset.sdAdd);
       const list = schedule(), mine = list.filter((e) => e.weekday === schedDay);
       const next = mine.length ? Math.max(...mine.map((e) => e.lesson)) + 1 : 0;
       save([...list, normLesson({ weekday: schedDay, lesson: next, startTime: "08:00", endTime: "08:50" })]);
-    });
-    $("#sd-rm-day").addEventListener("click", () => {
+    }));
+    $$("[data-sd-rm]").forEach((b) => b.addEventListener("click", () => {
+      schedDay = Number(b.dataset.sdRm);
       const list = schedule(), mine = list.filter((e) => e.weekday === schedDay);
       if (!mine.length) return;
       const last = Math.max(...mine.map((e) => e.lesson));
       save(list.filter((e) => !(e.weekday === schedDay && e.lesson === last)));
-    });
+    }));
     $("#sd-add-all").addEventListener("click", () => {
       const list = schedule();
       for (let d = 0; d < 5; d++) list.push(normLesson({ weekday: d, lesson: maxLesson, startTime: "08:00", endTime: "08:50" }));
@@ -639,7 +635,7 @@
       if (!confirm(fmt(T.removeAllAsk, { n: maxLesson }))) return;
       save(schedule().filter((e) => e.lesson !== maxLesson - 1));
     });
-    $$("[data-lesson]").forEach((b) => b.addEventListener("click", () => editLesson(Number(b.dataset.lesson))));
+    $$("[data-lesson]").forEach((b) => b.addEventListener("click", () => { schedDay = Number(b.dataset.day); editLesson(Number(b.dataset.lesson)); }));
   }
   function editLesson(lesson) {
     const T = M.schedule, d = schedDay;

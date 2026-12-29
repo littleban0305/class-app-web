@@ -1,22 +1,29 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.93",
+  version: "v0.9.94",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
     titleA: "讓教室的電子螢幕",
     titleB: "成為數位化工具",
     lead: "座位、選號、聯絡簿，一個大屏全搞定。",
-    featuresTitle: "功能介紹",
     perksTitle: "購買福利",
     perksBtn: "前往購買",
     perks: ["座位表、選號、投票、聯絡簿全部能用", "早上大屏簽到，遲到自動標記", "雲端儲存，換電腦資料還在", "老師用手機或網頁就能管理", "教師評分、即時通知", "新版本自動更新", "新班級免費試用 VIP 14 天"],
     cta: "看方案",
     cta2: "免費試用",
     manage: "管理班級", me: "個人頁面", // 已經有方案時首頁兩個按鈕
-    features: [
-      ["seats", "座位表"], ["pick", "選號"], ["diary", "聯絡簿"],
-      ["checkin", "簽到"], ["vote", "投票"], ["rating", "教師評分"], ["theme", "自訂外觀"]
+    phoneTitle: "傳到大屏", phoneMsg: "請第 5 組到辦公室搬作業", phoneSend: "傳送",
+    // 首頁往下滑的故事，順序和 story.js 的動畫一樣
+    story: [
+      ["座位表", "全班坐哪裡，抬頭就看得到。"],
+      ["選號", "抽一個人或好幾個人，結果直接標在座位上。"],
+      ["簽到", "早上自己在大屏點名字，遲到會自動標記。"],
+      ["投票", "題目和選項先在網站設好，結果馬上變成圖。"],
+      ["聯絡簿", "老師在網站寫，大屏放大給全班抄。"],
+      ["教師評分", "下課時按幾顆星，班導就知道這節課怎麼樣。"],
+      ["自訂外觀", "換風格、換背景，每一班都不一樣。"],
+      ["用手機管理", "人不在教室，也能把通知傳到大屏。"]
     ]
   },
   plans: {
@@ -48,20 +55,17 @@ window.CONTENT = {
     ]
   },
   apply: {
-    title: "申請方案",
-    lead: "審核通過後會給你班級代碼和加入碼。",
-    school: "學校", className: "班級（例如 七年九班）", classId: "想用的班級代碼（英文和數字）",
-    teacher: "老師稱呼", contact: "聯絡方式（LINE、Email…）",
-    plan: "方案", billing: "繳費方式", trial: "先免費試用 VIP 14 天",
-    note: "備註（選填）", agree: "我已閱讀並同意服務條款",
-    submit: "送出申請", needLogin: "要先登入才能申請",
-    sent: "申請已送出，開通後會在「我的班級」顯示", trialUsed: "這個帳號已經試用過了"
+    title: "確認方案", lead: "送出後由我們審核，開通後會在「我的班級」看到班級代碼和加入碼。",
+    plan: "方案", billing: "繳費方式", note: "備註（選填）", agree: "我已閱讀並同意",
+    summary: "申請內容", school: "學校", className: "班級", teacher: "老師", contact: "聯絡方式",
+    month: "月繳", year: "年繳", was: "原價 {p}", submit: "送出申請", sending: "送出中…",
+    sent: "申請已送出", fail: "送出失敗：{e}"
   },
   me: {
     title: "個人頁面", edit: "編輯資料", back: "← 個人頁面", editTitle: "編輯資料",
     basic: "基本資料", county: "縣市", school: "學校", contact: "聯絡方式",
     homeroomTitle: "我帶的班級", grade: "班級", plan: "方案", viewClass: "查看班級",
-    subjectTitle: "任教科目", changeAvatar: "換頭像", resetAvatar: "用預設頭像",
+    subjectTitle: "任教科目", changeAvatar: "換頭像", avatarSet: "頭像換好了！", avatarBad: "這張照片讀不到，換一張試試看。", resetAvatar: "用預設頭像",
     roleHomeroom: "班導", roleSubject: "科任老師",
     providerGoogle: "Google 帳號", providerEmail: "電子郵件帳號"
   },
@@ -81,50 +85,10 @@ window.CONTENT = {
     left: "優惠還剩 {t}",
     buy: "看優惠方案", later: "之後再說"
   },
-  chat: {
-    botName: "小班", botRole: "班級軟體小幫手",
-    mode: "typing", delay: 800, // 回覆方式（typing 先打字再出現／typewriter 一個字一個字／instant 直接出現）、等待時長（毫秒）
-    hello: "嗨！我是小班，幫你把帳號設定好，回答幾個問題就可以了。",
-    helloEdit: "要更新資料嗎？沒有要改的題目，按「沿用」就好。",
-    keep: "沿用：{v}", retry: "再試一次",
-    askEdit: "要修改哪一項？", askEditMore: "改好了！還要改別的嗎？", editDone: "沒有了，儲存",
-    editItems: { name: "稱呼", school: "學校", roles: "身分", cls: "班級", subjects: "科目", contact: "聯絡方式", avatar: "頭像" },
-    askAvatar: "要換成哪張照片？", avatarUpload: "上傳照片", avatarDefault: "用預設頭像", avatarSet: "頭像換好了！", avatarBad: "這張照片讀不到，換一張試試看。",
-    editSaved: "都存好了！",
-    editAskName: "要改成什麼稱呼？", editAskCounty: "現在在哪個縣市教書？", editAskContactType: "要換成哪種聯絡方式？",
-    helloApply: "{name}，我們來申請方案吧！",
-    applyNeedHomeroom: "只有班導可以申請方案喔，先到資料裡勾「我是班導」吧。",
-    askPlan: "想要哪個方案？", askPlanConfirm: "你選的是 {plan}，確定要這個方案嗎？", planOk: "確定，繼續", planChange: "回去重選",
-    askBilling: "要月繳還是年繳？",
-    offerOn: "你的試用優惠還在，價格已經幫你打折了！",
-    askNote: "有什麼要備註的嗎？", notePh: "備註", noNote: "沒有",
-    askAgree: "送出前請看一下服務條款：", agree: "我同意服務條款",
-    applySummary: "幫你整理一下申請內容：", submit: "送出申請",
-    applyDone: "申請送出了！開通之後會在「我的班級」看到班級代碼和加入碼。",
-    askName: "先問一下，要怎麼稱呼你呢？",
-    namePh: "例如 王老師",
-    askCounty: "{name}，你好！你在哪個縣市教書？",
-    askSchool: "學校是哪一間？可以直接選，或在上面打字搜尋。",
-    schoolPh: "搜尋學校",
-    askRole: "你的身分是？可以兩個都選喔。",
-    roleHomeroom: "我是班導", roleSubject: "我有教科目", ok: "確定",
-    askGrade: "你帶的是幾年級？",
-    askClassNo: "{grade}的第幾班？",
-    classNoPh: "輸入數字，例如 9",
-    askSubjects: "你教哪些科目？可以複選。",
-    askContactType: "最後一題！開通班級的時候要怎麼聯絡你？",
-    askContact: "請留下你的{type}：",
-    contactTypes: ["LINE", "Email", "Instagram", "Facebook", "Discord", "其他"],
-    contactPh: { LINE: "LINE ID", Email: "Email 地址", Instagram: "Instagram 帳號", Facebook: "Facebook 名稱或網址", Discord: "Discord 使用者名稱", "其他": "聯絡方式" },
-    summary: "幫你整理一下，沒問題的話我就存起來囉：",
-    save: "沒問題，儲存", redo: "重新填", again: "好，我們從頭再來一次！",
-    saved: "設定完成！",
-    needOne: "至少要選一個喔",
-    send: "送出", back: "返回上一題", noSchool: "找不到，直接按送出也可以"
-  },
   profile: {
     title: "完善資料",
-    name: "稱呼（例如 王老師）", county: "縣市", school: "學校", contact: "聯絡方式（LINE、Email…）",
+    name: "稱呼（例如 王老師）", county: "縣市", school: "學校", contactType: "聯絡方式", contact: "帳號或號碼",
+    contactTypes: ["LINE", "Email", "Instagram", "Facebook", "Discord", "其他"],
     pickCounty: "請選縣市", schoolHint: "打字搜尋學校",
     roleTitle: "你的身分（可以兩個都勾）",
     homeroom: "我是班導", subject: "我有教科目",
@@ -154,7 +118,7 @@ window.CONTENT = {
     title: "管理",
     notAdmin: "你不是管理員",
     uidHint: "你的帳號 UID（要設成管理員，在 Firebase Console 建 admins/這串 UID）：",
-    tabApps: "申請", tabClasses: "班級", tabTeachers: "老師", tabBot: "小幫手",
+    tabApps: "申請", tabClasses: "班級", tabTeachers: "老師",
     reload: "重新整理", reloaded: "已更新", loading: "讀取中…", saved: "已儲存", failed: "失敗：",
     search: { apps: "搜尋學校、班級、老師", classes: "搜尋班級代碼、學校", teachers: "搜尋名字、學校、Email" },
     filters: {
@@ -168,26 +132,7 @@ window.CONTENT = {
     done: "已開通，班級代碼和加入碼已經給老師", empty: "沒有資料",
     daysLeft: "剩 {n} 天", expired: "已到期", trial: "試用", trialNow: "VIP 試用中", after: "之後是 {plan}",
     selfTrial: "自助試用", offerPrice: "優惠價",
-    homeroom: "班導", subject: "科任",
-    bot: {
-      basic: "基本設定", name: "名稱", role: "名稱下面的小字",
-      mode: "回覆方式", modes: [["typing", "先顯示「…」再整段出現"], ["typewriter", "一個字一個字打出來"], ["instant", "直接出現"]],
-      delay: "等待時長", seconds: "秒",
-      texts: "提示文字", hint: "{name} 會換成老師的稱呼、{grade} 換成年級、{type} 換成聯絡方式種類、{plan} 換成方案和價格",
-      save: "儲存設定", reset: "恢復預設", preview: "試聊看看"
-    },
-    botTexts: [
-      ["hello", "打招呼"], ["askName", "問稱呼"], ["namePh", "稱呼輸入框提示"],
-      ["askCounty", "問縣市"], ["askSchool", "問學校"], ["schoolPh", "學校搜尋框提示"],
-      ["askRole", "問身分"], ["askGrade", "問年級"], ["askClassNo", "問第幾班"], ["classNoPh", "班級輸入框提示"],
-      ["askSubjects", "問科目"], ["askContactType", "問聯絡方式種類"], ["askContact", "問聯絡方式"],
-      ["summary", "整理答案"], ["again", "重新填"], ["saved", "完成"], ["helloEdit", "編輯資料開頭"],
-      ["helloApply", "申請方案開頭"], ["askPlanConfirm", "確認方案"], ["askPlan", "問方案"], ["askBilling", "問繳費方式"],
-      ["offerOn", "有試用優惠"], ["askNote", "問備註"],
-      ["askAgree", "服務條款"], ["applySummary", "整理申請"], ["applyDone", "申請完成"],
-      ["askEdit", "編輯：問改哪一項"], ["askEditMore", "編輯：還要改嗎"], ["askAvatar", "問頭像"], ["editSaved", "編輯完成"],
-      ["editAskName", "編輯：問稱呼"], ["editAskCounty", "編輯：問縣市"], ["editAskContactType", "編輯：問聯絡方式種類"]
-    ]
+    homeroom: "班導", subject: "科任"
   },
 
   login: {
@@ -242,10 +187,11 @@ window.CONTENT = {
       del: "刪除", delAsk: "確定要刪除這筆登記嗎？"
     },
     schedule: {
-      days: ["週一", "週二", "週三", "週四", "週五"], lesson: "第 {n} 節", addSubject: "點選新增科目",
-      count: "{d}・共 {n} 節課", addDay: "這天新增一節", removeDay: "移除這天最後一節",
+      days: ["週一", "週二", "週三", "週四", "週五"], lesson: "第 {n} 節",
+      addDay: "這天新增一節", removeDay: "移除這天最後一節",
       addAll: "全週加一節", removeAll: "全週移除最後一節", removeAllAsk: "確定要移除整週的第 {n} 節嗎？",
-      hint: "點一節課可以改科目、老師和時間。同一節的上下課時間會整週一起改。",
+      empty: "新增",
+      hint: "點一格就能改科目、老師和時間，同一節的時間整週一起改。",
       editTitle: "{d}・第 {n} 節", subject: "科目", teacher: "老師名稱", start: "開始時間", end: "結束時間",
       timeHint: "時間格式 08:00；這節的時間會套用到週一到週五", badTime: "時間格式要像 08:00"
     },
