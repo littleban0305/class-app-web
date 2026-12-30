@@ -1,4 +1,4 @@
-// 進場動畫、數字跳動、完成畫面（v0.9.95～96）：都照時間播，滑多快都看得到完整動作
+// 進場動畫、數字跳動、完成畫面（v0.9.95～99）：都照時間播，滑多快都看得到完整動作
 window.Motion = (() => {
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const money = (n) => "NT$" + Math.round(n).toLocaleString("zh-TW");
@@ -27,6 +27,46 @@ window.Motion = (() => {
   });
   return {
     count,
+    // 滑一次走一步（首頁故事、訂購、填資料共用）：on 正在這一頁、busy 動畫中、end(方向) 已經到底、go(方向) 走一步
+    swipe({ on, busy, end, go }) {
+      const lock = () => document.body.classList.contains("lock"), here = () => on() && scrollY <= 1 && !lock();
+      // 裡面有可以捲的區塊時先捲它，捲到底再滑一次才換
+      const inner = (el, dir) => { for (; el && el !== document.body; el = el.parentElement) { if (el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(el).overflowY) && (dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 2 : el.scrollTop > 1)) return true; } return false; };
+      // 滾輪／觸控板：同一次滑動（包含後面的慣性）只算一次；播放中的滑動不算
+      let g = "", last = 0, lastD = 0, ended = 0;
+      addEventListener("wheel", (e) => {
+        if (!on() || lock() || e.ctrlKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        const now = performance.now(), d = e.deltaY, a = Math.abs(d), b = Math.abs(lastD), dir = Math.sign(d);
+        if (busy()) ended = now;
+        const again = now - last > 140 || dir !== Math.sign(lastD) || (a > b * 1.5 && a > 12) || (a >= 100 && a === b && now - ended > 250);
+        last = now; lastD = d;
+        if (busy()) g = "used"; else if (again) g = scrollY > 1 || (dir > 0 && end(1)) ? "page" : "step";
+        if (scrollY <= 1 && !busy() && inner(e.target, dir)) { g = "used"; return; }
+        if (scrollY > 1 || g === "page") return; // 走完了，後面照平常捲
+        e.preventDefault();
+        if (g === "step") { g = "used"; go(dir); }
+      }, { passive: false });
+      // 手指
+      let y0 = 0, x0 = 0, mode = "";
+      addEventListener("touchstart", (e) => { mode = here() && e.touches.length === 1 ? "wait" : ""; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; }, { passive: true });
+      addEventListener("touchmove", (e) => {
+        if (!mode) return;
+        const d = y0 - e.touches[0].clientY;
+        if (mode === "wait") {
+          if (!d) return;
+          if (!busy() && (end(Math.sign(d)) || inner(e.target, Math.sign(d)))) { mode = ""; return; }
+          mode = "step";
+        }
+        if (e.cancelable) e.preventDefault();
+        if (mode === "step" && Math.abs(d) > 28 && Math.abs(d) > Math.abs(x0 - e.touches[0].clientX)) { mode = "used"; if (!busy()) go(Math.sign(d)); }
+      }, { passive: false });
+      addEventListener("keydown", (e) => {
+        const dir = { ArrowDown: 1, PageDown: 1, " ": e.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1 }[e.key];
+        if (!dir || !here() || e.target.closest("input, textarea, select") || (e.key === " " && e.target.closest("button, a"))) return;
+        if (!busy() && end(dir)) return;
+        e.preventDefault(); if (!busy() && !e.repeat) go(dir);
+      });
+    },
     // 聯絡簿翻頁：跟大屏一樣，繞著上方裝訂條翻過去
     flip(panel, draw, n) {
       const old = panel.querySelector(".diary-card").cloneNode(true); draw();

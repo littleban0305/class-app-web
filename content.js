@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.98",
+  version: "v0.9.99",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -56,11 +56,14 @@ window.CONTENT = {
   },
   apply: {
     title: "確認方案", lead: "送出後由我們審核，通過後可在「我的班級」查看班級代碼和加入碼。",
+    qPlan: "要使用哪個方案？", qBill: "要怎麼繳費？", qNote: "有需要備註的事項嗎？", qSum: "確認申請內容",
     plan: "方案", billing: "繳費方式", note: "備註（選填）", agree: "我已閱讀並同意",
     summary: "申請內容", school: "學校", className: "班級", teacher: "老師", contact: "聯絡方式",
     month: "月繳", year: "年繳", was: "原價 {p}", submit: "送出申請", sending: "送出中…",
     sent: "申請已送出", fail: "送出失敗：{e}"
   },
+  // 一題一題往下滑的頁面（訂購、填寫資料）
+  flow: { next: "下一題", prev: "上一題", count: "第 {n} 題，共 {t} 題", need: "請先填「{x}」", bad: "「{x}」的格式不正確", agree: "請先閱讀並勾選同意服務條款", edit: "修改" },
   me: {
     title: "個人頁面", edit: "編輯資料", back: "← 個人頁面", editTitle: "編輯資料",
     basic: "基本資料", county: "縣市", school: "學校", contact: "聯絡方式",
@@ -87,6 +90,8 @@ window.CONTENT = {
   },
   profile: {
     title: "填寫資料",
+    qName: "老師怎麼稱呼？", qSchool: "在哪間學校任教？", qContact: "用什麼方式聯絡你？", qRole: "在學校的身分是？", qClass: "帶哪一個班？", qSub: "教哪些科目？", qDone: "確認資料",
+    role: "身分",
     name: "稱呼（例如 王老師）", county: "縣市", school: "學校", contactType: "聯絡方式", contact: "帳號或號碼",
     contactTypes: ["LINE", "Email", "Instagram", "Facebook", "Discord", "其他"],
     pickCounty: "請選縣市", schoolHint: "打字搜尋學校",
@@ -299,15 +304,16 @@ window.CONTENT = {
   support: {
     title: "支持開發",
     lead: "班級軟體由學生自行開發。如果你願意贊助，款項會用在以下項目。",
-    uses: ["網域和雲端主機的費用", "開發新功能，例如班級網站和家長通知", "修正問題和客服回覆"],
+    uses: ["網域和雲端主機的費用", "開發新功能", "修正問題和客服回覆"],
     usesTitle: "贊助用途",
     btn: "支持開發",
     soon: "收款方式設定中，尚未開放",
     note: "贊助不會變更你的方案，也不開立發票。如需購買方案，請到「方案」頁。",
     url: ""
   },
-  // v0.9.91：即將推出（首頁 Banner 也會連到這裡）
+  // 即將推出：show 改成 true，頁面、首頁橫幅和頁尾連結就會一起出現（v0.9.99 先收起來）
   soon: {
+    show: false,
     banner: "即將推出：班級社群、私訊和群組",
     bannerBtn: "查看全部",
     title: "即將推出",

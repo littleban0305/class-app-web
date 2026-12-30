@@ -1,4 +1,4 @@
-// 班級軟體網站 v0.9.98
+// 班級軟體網站 v0.9.99
 // 頁面用網址 # 切換（跟 ShareACC 一樣一頁式），Firebase 用 compat 版
 (() => {
   const C = window.CONTENT;
@@ -140,7 +140,7 @@
     $$("[data-t]").forEach((el) => { const v = get(el.dataset.t); if (typeof v === "string") el.textContent = v; });
     $("#ver").textContent = C.version;
     // v0.9.91：頁尾快速跳頁、支持開發、即將推出
-    $("#foot-links").innerHTML = C.footLinks.map(([t, href]) => `<a href="${esc(href)}">${esc(t)}</a>`).join("");
+    $("#foot-links").innerHTML = C.footLinks.filter(([, h]) => h !== "#soon" || C.soon.show).map(([t, href]) => `<a href="${esc(href)}">${esc(t)}</a>`).join("");
     $("#support-uses").innerHTML = C.support.uses.map((t) => `<li>${esc(t)}</li>`).join("");
     const sb = $("#support-btn");
     if (C.support.url) sb.href = C.support.url;
@@ -150,7 +150,7 @@
     $("#hero-title").innerHTML = `${esc(C.home.titleA)}<br><span>${esc(C.home.titleB)}</span>`;
     // 購買福利：前六項各配一個小場景，最後放「即將推出」
     $("#perks").innerHTML = ART.tiles.map((svg, i) => `<article class="tile t${i + 1}" data-mo><h3>${phrase(C.home.perks[i])}</h3>${svg}</article>`).join("")
-      + `<a class="tile t7" data-mo href="#soon"><h3>${phrase(C.soon.banner)}</h3><b class="btn btn-outline">${esc(C.soon.bannerBtn)}</b>${ART.plane}</a>`;
+      + (!C.soon.show ? "" : `<a class="tile t7" data-mo href="#soon"><h3>${phrase(C.soon.banner)}</h3><b class="btn btn-outline">${esc(C.soon.bannerBtn)}</b>${ART.plane}</a>`);
     $("#days-title").innerHTML = phrase(C.home.perks[6]);
     $("#days-row").innerHTML = Array.from({ length: 14 }, (_, i) => `<li style="--i:${i}">${i + 1}</li>`).join("");
     $$("[data-art]").forEach((el) => { el.innerHTML = ART.head[el.dataset.art]; });
@@ -207,6 +207,7 @@
   function route() {
     let [name, query] = (location.hash.slice(1) || "home").split("?");
     const params = new URLSearchParams(query || "");
+    if (name === "soon" && !C.soon.show) name = "home";
     if (name === "login") { openLogin(); history.replaceState(null, "", "#home"); }
     // 方案、申請、我的班級、管理都要先登入：沒登入就先回首頁、跳登入視窗，登入完再跳過去
     if (NEED_LOGIN.includes(name) && !user) {
@@ -231,18 +232,20 @@
     const changed = page !== shown; shown = page;
     $$(".page").forEach((p) => (p.hidden = p.dataset.page !== page));
     $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.route === page || (page === "profile" && a.dataset.route === "me") || (page === "manage" && a.dataset.route === "my")));
-    window.scrollTo({ top: 0, behavior: "instant" });
+    const top = () => window.scrollTo({ top: 0, behavior: "instant" });
+    top(); if (changed) requestAnimationFrame(() => { top(); requestAnimationFrame(top); }); // 上一頁還在平滑捲動時，再歸零一次
     if (page === "apply") openApply(params);
     if (page === "profile") renderProfile();
     if (page === "me") renderMe();
     if (page === "my") renderMy();
     if (page === "admin") renderAdmin();
     if (page === "manage" && window.ClassManage) window.ClassManage.open(params);
-    if (changed) Motion.watch($$("[data-rise], [data-mo], .plan-card, .soon-item, #days, .class-card, #profile-form, .account-layout > section, .account-main > section", $(`[data-page="${page}"]`)));
+    if (changed) Motion.watch($$("[data-rise], [data-mo], .plan-card, .soon-item, #days, .class-card, .account-layout > section, .account-main > section", $(`[data-page="${page}"]`)));
+    const flow = Flow.get(page); if (flow) { if (changed) flow.open(); else flow.draw(); }
 
   }
-  // 換頁動畫（View Transitions）：從方案卡去結帳時，卡片會直接變成收據；瀏覽器不支援就直接換頁
-  let from = null;
+  // 換頁動畫（View Transitions）：從方案卡去結帳時，卡片會直接變成訂購頁選好的方案；瀏覽器不支援就直接換頁
+  let from = null, landed = null;
   document.addEventListener("click", (e) => { const a = e.target.closest('.plan-card a[href^="#apply"]'); from = a && user ? a.closest(".plan-inner") : null; });
   window.addEventListener("hashchange", () => {
     const card = from; from = null;
@@ -252,10 +255,10 @@
       route();
       if (!card) return;
       card.style.viewTransitionName = "";
-      const rc = $(".receipt"); if (rc.offsetParent) { rc.style.viewTransitionName = "picked"; rc.classList.add("mo", "in", "still"); }
+      landed = $("#ap-plans input:checked + span"); if (landed && landed.offsetParent) landed.style.viewTransitionName = "picked";
     });
     vt.ready.catch(() => {});
-    vt.finished.finally(() => { if (card) { card.style.viewTransitionName = ""; $(".receipt").style.viewTransitionName = ""; } });
+    vt.finished.finally(() => { if (card) { card.style.viewTransitionName = ""; if (landed) landed.style.viewTransitionName = ""; } });
   });
 
   // ---------- Firebase ----------
@@ -472,6 +475,22 @@
     const have = $$("span", box).map((x) => x.textContent);
     want.filter((x) => !have.includes(x)).forEach((x) => { const el = document.createElement("span"); el.textContent = x; el.className = "hop"; box.append(el); });
   }
+  // 最後一題：全部列出來確認，按「修改」回到那一題
+  function drawProfileSum() {
+    const f = $("#profile-form").elements, P = C.profile, subs = $$("#pf-subjects input:checked").map((x) => x.value);
+    const rows = [["name", P.name.replace(/（.*）/, ""), f.name.value.trim()], ["school", P.school, `${f.county.value} ${f.school.value.trim()}`], ["contact", f.contactType.value, f.contact.value.trim()],
+      ["role", P.role, [f.homeroom.checked && C.me.roleHomeroom, f.subject.checked && C.me.roleSubject].filter(Boolean).join("、")]];
+    if (f.homeroom.checked) rows.push(["class", P.myClass, `${f.grade.value}${f.classNo.value}班`]);
+    if (f.subject.checked) rows.push(["subject", C.me.subjectTitle, subs.join("、")]);
+    $("#pf-sum").innerHTML = rows.map(([k, t, v]) => `<li><span>${esc(t)}</span><strong>${esc(v)}</strong><button type="button" class="link-btn" data-go="${k}" aria-label="${esc(C.flow.edit + t)}">${esc(C.flow.edit)}</button></li>`).join("");
+  }
+  Flow.make("profile", $("#flow-profile"), {
+    save: () => !!profile, enter: (x) => { if (x.dataset.step === "done") drawProfileSum(); },
+    check(x) {
+      const f = $("#profile-form").elements, P = C.profile;
+      return x.dataset.step === "role" && !f.homeroom.checked && !f.subject.checked ? P.needRole : x.dataset.step === "class" && !Number(f.classNo.value) ? P.needClass : x.dataset.step === "subject" && !$("#pf-subjects input:checked") ? P.needSubject : "";
+    }
+  });
   $("#pf-homeroom").addEventListener("change", syncRoleBoxes);
   $("#pf-subject").addEventListener("change", syncRoleBoxes);
   $("#pf-county").addEventListener("change", () => { $("#pf-school").value = ""; fillSchools(); drawBadge(); });
@@ -515,12 +534,13 @@
     $("#apply-msg").textContent = "";
     drawApply();
   }
+  Flow.make("apply", $("#flow-apply"));
   let apPrice = 0;
   function drawApply(live) {
     const A = C.apply, p = profile || {}, i = applyInfo();
-    const opt = (name, v, on, title, sub) => `<label class="opt"><input type="radio" name="${name}" value="${v}" ${on ? "checked" : ""}><span><b>${esc(title)}</b><small>${esc(sub)}</small></span></label>`;
+    const opt = (name, v, on, title, sub, pts) => `<label class="opt"><input type="radio" name="${name}" value="${v}" ${on ? "checked" : ""}><span><b>${esc(title)}</b><small>${esc(sub)}</small>${(pts || []).map((x) => `<em>${esc(x)}</em>`).join("")}</span></label>`;
     const per = (n, b) => `${money(i.offer ? offerPrice(n, b) : n)}${b === "year" ? C.plans.perYear : C.plans.perMonth}`;
-    $("#ap-plans").innerHTML = C.plans.list.map((x) => opt("plan", x.id, x.id === ap.plan, x.name, per(x.month, "month"))).join("");
+    $("#ap-plans").innerHTML = C.plans.list.map((x) => opt("plan", x.id, x.id === ap.plan, x.name, per(x.month, "month"), x.points)).join("");
     $("#ap-bill-box").hidden = i.x.year == null;
     $("#ap-bills").innerHTML = i.x.year == null ? "" : opt("billing", "month", i.bill === "month", A.month, per(i.x.month, "month")) + opt("billing", "year", i.bill === "year", A.year, per(i.x.year, "year"));
     const row = (k, v) => `<li><span>${esc(k)}</span><strong>${esc(v || "-")}</strong></li>`;

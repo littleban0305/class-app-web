@@ -1,4 +1,4 @@
-// 首頁故事（v0.9.98）：滑一次前進一段，不管滑多快，動畫都照時間完整播完
+// 首頁故事（v0.9.99）：滑一次前進一段，不管滑多快，動畫都照時間完整播完
 // 整個畫面就是舞台：同一批 30 個座位從開場飛進教室、被抽中放大、排成簽到格、換上不同風格
 (() => {
   const H = window.CONTENT.home, $ = (s) => document.querySelector(s), q = (s) => [...document.querySelectorAll(s)];
@@ -199,40 +199,7 @@
     const run = (now) => { c = Math.max(0, now - t0); raf = c < D[s] ? requestAnimationFrame(run) : 0; draw(); };
     raf = requestAnimationFrame(run); c = 0; draw();
   }
-  const here = () => story.offsetParent && scrollY <= 1 && !document.body.classList.contains("lock");
-  // 滾輪／觸控板：同一次滑動（包含後面的慣性）只算一次；播放中的滑動不算
-  let g = "", last = 0, lastD = 0, ended = 0;
-  addEventListener("wheel", (e) => {
-    if (!story.offsetParent || document.body.classList.contains("lock") || e.ctrlKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    const now = performance.now(), d = e.deltaY, a = Math.abs(d), b = Math.abs(lastD), dir = Math.sign(d);
-    if (raf) ended = now;
-    const again = now - last > 140 || dir !== Math.sign(lastD) || (a > b * 1.5 && a > 12) || (a >= 100 && a === b && now - ended > 250);
-    last = now; lastD = d;
-    if (raf) g = "used"; else if (again) g = scrollY > 1 || (dir > 0 && s === N) ? "page" : "step";
-    if (scrollY > 1 || g === "page") return; // 故事播完，後面照平常捲
-    e.preventDefault();
-    if (g === "step") { g = "used"; go(s + dir); }
-  }, { passive: false });
-  // 手指
-  let y0 = 0, x0 = 0, mode = "";
-  addEventListener("touchstart", (e) => { mode = here() && e.touches.length === 1 ? "wait" : ""; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; }, { passive: true });
-  addEventListener("touchmove", (e) => {
-    if (!mode) return;
-    const d = y0 - e.touches[0].clientY;
-    if (mode === "wait") {
-      if (!d) return;
-      if (!raf && (d > 0 ? s === N : s === 0)) { mode = ""; return; }
-      mode = "step";
-    }
-    if (e.cancelable) e.preventDefault();
-    if (mode === "step" && Math.abs(d) > 28 && Math.abs(d) > Math.abs(x0 - e.touches[0].clientX)) { mode = "used"; if (!raf) go(s + Math.sign(d)); }
-  }, { passive: false });
-  addEventListener("keydown", (e) => {
-    const dir = { ArrowDown: 1, PageDown: 1, " ": e.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1 }[e.key];
-    if (!dir || !here() || e.target.closest("input, textarea, select") || (e.key === " " && e.target.closest("button, a"))) return;
-    if (!raf && (dir > 0 ? s === N : s === 0)) return;
-    e.preventDefault(); if (!raf && !e.repeat) go(s + dir);
-  });
+  Motion.swipe({ on: () => story.offsetParent, busy: () => !!raf, end: (dir) => (dir > 0 ? s === N : s === 0), go: (dir) => go(s + dir) });
   $("#st-dots").addEventListener("click", (e) => { const d = e.target.closest("button"); if (d) { scrollTo({ top: 0 }); go(Number(d.dataset.i) + 1); } });
   addEventListener("hashchange", () => { if ((location.hash || "#home") === "#home") { cancelAnimationFrame(raf); raf = 0; s = 0; prev = -1; c = 1e9; measure(); } });
   // 上方列跟著頁面顏色走，往下捲才變回白色
