@@ -1,142 +1,200 @@
-// 首頁故事（v0.9.97）：滑一次前進一段，不管滑多快，動畫都照時間完整播完
-// 螢幕裡是照大屏軟體 1.5.0 的真實畫面重畫的（座標就是 1920×1080 的原尺寸，動作速度也照程式裡的數字）
+// 首頁故事（v0.9.98）：滑一次前進一段，不管滑多快，動畫都照時間完整播完
+// 整個畫面就是舞台：同一批 30 個座位從開場飛進教室、被抽中放大、排成簽到格、換上不同風格
 (() => {
   const H = window.CONTENT.home, $ = (s) => document.querySelector(s), q = (s) => [...document.querySelectorAll(s)];
   const story = $("#story"); if (!story) return;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const NAMES = "王小明 陳怡君 林志豪 張雅婷 李承恩 黃詩涵 吳宗翰 劉思妤 蔡明軒 楊子晴 許家豪 鄭佳玲 謝佳穎 郭思妤 郭柏翰 洪欣怡 曾國維 邱雅雯 廖俊傑 賴品妍 周冠宇 徐若瑄 蘇建宏 葉書涵 方彥廷 江宜蓁 何宇翔 高郁婷 蕭哲瑋 莊子涵".split(" ");
-  const N = H.story.length, day = new Date(), md = `${day.getMonth() + 1}/${day.getDate()}`;
-  const ICON = {
-    dice: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M16 8h.01M8 8h.01M8 16h.01M16 16h.01M12 12h.01" stroke-width="2.6"/>',
-    vote: '<path d="M9.5 15.5h5l5.4-6.6L13.6 3 5.6 12.4zM5 15l-2 2.5V21h18v-3.5L19 15"/>', book: '<path d="M12 6.5C10 5 7 4.5 2.5 4.5v14c4.500 0 7.500.5 9.500 2 2-1.500 5-2 9.500-2v-14c-4.500 0-7.500.5-9.500 2zM12 6.500v14M5.500 9h3.500M5.500 13h3.500M15 9h3.500M15 13h3.500"/>',
-    more: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>'
-  };
-  const svg = (p) => `<svg viewBox="0 0 24 24">${p}</svg>`, X = `<i class="u-x">${svg('<path d="M6 6l12 12M18 6L6 18"/>')}</i>`;
-  const MODES = [["一般", "隨機挑人", [3, 6, 24]], ["大十字", "同一排和同一列", [2, 7, 10, 11, 13, 14, 17, 22]], ["九宮格", "中心點的周圍", [6, 7, 8, 11, 13, 16, 17, 18]], ["大峽谷", "左右兩排", [1, 3, 6, 8, 11, 13, 16, 18, 21, 23]]];
-  const VOTE = [["海生館", 17], ["科工館", 8], ["動物園", 5]], STAR = '<path d="M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.100 1.100-6.500L2.600 9.400l6.500-.9z"/>';
+  const hero0 = $("#st-hero"), N = H.story.length, day = new Date(), md = `${day.getMonth() + 1}/${day.getDate()}`;
+  const VOTE = [["海生館", 17], ["科工館", 8], ["動物園", 5]], STAR = "M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.400l6.500-.9z";
   const TODO = ["數學習作 P.32～35", "明天帶美術用具（水彩、調色盤）", "英文單字第 5 課小考", "校外教學同意書請家長簽名"];
-  $("#screen").innerHTML = `<div class="ui" id="ui">
-    <div class="u-panel"><b class="u-podium">講台</b>${NAMES.map((n, i) => `<div class="u-seat ${i % 2 ? "g" : ""}" style="left:${21 + i % 6 * 152.7}px;top:${167 + (i / 6 | 0) * 152.700}px"><small>${i + 1}</small><b>${n}</b><i>${svg('<path d="M5 12.500l4.500 4.500L19 7.500"/>')}</i></div>`).join("")}
-      <div class="u-bar"><b>已選 1 人</b><span>不乖</span><span>遲到</span><span>取消選取</span></div></div>
-    <div class="u-side"><div class="u-clock"></div><div class="u-sub">數學課</div><div class="u-go">開始上課</div>
-      <div class="u-btns">${[["dice", "選號機"], ["vote", "投票"], ["book", "聯絡簿"], ["more", "其他"]].map(([k, t]) => `<div><i>${svg(ICON[k])}</i>${t}</div>`).join("")}</div></div>
-    <div class="u-dim"></div>
-    <div class="u-card u-pick"><div class="u-left"><b>要抽幾個人</b><div class="u-num"><i>−</i>1<i>+</i></div><div class="u-yes">開始選號</div></div>
-      <div class="u-modes">${MODES.map(([t, d, on]) => `<div><span><b>${t}</b><small>${d}</small></span><em>${Array.from({ length: 25 }, (_, i) => `<i class="${on.includes(i) ? "on" : ""}"></i>`).join("")}</em></div>`).join("")}</div></div>
-    <div class="u-card u-att"><header>簽到${X}</header><div class="u-left"><div class="u-time"></div><small class="u-rule"></small><p class="u-sum"></p><div class="u-prog"><i></i></div><small class="u-late"></small></div>
-      <div class="u-cells">${NAMES.map((n, i) => `<div class="${i % 2 ? "g" : ""}"><small>${i + 1}</small>${n}</div>`).join("")}</div></div>
-    <div class="u-card u-vote"><div class="u-left"><small>自行投票</small><b>校外教學要去哪裡？</b><p class="u-sum"></p><div class="u-prog"><i></i></div><div class="u-win"><small>最高票</small><b>海生館</b><small>17 票</small></div></div>${X}
-      <div class="u-opts">${VOTE.map(([t]) => `<div>${t}</div>`).join("")}</div><div class="u-res">${VOTE.map(([t]) => `<div><i></i><b>${t}</b><span></span></div>`).join("")}</div></div>
-    <div class="u-diary"><div class="u-ring">${"<i></i>".repeat(12)}</div><div class="u-page"><h5>${day.getMonth() + 1} 月 ${day.getDate()} 日<small>星期${"日一二三四五六"[day.getDay()]}</small><span class="u-add">＋ 新增</span>${X}</h5>${TODO.map((t, i) => `<p><small>${i + 1}.</small><span>${t}</span></p>`).join("")}</div>
-      <div class="u-cover"><b>班級軟體</b><b>聯絡簿</b><span>${md}</span></div></div>
-    <div class="u-card u-rate"><b>我們班在這堂課表現得如何？</b><div class="u-stars">${`<i>${svg(STAR)}</i>`.repeat(5)}</div><div class="u-send">送出</div></div>
-    <div class="u-notice"><b>${esc(H.phoneMsg)}</b>${X}</div>
-    <div class="u-tap"></div></div>`;
-  $("#st-caps").innerHTML = H.story.map(([t, d]) => `<div class="st-cap"><h2>${esc(t)}</h2><p>${esc(d)}</p></div>`).join("");
+  // 只在標點後面或完整的詞之間換行
+  const clause = (t) => t.split(/(?<=，)/).map((x) => `<span>${esc(x)}</span>`).join("");
+  const words = (t) => (window.Intl && Intl.Segmenter ? [...new Intl.Segmenter("zh-Hant", { granularity: "word" }).segment(t)].map((x) => x.segment) : [...t]);
+  const chars = (t) => [...t].map((c) => (c === " " ? " " : `<i>${esc(c)}</i>`)).join("");
+  $("#scene").innerHTML = `<div class="x-panel"></div><div class="x-pod"></div>
+    ${NAMES.map((n, i) => `<div class="x-seat ${i % 2 ? "g" : ""}" style="--n:${i}"><small>${i + 1}</small><b>${n}</b><i><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></i></div>`).join("")}
+    <div class="x-bar"><b>已選 1 人</b><span>不乖</span><span>遲到</span><span>取消選取</span></div>
+    <div class="x-sign"><div class="x-time">07:29:53</div><p class="x-rule">7:30 前算準時</p><div class="x-prog"><i></i></div><p class="x-sum">已簽到 14 / 30</p></div>
+    <p class="x-q x-vq"><b>校外教學要去哪裡？</b><span>已投 22 / 30</span></p>${VOTE.map(([t], i) => `<div class="x-opt o${i}"><i></i><b>${t}</b><span></span></div>`).join("")}
+    <div class="x-book"><div class="x-ring">${"<i></i>".repeat(14)}</div><time>${md}<small>星期${"日一二三四五六"[day.getDay()]}</small></time><div class="x-todo">${TODO.map((t, i) => `<p><small>${i + 1}.</small><span>${t}</span></p>`).join("")}</div></div>
+    <div class="x-cover"><span>班級軟體</span><b>聯絡簿</b><em>${md}</em></div>
+    <p class="x-q x-rq"><b>我們班在這堂課表現得如何？</b></p><div class="x-stars">${`<svg viewBox="1 1 22 22"><path d="${STAR}"/></svg>`.repeat(5)}</div><div class="x-send">送出</div>
+    <div class="x-now"><div class="x-clock">00 : 00</div><p>數學課</p><div class="x-go">開始上課</div></div>
+    <div class="x-white"></div><div class="x-msg"><div>${words(H.phoneMsg).map((w) => (w === " " ? " " : `<span>${chars(w)}</span>`)).join("")}</div></div>
+    <div class="x-phone"><div class="p-in"><b>${esc(H.phoneTitle)}</b><div class="p-msg"><span>${esc(H.phoneMsg)}</span></div><div class="p-btn">${esc(H.phoneSend)}</div></div></div>
+    <div class="x-tap"></div>`;
+  $("#st-caps").innerHTML = H.story.map(([t, d], i) => `<div class="st-cap c${i + 1}"><h2 aria-label="${esc(t)}">${chars(t)}</h2><p>${clause(d)}</p></div>`).join("");
+  const lead = hero0.querySelector(".lead"); lead.innerHTML = clause(H.lead);
   $("#st-dots").innerHTML = H.story.map(([t], i) => `<button type="button" data-i="${i}" aria-label="${esc(t)}"></button>`).join("");
-  const el = (s) => $("#ui " + s);
-  const seats = q(".u-seat"), names = q(".u-seat b"), nums = q(".u-seat small"), cells = q(".u-cells > div"), caps = q(".st-cap"), dots = q("#st-dots button"), stars = q(".u-stars i"), opts = q(".u-opts > div"), res = q(".u-res > div"), todo = q(".u-page p");
-  const ui = $("#ui"), scr = $("#screen"), stage = $("#stage"), hero = $("#st-hero"), device = $("#device"), phone = $("#phone"), tapEl = el(".u-tap"), plane = $("#p-plane");
-  const E = { dim: el(".u-dim"), bar: el(".u-bar"), pick: el(".u-pick"), att: el(".u-att"), time: el(".u-time"), rule: el(".u-rule"), asum: el(".u-att .u-sum"), abar: el(".u-att .u-prog i"), alate: el(".u-late"), vote: el(".u-vote"), vsum: el(".u-vote .u-sum"), vbar: el(".u-vote .u-prog i"), diary: el(".u-diary"), cover: el(".u-cover"), rate: el(".u-rate"), send: el(".u-send"), notice: el(".u-notice") };
-  const calm = matchMedia("(prefers-reduced-motion: reduce)"), small = matchMedia("(max-width: 760px)");
-  const cl = (x) => Math.max(0, Math.min(1, x)), out = (x) => 1 - Math.pow(1 - x, 3), io = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-  const back = (x) => 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2);
+  const el = (s) => $("#scene " + s), all = (s) => q("#scene " + s);
+  const stage = $("#stage"), hero = $("#st-hero"), seats = all(".x-seat"), names = all(".x-seat b"), nums = all(".x-seat small"), opts = all(".x-opt"), stars = all(".x-stars svg"), todo = all(".x-todo p"), msg = all(".x-msg i"), caps = q(".st-cap"), dots = q("#st-dots button");
+  const letters = caps.map((n) => [...n.querySelectorAll("h2 i")]);
+  const E = {}; for (const k of ["panel", "pod", "bar", "sign", "time", "rule", "sum", "vq", "rq", "book", "cover", "send", "now", "white", "msg", "phone", "tap"]) E[k] = el(".x-" + k);
+  const prog = el(".x-prog i"), voted = el(".x-vq span"), typed = el(".p-msg span"), pbtn = el(".p-btn"), starBox = el(".x-stars"), todoBox = el(".x-todo");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const cl = (x) => Math.max(0, Math.min(1, x)), out = (x) => 1 - Math.pow(1 - x, 3), io = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2), mix = (a, b, k) => a + (b - a) * k;
+  const back = (x) => 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2);
   const set = (n, k, v) => { if (n["_" + k] !== v) { n["_" + k] = v; n.style[k] = v; } };
   const cls = (n, c, on) => { on = !!on; if (n["$" + c] !== on) { n["$" + c] = on; n.classList.toggle(c, on); } };
   const text = (n, v) => { if (n._t !== v) { n._t = v; n.textContent = v; } };
+  const show = (n, v) => { set(n, "opacity", String(v)); set(n, "visibility", v > 0 ? "visible" : "hidden"); };
+  const px = (n, o) => { for (const k in o) set(n, k, `${Math.round(o[k])}px`); };
 
   // 每一段多長（毫秒）
-  const D = [900, 2000, 3900, 3000, 3900, 3300, 2900, 3700, 3300];
+  const D = [900, 2500, 3500, 3100, 4000, 3400, 3300, 3900, 3000];
   // 選號：真實軟體跳 11 次、越跳越慢，最後停在 27 號
-  const ROLL = [60, 60, 70, 80, 95, 115, 140, 170, 210, 260, 320].reduce((a, d) => [...a, a[a.length - 1] + d], [0]), HOPS = [3, 17, 8, 22, 11, 28, 5, 14, 24, 9, 19], WIN = 26;
-  // 鏡頭：手機拉近正在操作的地方，電腦只輕輕靠近
-  const FULL = [0, 0, 1920, 1080], SEAT = [14, 4, 994, 1064], BTN = [1080, 690, 780, 300];
-  const CAM = [[[0, SEAT]], [[0, SEAT]],
-    [[0, SEAT], [150, BTN], [650, [500, 690, 920, 390]], [1500, SEAT]], [[0, SEAT], [150, [231, 60, 1458, 960]]],
-    [[0, SEAT], [150, BTN], [650, [430, 590, 1060, 490]]], [[0, SEAT], [150, BTN], [600, [281, 60, 1358, 960]]],
-    [[0, SEAT], [150, [540, 330, 840, 420]]], [[0, SEAT], [200, FULL]], [[0, SEAT], [150, FULL]]];
-  const CAM_PC = { 2: 1, 4: 1, 6: 1 };
-  let s = 0, prev = -1, c = 1e9, raf = 0, t0 = 0, drop = 0;
-  function camera() {
-    const w = scr.clientWidth, h = scr.clientHeight, list = CAM[s], phoneView = small.matches;
-    const fit = (r) => {
-      if (!phoneView) { const z = CAM_PC[s] && r !== SEAT && r !== BTN && r !== FULL ? .45 : 0; r = r.map((v, i) => FULL[i] + (v - FULL[i]) * z); }
-      const k = Math.min(w / r[2], h / r[3]), side = (o, len, max, view) => { const x = o + len / 2 - view / k / 2; return view / k >= max ? (max - view / k) / 2 : Math.max(0, Math.min(max - view / k, x)); };
-      return [k, side(r[0], r[2], 1920, w), side(r[1], r[3], 1080, h)];
-    };
-    let v = fit(list[0][1]);
-    for (const [at, r] of list.slice(1)) { const x = io(cl((c - at) / 480)), f = fit(r); v = v.map((a, i) => a + (f[i] - a) * x); }
-    set(ui, "transform", `scale(${v[0]}) translate(${-v[1]}px, ${-v[2]}px)`);
-  }
+  const ROLL = [60, 60, 70, 80, 95, 115, 140, 170, 210, 260, 320].reduce((a, d) => [...a, a[a.length - 1] + d], [0]), HOPS = [3, 17, 8, 22, 11, 28, 5, 14, 24, 9, 19], WIN = 26, WON = 500 + ROLL[11];
+  const A = 4, B = 15, swap = (i) => (i === A ? B : i === B ? A : i); // 第 1 段示範互換的兩個座位
+  let s = 0, prev = -1, c = 1e9, raf = 0, t0 = 0, L = null;
+  const from = seats.map(() => [0, 0, 1, 0, 0]), cur = seats.map(() => [0, 0, 1, 0, 0]); // x、y、大小、角度、透明度
+
+  // ---------- 依畫面大小算出每一段的位置 ----------
   function measure() {
     if (!story.offsetParent) return;
-    drop = hero.offsetTop + hero.offsetHeight + 24 - device.offsetTop; // 一開始大屏排在標題下面
+    const W = stage.clientWidth, h = stage.clientHeight, tall = W < h * .95; stage.classList.toggle("tall", tall);
+    const pad = tall ? 18 : Math.max(48, W * .045), foot = tall ? 52 : Math.max(26, h * .05), gap = Math.max(18, h * .035);
+    const hOf = (i) => caps[i - 1].offsetHeight;
+    // 把 30 個座位排進一塊區域，自動挑最大的排法
+    const grid = (x, y, w, hh, list) => {
+      const [cols, rows] = list.map((k) => [k, Math.ceil(30 / k)]).sort((a, b) => Math.min(w / b[0], hh / b[1]) - Math.min(w / a[0], hh / a[1]))[0];
+      const p = Math.min(w / cols, hh / rows), gx = Math.min(w / cols, p * 1.14), gy = Math.min(hh / rows, p * (tall ? 1.3 : 1.14)), k = p * .88 / 140;
+      return { at: seats.map((_, i) => [x + w / 2 + (i % cols - (cols - 1) / 2) * gx, y + hh / 2 + ((i / cols | 0) - (rows - 1) / 2) * gy, k, 0, 1]), box: [x + w / 2 - gx * cols / 2, y + hh / 2 - gy * rows / 2, gx * cols, gy * rows] };
+    };
+    // 開場：座位散在標題四周，不碰到字
+    const hw = hero.offsetWidth, hh = hero.offsetHeight, side = (W - hw) / 2 - (tall ? 24 : 68), band = (h - hh) / 2 - (tall ? 60 : 36);
+    const best = [["s", 3, 5, Math.min(side / 3, h / 5)], ["t", 5, 3, Math.min(W / 5, band / 3)], ["t", 8, 2, Math.min(W / 8, band / 2)]].sort((a, b) => b[3] - a[3])[0], [kind, cols, rows, p] = best;
+    const start = seats.map((_, i) => {
+      const half = i % 2, j = i >> 1, cx = j % cols, cy = j / cols | 0, w = kind === "s" ? side : W, hh2 = kind === "s" ? h : band, r = (k) => Math.sin(i * 12.9 + k * 7.7);
+      const n = Math.min(cols, 15 - cy * cols), x = w / n * (cx + .5) + r(1) * p * .05, y = hh2 / rows * (cy + .5) + r(2) * p * .05;
+      const ox = tall ? 0 : 44, oy = tall ? 42 : 14; return [kind === "s" ? (half ? W - ox - x : ox + x) : ox + x * (W - ox * 2) / W, kind === "t" ? (half ? h - oy - y : oy + y) : y, p * .76 / 140 * (1 + r(3) * .05), r(4) * 9, 1];
+    });
+    // 1、2：標題寫在講台上，座位鋪滿教室
+    const podTop = tall ? 12 : Math.max(12, h * .025), inner = tall ? 16 : Math.max(16, h * .03), podH = Math.max(hOf(1), hOf(2)) + inner * 2;
+    px(E.pod, { top: podTop, height: podH });
+    [1, 2].forEach((i) => px(caps[i - 1], { top: podTop + (podH - hOf(i)) / 2 }));
+    const roomY = podTop + podH + gap, room = grid(pad, roomY, W - pad * 2, h - roomY - foot, [5, 6, 10]);
+    const barH = E.bar.offsetHeight + 16, bigH = h - roomY - foot - barH, big = [W / 2, roomY + bigH / 2, Math.min(bigH / 104, W * .76 / 96), 0, 1];
+    px(E.bar, { bottom: foot });
+    // 3：左邊時間、右邊簽到；7：左邊座位、右邊時間（手機改成上下排）
+    const pair = (i, box, left) => {
+      const ch = hOf(i), bh = box.offsetHeight, m = tall ? 14 : gap * 1.3;
+      if (tall) { const y = Math.max(14, h * .025); px(caps[i - 1], { top: y }); px(box, { top: y + ch + m }); const y2 = y + ch + m + bh + m + (left ? 0 : 16); return grid(pad, y2, W - pad * 2, h - y2 - foot - (left ? 0 : 8), [5, 6]); }
+      const y = (h - ch - m - bh) / 2; px(caps[i - 1], { top: y }); px(box, { top: y + ch + m });
+      const w = W * .56 - pad, inn = left ? 0 : W * .018; return grid(left ? W - pad - w : pad + inn, foot + inn, w - inn * 2, h - foot * 2 - inn * 2, [6, 5]);
+    };
+    const sign = pair(3, E.sign, true), look = pair(7, E.now, false), g7 = tall ? 8 : W * .018;
+    px(E.panel, { left: look.box[0] - g7, top: look.box[1] - g7, width: look.box[2] + g7 * 2, height: look.box[3] + g7 * 2 });
+    // 4：投票
+    const y4 = Math.max(16, h * .045), q4 = y4 + hOf(4) + gap; px(caps[3], { top: y4 }); px(E.vq, { top: q4 });
+    const o4 = q4 + E.vq.offsetHeight + gap * .8, oh = h - o4 - foot, og = tall ? 12 : 20, ow = W - pad * 2;
+    const row = VOTE.map((_, i) => [pad, o4 + i * (oh + og) / 3, ow, (oh - og * 2) / 3]), col = tall ? row : VOTE.map((_, i) => [pad + i * (ow + og) / 3, o4, (ow - og * 2) / 3, oh]);
+    // 5：聯絡簿
+    const y5 = 34 + gap; px(caps[4], { top: y5 }); const t5 = y5 + hOf(5) + gap * .6, rh = (h - t5 - foot * (tall ? 1 : .6)) / 4; px(todoBox, { top: t5 }); set(todoBox, "fontSize", `${Math.min(rh * .5, (W - pad * 2) / 17.5)}px`); todo.forEach((n) => px(n, { height: rh }));
+    // 6：評分
+    const y6 = Math.max(16, h * .045), q6 = y6 + hOf(6) + gap; px(caps[5], { top: y6 }); px(E.rq, { top: q6 }); px(E.send, { bottom: foot + (tall ? h * .06 : 0) });
+    const s6 = q6 + E.rq.offsetHeight + gap, s6h = h - s6 - foot - (tall ? h * .06 : 0) - E.send.offsetHeight - gap, per = tall ? [3, 2] : [5], sz = Math.min(s6h / per.length, (W - pad * 2) / per[0]) * .92, st = []; per.forEach((n, y) => { for (let x = 0; x < n; x++) st.push([W / 2 + (x - (n - 1) / 2) * sz * 1.09, s6 + s6h / 2 + (y - (per.length - 1) / 2) * sz * 1.06]); }); stars.forEach((n, i) => px(n, { left: st[i][0] - sz / 2, top: st[i][1] - sz / 2, width: sz, height: sz }));
+    // 8：手機
+    const y8 = tall ? Math.max(14, h * .03) : Math.max(24, h * .1), ph = tall ? h * .46 : Math.min(h * .84, 760), pw = ph * 9 / 17, pl = tall ? (W - pw) / 2 : W - pad * 1.6 - pw, pt = tall ? h - foot - ph : (h - ph) / 2;
+    px(caps[7], { top: y8 }); px(E.phone, { left: pl, top: pt, width: pw, height: ph });
+    const m8 = y8 + hOf(8) + gap, mw = tall ? W - pad * 2 : pl - pad - gap * 3, mh = (tall ? pt - gap : h - foot) - m8;
+    px(E.msg, { left: pad, top: m8, width: mw, height: mh }); set(E.msg, "fontSize", `${Math.min(mw / 6.4, mh / 2.8)}px`);
+    L = { W, h, tall, start, room: room.at, big, sign: sign.at, look: look.at, row, col, phone: [pl + pw / 2, pt + ph * .85], sendY: h - foot - (tall ? h * .06 : 0) - E.send.offsetHeight / 2, st, shift: tall ? [0, (m8 + h - foot - ph) / 2 - pt] : [(W * .62 - pw / 2) - pl, 0] };
     draw();
   }
+
   function draw() {
-    if (!story.offsetParent) return;
+    if (!story.offsetParent || !L) return;
     const e = (a, b) => cl((c - a) / (b - a)), bye = 1 - e(0, 260);
     const T = (i) => (s === i ? c : prev === i ? 1e9 : 0), on = (i, at, ms = 300) => (s === i ? out(e(at, at + ms)) : prev === i ? bye : 0);
     const at = (i, a, b) => cl((T(i) - a) / (b - a));
-    cls(stage, "swap", s === 7 || prev === 7);
     if (stage.dataset.s !== String(s)) stage.dataset.s = s;
-    // 開場 ↔ 第 1 段
-    const hv = s === 0 ? io(e(0, 800)) : prev === 0 ? 1 - io(e(0, 800)) : 0;
-    set(hero, "opacity", String(cl(hv * 1.6 - .6))); set(hero, "transform", `translateY(${(hv - 1) * 70}px)`); set(hero, "visibility", hv ? "visible" : "hidden");
-    const ph = s === 8 ? out(e(200, 750)) : prev === 8 ? bye : 0;
-    set(device, "transform", `translate(${-ph * (small.matches ? 4 : 12)}%, ${hv * drop}px)`);
-    caps.forEach((n, i) => { const v = s === i + 1 ? out(e(prev === 0 ? 450 : 220, prev === 0 ? 900 : 620)) : prev === i + 1 ? bye : 0; set(n, "opacity", String(v)); set(n, "transform", `translateY(${s === i + 1 ? (1 - v) * 34 : (v - 1) * 34}px)`); set(n, "visibility", v ? "visible" : "hidden"); });
+    const won = s === 2 && c >= WON, style = s === 7 && c >= 1200 ? Math.min(4, 1 + Math.floor((c - 1200) / 650)) : 0;
+    const tone = ["aqua", "aqua", c > 2560 ? "gold" : "aqua", "aqua", "sky", "night", "lav", ["page", "candy", "cute", "minimal", "esports"][style], c > 1900 ? "white" : "pink"][s];
+    if (stage.dataset.tone !== tone) stage.dataset.tone = tone;
+    cls(stage, "night", tone === "night" || tone === "esports");
+    // 開場的標題
+    const hv = s === 0 ? io(e(350, 900)) : prev === 0 ? bye : 0; show(hero, hv); set(hero, "transform", `translate(-50%, -50%) scale(${.92 + hv * .08})`);
+    // 每段標題：一個字一個字跳上來
+    caps.forEach((n, i) => {
+      const me = s === i + 1; show(n, me ? 1 : prev === i + 1 ? bye : 0); if (!me && prev !== i + 1) return;
+      letters[i].forEach((x, j) => { const v = me ? e(260 + j * 55, 640 + j * 55) : 1; set(x, "opacity", String(cl(v * 2))); set(x, "transform", v === 1 ? "none" : `translateY(${(1 - back(v)) * 70}%)`); });
+      set(n.lastElementChild, "opacity", String(me ? out(e(480, 900)) : 1));
+    });
     dots.forEach((d, i) => cls(d, "on", s === i + 1));
-    camera();
-    // 1 座位表：先只有座號，名字一個一個填進去
-    names.forEach((n, i) => { const x = s === 0 ? (prev === 1 ? bye : 0) : s === 1 ? out(e(650 + i * 34, 950 + i * 34)) : 1; set(n, "opacity", String(x)); set(n, "transform", `translateY(${(1 - x) * 22}px)`); set(nums[i], "transform", `translateY(${(1 - x) * 24}px) scale(${1 + (1 - x) * .2})`); });
-    // 2 選號：按選號機 → 從下面彈出 → 開始選號 → 越跳越慢 → 抽到的人打勾、下面浮出一條
-    const p2 = s === 2 ? out(e(560, 860)) * (1 - e(1480, 1680)) : 0;
-    set(E.pick, "transform", `translateY(${(1 - p2) * 420}px)`); set(E.pick, "opacity", p2 ? "1" : "0");
-    const r = T(2) - 1720, hop = s === 2 && r >= 0 && r < ROLL[11] ? HOPS[ROLL.findIndex((x) => x > r) - 1] : -1, won = T(2) >= 1720 + ROLL[11];
-    seats.forEach((n, i) => { cls(n, "hot", i === hop || (won && i === WIN)); cls(n, "won", won && i === WIN); });
-    const bar = s === 2 ? out(e(1720 + ROLL[11], 1950 + ROLL[11])) : prev === 2 ? bye : 0; set(E.bar, "opacity", String(bar)); set(E.bar, "transform", `translate(-50%, ${(1 - bar) * 60}px)`);
+
+    // ---------- 座位 ----------
+    const drag = s === 1 ? io(e(1750, 2300)) : 1, give = s === 1 ? io(e(1950, 2350)) : 1, zoom = s === 2 ? io(e(2480, 3080)) : 0;
+    const r = c - 500, hop = s === 2 && r >= 0 && r < ROLL[11] ? HOPS[ROLL.findIndex((x) => x > r) - 1] : -1;
+    const t3 = T(3), taps = t3 < 900 ? 0 : Math.min(8, Math.floor((t3 - 900) / 230) + 1);
+    const plan = { 0: L.start, 1: L.room, 2: L.room, 3: L.sign, 7: L.look }[s];
+    seats.forEach((n, i) => {
+      const a = from[i], k = io(e(i * 9, 640 + i * 9)); let g;
+      if (!plan) g = [L.room[swap(i)][0], L.room[swap(i)][1] + 60, L.room[i][2] * .8, 0, 0];
+      else if (s === 0) g = plan[i];
+      else { const p1 = plan[i], p2 = plan[swap(i)], m = i === A ? drag : i === B ? give : 1; g = [mix(p1[0], p2[0], m), mix(p1[1], p2[1], m), p1[2] * (i === A && s === 1 ? 1 + .16 * Math.sin(Math.PI * drag) : i === hop ? 1.1 : 1), 0, 1]; }
+      if (s === 2 && zoom) { if (i === WIN) g = g.map((v, j) => mix(v, L.big[j], zoom)); else g[4] = 1 - cl(zoom * 2); }
+      const v = cur[i]; for (let j = 0; j < 4; j++) v[j] = mix(a[j], g[j], k); v[4] = mix(a[4], g[4], plan ? k : e(0, 260));
+      if (plan && a[4] === 0) { v[0] = g[0]; v[1] = g[1] + (1 - out(k)) * 60; v[2] = g[2] * mix(.8, 1, out(k)); } // 從沒有座位的段落進來：直接在原位浮現
+      show(n, v[4]); set(n, "transform", `translate(${(v[0] - 70).toFixed(1)}px, ${(v[1] - 69).toFixed(1)}px) rotate(${v[3].toFixed(2)}deg) scale(${v[2].toFixed(4)})`);
+      cls(n, "top", (i === WIN && won) || (i === A && s === 1 && drag > 0 && drag < 1)); cls(n, "hot", i === hop || (won && i === WIN)); cls(n, "won", won && i === WIN);
+      const j = i - 14, ok = (s === 3 || prev === 3) && j < taps, late = ok && j === 7; cls(n, "ok", ok && !late && s === 3); cls(n, "late", late && s === 3); text(nums[i], s === 3 && ok ? (late ? "遲到" : "已簽到") : String(i + 1));
+      const x = s === 0 ? (prev > 0 ? bye : 0) : s === 1 && prev === 0 ? out(e(700 + i * 22, 960 + i * 22)) : 1; set(names[i], "opacity", String(x)); set(nums[i], "transform", x === 1 ? "none" : `translateY(${(1 - x) * 24}px) scale(${1 + (1 - x) * .3})`);
+    });
+    // 1、2 講台
+    const pod = s === 1 || s === 2 ? (prev === 1 || prev === 2 ? 1 : out(e(150, 600))) * (1 - zoom) : prev === 1 || prev === 2 ? bye * (prev === 2 ? 0 : 1) : 0;
+    show(E.pod, pod); set(E.pod, "transform", `translate(-50%, ${s === 1 || s === 2 ? (1 - pod) * -40 : 0}px)`); cls(caps[1], "dark", s === 2 ? zoom < .5 : false);
+    const bar = s === 2 ? out(e(3050, 3400)) : prev === 2 ? bye : 0; show(E.bar, bar); set(E.bar, "transform", `translate(-50%, ${(1 - bar) * 60}px)`);
     // 3 簽到：一格一格按，過 7:30 就算遲到
-    const v3 = on(3, 250); set(E.att, "opacity", String(v3)); set(E.att, "transform", `scale(${.94 + v3 * .06})`);
-    const t3 = T(3), taps = t3 < 700 ? 0 : Math.min(8, Math.floor((t3 - 700) / 250) + 1), sec = 53 + Math.min(9, Math.max(0, Math.floor((t3 - 700) / 250)));
-    cells.forEach((n, i) => { const k = i - 14, ok = k < taps, late = k === 7; cls(n, "ok", ok && !late); cls(n, "late", ok && late); text(n.firstChild, ok ? (late ? "遲到" : "✓ 已簽到") : i + 1); });
-    text(E.time, sec < 60 ? `07:29:${sec}` : `07:30:0${sec - 60}`); text(E.rule, sec < 60 ? "7:30 前算準時" : "現在簽到算遲到");
-    text(E.asum, `已簽到 ${14 + taps} / 30`); set(E.abar, "width", `${(14 + taps) / .3}%`); text(E.alate, taps === 8 ? "其中 1 人遲到" : "");
-    // 4 投票：輪流按 → 結果長條
-    const v4 = on(4, 560), t4 = T(4); set(E.vote, "transform", `translateY(${(1 - v4) * 560}px)`); set(E.vote, "opacity", v4 ? "1" : "0");
-    const cast = t4 < 1000 ? 0 : Math.min(8, Math.floor((t4 - 1000) / 170) + 1), hit = s === 4 && cast && cast < 8 ? [0, 1, 0, 0, 2, 0, 1][cast - 1] : -1, fin = t4 > 2500;
-    text(E.vsum, fin ? "" : `已投 ${22 + cast} / 30`); set(E.vbar, "width", `${(22 + cast) / .3}%`); cls(E.vote, "fin", fin);
-    opts.forEach((n, i) => cls(n, "hit", i === hit));
-    const g4 = out(at(4, 2600, 3500)); res.forEach((n, i) => { const v = VOTE[i][1]; set(n.children[0], "width", `${v / .3 * g4}%`); text(n.children[2], `${Math.round(v * g4)} 票・${Math.round(v / .3 * g4)}%`); });
-    // 5 聯絡簿：封面往上翻過裝訂條，再一條一條寫上去
-    const v5 = on(5, 520, 260), lift = io(at(5, 900, 1900)); set(E.diary, "opacity", String(v5)); set(E.diary, "transform", `scale(${.94 + v5 * .06})`);
-    set(E.cover, "transform", `rotateX(${-360 * lift * -1}deg)`); set(E.cover, "zIndex", lift > .5 ? "0" : "3"); cls(E.cover, "gone", lift === 1); cls(E.cover, "rev", lift > .25 && lift < .75);
-    todo.forEach((n, i) => { const x = back(at(5, 2000 + i * 260, 2240 + i * 260)); set(n, "opacity", String(cl(x))); set(n, "transform", `scale(${.9 + x * .1})`); });
-    // 6 評分：手指滑過星星會變大，按送出
-    const v6 = on(6, 250); set(E.rate, "opacity", String(v6)); set(E.rate, "transform", `scale(${.94 + v6 * .06})`);
-    stars.forEach((n, i) => { const x = at(6, 800 + i * 150, 960 + i * 150); cls(n, "on", x > .3); set(n, "transform", `scale(${1 + x * .1})`); });
-    cls(E.send, "can", T(6) > 1500); cls(E.send, "sent", T(6) > 2250); text(E.send, T(6) > 2250 ? "已送出" : "送出");
-    // 7 外觀：五種風格的真實配色
-    const look = s === 7 ? ["", "candy", "cute", "minimal", "esports"][c < 700 ? 0 : Math.min(4, 1 + Math.floor((c - 700) / 780))] : "";
-    if (ui.dataset.look !== look) ui.dataset.look = look; cls(stage, "night", look === "esports");
-    // 8 老師用手機傳 → 飛到大屏 → 整個畫面跳出通知
-    set(phone, "transform", `translateX(${(1 - ph) * 160}%) rotate(${-8 + (1 - ph) * 20}deg)`); set(phone, "opacity", String(cl(ph * 2)));
-    set($("#p-msg span"), "clipPath", `inset(0 ${(1 - at(8, 850, 1450)) * 100}% 0 0)`); set($("#p-btn"), "transform", s === 8 && c > 1700 && c < 1850 ? "scale(.9)" : "none");
-    const f = s === 8 ? e(1800, 2450) : 0; set(plane, "opacity", f > 0 && f < 1 ? "1" : "0");
-    set(plane, "transform", `translate(${-f * device.offsetWidth * .4}px, ${-Math.sin(f * Math.PI * .8) * device.offsetHeight * .75}px) rotate(${-f * 80}deg)`);
-    const v8 = s === 8 ? e(2450, 2710) : prev === 8 ? bye : 0; set(E.notice, "opacity", String(v8)); set(E.notice, "transform", `scale(${.94 + .06 * back(v8)})`);
-    const veil = Math.max(p2, v3, v4, v5, v6, v8); set(E.dim, "opacity", String(veil)); cls(ui, "soft", veil > .02);
+    const v3 = on(3, 350, 450); show(E.sign, v3); if (v3) {
+      const sec = 53 + Math.min(9, Math.max(0, Math.floor((t3 - 900) / 230)));
+      text(E.time, sec < 60 ? `07:29:${sec}` : `07:30:0${sec - 60}`); text(E.rule, sec < 60 ? "7:30 前算準時" : "現在簽到算遲到"); text(E.sum, `已簽到 ${14 + taps} / 30`); set(prog, "width", `${(14 + taps) / .3}%`);
+    }
+    // 4 投票：三個大按鈕輪流被按 → 變成三條長條，票數往右跑
+    const v4 = on(4, 350, 350), t4 = T(4), cast = t4 < 1000 ? 0 : Math.min(8, Math.floor((t4 - 1000) / 170) + 1), hit = s === 4 && cast && t4 < 2360 ? [0, 1, 0, 0, 2, 0, 1, 0][cast - 1] : -1;
+    show(E.vq, v4); text(voted, t4 > 2500 ? "投票結束" : `已投 ${22 + cast} / 30`);
+    const turn = io(at(4, 2500, 3000)), g4 = out(at(4, 2950, 3850));
+    opts.forEach((n, i) => {
+      const x = s === 4 ? out(e(300 + i * 90, 800 + i * 90)) : prev === 4 ? bye : 0; show(n, x); if (!x) return;
+      const R = L.col[i].map((v, j) => mix(v, L.row[i][j], turn)); px(n, { left: R[0], top: R[1], width: R[2], height: R[3] });
+      set(n, "transform", `translateY(${s === 4 ? (1 - x) * 160 : 0}px) scale(${i === hit ? .97 : 1})`); cls(n, "hit", i === hit); cls(n, "fin", turn > .5);
+      const [fill, name, num] = n.children, v = VOTE[i][1]; set(fill, "width", `${v / .3 * g4}%`); set(name, "left", `${mix(50, L.tall ? 5 : 3, turn)}%`); set(name, "transform", `translate(${mix(-50, 0, turn)}%, -50%)`);
+      set(num, "opacity", String(at(4, 2900, 3100))); text(num, `${Math.round(v * g4)} 票・${Math.round(v / .3 * g4)}%`);
+    });
+    // 5 聯絡簿：整個畫面是一本，封面往上翻開，再一條一條寫上去
+    const drop = s === 5 ? out(e(0, 480)) : 0, lift = s === 5 ? io(e(950, 1850)) : 1; show(E.book, s === 5 ? (c > 480 ? 1 : 0) : prev === 5 ? bye : 0);
+    show(E.cover, s === 5 && lift < 1 ? 1 : 0); set(E.cover, "transform", `translateY(${(drop - 1) * 100}%) perspective(${L.h * 2.4}px) rotateX(${lift * 100}deg)`);
+    todo.forEach((n, i) => { const x = at(5, 1750 + i * 330, 2250 + i * 330); set(n.lastElementChild, "clipPath", x === 1 ? "none" : `inset(-10% ${100 - x * 100}% -10% 0)`); set(n.firstElementChild, "opacity", String(cl(x * 5))); });
+    // 6 評分：五顆大星星，手指滑過去就亮
+    const v6 = on(6, 350); show(E.rq, v6); show(starBox, on(6, 250)); show(E.send, v6);
+    stars.forEach((n, i) => { const pop = s === 6 ? e(250 + i * 70, 650 + i * 70) : 1, x = at(6, 1000 + i * 150, 1200 + i * 150), w = at(6, 2480 + i * 70, 2860 + i * 70); cls(n, "on", x > .3); set(n, "transform", `translateY(${-Math.sin(w * Math.PI) * 16}%) scale(${(pop < 1 ? Math.max(0, back(pop)) : 1) * (1 + Math.sin(x * Math.PI) * .14)})`); });
+    cls(E.send, "can", T(6) > 1750 && T(6) < 2450); text(E.send, T(6) > 2450 ? "已送出" : "送出");
+    // 7 外觀：座位和時鐘一起換上五種風格
+    const v7 = on(7, 350, 450); show(E.panel, on(7, 100, 500)); show(E.now, v7);
+    // 8 手機傳出去，白色從手機一路擴到整個畫面，通知一個字一個字出現
+    const p8 = s === 8 ? out(e(250, 850)) : prev === 8 ? bye : 0, go8 = s === 8 ? io(e(1750, 2350)) : 1, fly = 1 - go8;
+    show(E.phone, p8); set(E.phone, "transform", `translate(${L.shift[0] * fly}px, ${L.shift[1] * fly + (s === 8 ? (1 - p8) * L.h * .6 : 0)}px) rotate(${s === 8 ? (1 - p8) * 10 : 0}deg)`);
+    set(typed, "clipPath", `inset(0 ${(1 - at(8, 850, 1450)) * 100}% 0 0)`); set(pbtn, "transform", s === 8 && c > 1600 && c < 1780 ? "scale(.9)" : "none");
+    const w8 = s === 8 ? e(1700, 2350) : prev === 8 ? bye : 0; show(E.white, s === 8 ? (w8 ? 1 : 0) : w8);
+    if (s === 8) set(E.white, "clipPath", w8 === 1 ? "none" : `circle(${io(w8) * Math.hypot(L.W, L.h)}px at ${L.phone[0] + L.shift[0] * fly}px ${L.phone[1] + L.shift[1] * fly}px)`);
+    show(E.msg, s === 8 ? (c > 2000 ? 1 : 0) : prev === 8 ? bye : 0);
+    msg.forEach((n, i) => { const x = at(8, 2050 + i * 45, 2380 + i * 45); set(n, "opacity", String(cl(x * 2))); set(n, "transform", x === 1 ? "none" : `scale(${.5 + back(x) * .5})`); });
+
     // 手指按下去的圈圈
-    const TAP = { 2: [[430, 1216, 835], [1330, 689, 998]], 3: Array.from({ length: 8 }, (_, k) => [700 + k * 250, 707 + (k + 14) % 4 * 268, 222 + ((k + 14) / 4 | 0) * 101]), 4: [[430, 1372, 835], ...Array.from({ length: 7 }, (_, k) => [1000 + k * 170, 920 + [0, 1, 0, 0, 2, 0, 1][k] * 206, 805])], 5: [[400, 1529, 835], [1940, 1500, 137]], 6: [...Array.from({ length: 5 }, (_, i) => [800 + i * 150, 760 + i * 100, 536]), [2150, 960, 682]] }[s] || [];
-    const tp = TAP.filter(([a]) => c >= a - 60 && c < a + 320).pop();
-    if (tp) { const x = cl((c - tp[0] + 60) / 380); set(tapEl, "opacity", String(1 - x)); set(tapEl, "transform", `translate(${tp[1] - 50}px, ${tp[2] - 50}px) scale(${.4 + out(x) * .9})`); } else set(tapEl, "opacity", "0");
+    let P = null; const press = (t, x, y) => { if (c >= t - 60 && c < t + 320) P = [x, y, cl((c - t + 60) / 380)]; };
+    if (s === 1 && c > 1680 && c < 2400) P = [cur[A][0], cur[A][1], .35];
+    if (s === 3) for (let k = 0; k < 8; k++) { const p = L.sign[swap(k + 14)]; press(900 + k * 230, p[0], p[1]); }
+    if (s === 4) for (let k = 0; k < 8; k++) { const o = L.col[[0, 1, 0, 0, 2, 0, 1, 0][k]]; press(1000 + k * 170, o[0] + o[2] / 2, o[1] + o[3] * .72); }
+    if (s === 6) { for (let i = 0; i < 5; i++) press(1040 + i * 150, L.st[i][0], L.st[i][1]); press(2380, L.W / 2, L.sendY); }
+    if (s === 8) press(1660, L.phone[0] + L.shift[0], L.phone[1] + L.shift[1]);
+    if (P) { set(E.tap, "opacity", String(1 - P[2])); set(E.tap, "transform", `translate(${P[0] - 40}px, ${P[1] - 40}px) scale(${.4 + out(P[2]) * .8})`); } else set(E.tap, "opacity", "0");
   }
 
   // ---------- 滑一次走一段 ----------
   function go(n) {
     n = Math.max(0, Math.min(N, n));
     if (n === s && !raf) return;
-    cancelAnimationFrame(raf); raf = 0; prev = s === n ? -1 : s; s = n; t0 = performance.now();
+    cancelAnimationFrame(raf); raf = 0; cur.forEach((v, i) => { from[i] = [...v]; }); prev = s === n ? -1 : s; s = n; t0 = performance.now();
     if (calm.matches) { prev = -1; c = 1e9; draw(); return; }
     const run = (now) => { c = Math.max(0, now - t0); raf = c < D[s] ? requestAnimationFrame(run) : 0; draw(); };
     raf = requestAnimationFrame(run); c = 0; draw();
@@ -181,8 +239,8 @@
   const top = () => document.body.classList.toggle("scrolled", scrollY > 8);
   addEventListener("scroll", top, { passive: true }); top();
   addEventListener("resize", measure);
-  new ResizeObserver(measure).observe(hero); // 換頁回來、字型載好、按鈕改變時重新量
-  const tick = () => { const d = new Date(); $(".u-clock").textContent = `${String(d.getHours()).padStart(2, "0")} : ${String(d.getMinutes()).padStart(2, "0")}`; };
+  const ro = new ResizeObserver(measure); [hero, stage, caps[0], caps[7]].forEach((n) => ro.observe(n)); // 換頁回來、字型載好、按鈕改變時重新量
+  const tick = () => { const d = new Date(); $(".x-clock").textContent = `${String(d.getHours()).padStart(2, "0")} : ${String(d.getMinutes()).padStart(2, "0")}`; };
   tick(); setInterval(tick, 10000);
   measure();
 })();
