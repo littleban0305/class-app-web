@@ -63,9 +63,9 @@ window.CONTENT = {
     sent: "申請已送出", fail: "送出失敗：{e}"
   },
   // 一題一題往下滑的頁面（訂購、填寫資料）
-  // 回報表單：Firestore 規則（reports）更新後，把 show 改成 true 才會出現
+  // 回報表單：show 改成 false 就會整個藏起來
   report: {
-    show: false,
+    show: true,
     title: "回報問題",
     qKind: "想回報什麼？", qText: "發生了什麼事？", qReply: "要怎麼回覆你？",
     kinds: [["bug", "功能有問題", "畫面異常、按鈕沒反應"], ["idea", "功能建議", "想增加或調整的功能"], ["account", "帳號和方案", "登入、申請、付款"], ["other", "其他", "其他問題或意見"]],
