@@ -60,8 +60,12 @@
     const L = C.timeline, all = 14 + (C.plans.offer.days || 7), i = user ? trialInfo() : null, on = !!(i && i.offer), at = on ? Math.min(all, Math.max(0, all - (i.end - Date.now()) / DAY)) : 0;
     $("#days").hidden = !!user && !on && !canTrial();
     $("#days-title").innerHTML = phrase(!on ? C.home.perks[6] : i.trialing ? L.now.replace("{n}", Math.ceil((i.exp - Date.now()) / DAY)) : L.ended.replace("{n}", Math.ceil((i.end - Date.now()) / DAY)));
-    $("#days-row").innerHTML = `<ol>${L.marks.map(([d, t], k) => `<li class="${on && at >= (d === 1 ? 0 : d) ? "past" : ""}" style="--d:${d === 1 ? 0 : d / all};--i:${k}"><b>${esc(L.day.replace("{n}", d))}</b><span>${esc(t)}</span></li>`).join("")}</ol>
-      <div class="tl-bars"><p style="--w:${14 / all}">${esc(L.use)}</p><p style="--w:1">${esc(L.deal)}</p>${on ? `<i style="--d:${at / all}"><span>${esc(L.today)}</span></i>` : ""}</div>`;
+    // 手機是直的、每個節點距離一樣，所以「今天」要換算成在第幾個節點之間
+    const days = L.marks.map(([d]) => (d === 1 ? 0 : d)), k = Math.max(0, days.findLastIndex((d) => at >= d)), row = k + (k < days.length - 1 ? (at - days[k]) / (days[k + 1] - days[k]) : 0);
+    const icon = ['<path d="M9 6.5v11l9-5.5z" fill="currentColor"/>', '<path class="bell" d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4"/>', '<path d="M6 21V4M6 5h12l-3 4 3 4H6"/>', '<path d="M4 12.5V5h7.5l8.5 8.5-7.5 7.5zM8.3 9.2v.1"/>'];
+    $("#days-row").innerHTML = `<div class="tl-road ${on ? "on" : ""}" style="--at:${on ? at / all : 1};--row:${(on ? row : days.length - 1) / (days.length - 1)}"><p class="tl-use" style="--w:${14 / all}">${esc(L.use)}</p><p class="tl-more">${esc(L.more)}</p>
+      <ol>${L.marks.map(([d, t], n) => `<li class="${on && at >= days[n] ? "past" : ""}" style="--d:${days[n] / all};--i:${n}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon[n]}</svg><b>${esc(L.day.replace("{n}", d))}</b><span>${esc(t)}</span></li>`).join("")}</ol>
+      <i class="tl-star"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.7L12 17.6l-5.9 3.2 1.2-6.7L2.5 9.5l6.6-.9z"/></svg>${on ? `<span>${esc(L.today)}</span>` : ""}</i></div><p class="tl-deal">${phrase(L.deal)}</p>`;
     $("#days-btn").textContent = on ? L.see : C.home.cta2; $("#days-btn").href = on ? "#plans" : "#trial";
   }
   function renderTrialUI() {
