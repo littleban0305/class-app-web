@@ -1,4 +1,4 @@
-// 班級軟體網站 v1.0.3
+// 班級軟體網站 v1.0.4
 // 頁面用網址 # 切換（跟 ShareACC 一樣一頁式），Firebase 用 compat 版
 (() => {
   const C = window.CONTENT;
@@ -27,12 +27,16 @@
   const offerPrice = (n, bill) => Math.round(n * ((C.plans.offer || {})[bill === "year" ? "year" : "month"] || 1));
   const newClassId = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => "abcdefghjkmnpqrstuvwxyz23456789"[n % 31]).join("");
   // 班級管理（manage.js）用的小接口
-  window.ClassApp = {
+  window.ClassApp = { purgeStart: () => purgeAt,
     get db() { return db; }, get user() { return user; },
     esc, toast, fmtDate, toDate,
     loadMine: async () => { await loadMine(); return mine; }
   };
+  // 自動刪除的開關（settings/cleanup）：打開的時間會影響下載期限；讀不到就當成沒開
+  let purgeAt = null;
+  async function loadPurge() { try { const s = ((await db.collection("settings").doc("cleanup").get()).data() || {}); purgeAt = s.enabled ? toDate(s.startAt) : null; } catch (e) { purgeAt = null; } }
   async function loadMine() {
+    await loadPurge();
     const snap = await db.collection("applications").where("uid", "==", user.uid).get();
     mine.apps = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0));
     mine.trialApp = mine.apps.find((a) => a.trial) || null;
@@ -640,7 +644,7 @@
         const days = exp ? Math.ceil((exp - Date.now()) / 86400000) : null;
         const expText = exp ? `${fmtDate(exp)}（${exp < Date.now() ? M.expired : M.daysLeft.replace("{n}", days)}）` : "-";
         const approved = a.status === "approved";
-        const isTrial = approved && a.trialActive, save = approved ? ClassExport.windowOf(exp) : null, X = C.export;
+        const isTrial = approved && a.trialActive, save = approved ? ClassExport.windowOf(exp, purgeAt) : null, X = C.export;
         const offer = info && info.offer && info.app.classId === a.classId && !buying;
         const planName = (x) => `${(x.plan || "").toUpperCase()} ${x.billing === "year" ? "年繳" : "月繳"}`;
         return `<div class="card class-card">
@@ -653,7 +657,7 @@
           </div>
           ${buying ? `<p class="offer-line">${esc(M.buying.replace("{plan}", planName(buying)))}</p>` : ""}
           ${offer ? `<p class="offer-line">${esc(info.trialing ? C.plans.trialOffer : C.plans.offerLeft.replace("{t}", fmtLeft(info.end - Date.now())))}</p>` : ""}
-          ${save ? `<section class="save-box" data-save="${esc(a.classId)}"><div><h4>${esc(X.title)}</h4><p><b>${esc(X.left.replace("{d}", fmtDate(save.end)).replace("{n}", save.left))}</b></p><p>${esc(X.desc)}</p></div>
+          ${save ? `<section class="save-box" data-save="${esc(a.classId)}"><div><h4>${esc(X.title)}</h4><p><b>${esc(X.left.replace("{d}", fmtDate(save.end)).replace("{n}", save.left))}</b></p>${purgeAt ? `<p>${esc(X.purge)}</p>` : ""}<p>${esc(X.desc)}</p></div>
             <div class="save-btns"><button type="button" class="btn" data-kind="html"><span>${esc(X.read)}</span><small>${esc(X.readHint)}</small></button><button type="button" class="btn btn-outline" data-kind="json"><span>${esc(X.backup)}</span><small>${esc(X.backupHint)}</small></button></div><p class="msg" role="status"></p></section>` : ""}
           ${approved ? `<p class="muted" style="margin:0">${esc(M.howto)}</p>
           <div class="row">
@@ -681,6 +685,10 @@
   async function loadAdmin(tab, force) {
     if (adminData[tab] && !force) return adminData[tab];
     const col = { apps: "applications", classes: "plans", teachers: "users", reports: "reports" }[tab];
+    if (tab === "cleanup") {
+      const [set, last] = await Promise.all([db.collection("settings").doc("cleanup").get(), db.collection("cleanup").doc("latest").get()]);
+      return (adminData.cleanup = { set: set.data() || {}, last: last.exists ? last.data() : null });
+    }
     const snap = await db.collection(col).get();
     adminData[tab] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     if (tab === "apps" || tab === "reports") updateBadge();
@@ -698,7 +706,7 @@
     $("#admin-guard").innerHTML = isAdmin ? "" : `<div class="card center-card"><p>${esc(A.notAdmin)}</p><p class="muted">${esc(A.uidHint)}</p><p class="uid">${esc(user.uid)}</p></div>`;
     $("#admin-body").hidden = !isAdmin;
     if (!isAdmin) return;
-    $("#tab-reports").hidden = !C.report.show;
+    $("#tab-reports").hidden = !C.report.show; $("#cleanup-box").hidden = adminTab !== "cleanup"; if (adminTab !== "cleanup") $("#cleanup-box").innerHTML = "";
     $$("[data-admin-tab]").forEach((b) => b.classList.toggle("active", b.dataset.adminTab === adminTab));
     $("#admin-search").placeholder = A.search[adminTab];
     const f = $("#admin-filter"), keep = f.dataset.tab === adminTab ? f.value : null;
@@ -754,6 +762,13 @@
           <span class="tenant-sub">${esc(c.school || "")} ${esc(c.className || "")}</span>
           <span class="tenant-info"><span>${esc(fmtDate(toDate(c.expiresAt)))}</span><b>${esc(left)}</b></span></button>`;
       }).join("") + `</div>`;
+    } else if (adminTab === "cleanup") {
+      const K = A.cleanup, d = adminData.cleanup || { set: {}, last: null }, on = !!d.set.enabled, last = d.last, at = last && toDate(last.at), label = Object.fromEntries(A.filters.cleanup);
+      $("#cleanup-box").innerHTML = `<div class="cl-head ${on ? "on" : ""}"><div><b>${esc(on ? K.on : K.off)}</b><p>${esc(on ? K.onDesc.replace("{d}", fmtDate(toDate(d.set.startAt) || new Date())) : K.offDesc)}</p><p>${esc(at ? K.last.replace("{t}", `${fmtDate(at)} ${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`) : K.never)}</p>${last && last.stopped ? `<p><b>${esc(K.stopped)}</b></p>` : ""}</div>
+        <button type="button" class="btn ${on ? "btn-outline" : ""}" data-cleanup="${on ? "off" : "on"}">${esc(on ? K.turnOff : K.turnOn)}</button></div>`;
+      const list = ((last && last.list) || []).filter((x) => (filter === "all" || x.state === filter) && match(x.school, x.className, x.classId));
+      n = list.length;
+      html = `<div class="tenant-grid">` + list.map((x) => `<div class="tenant-card cl-item"><span class="tenant-head"><strong>${esc(x.school)} ${esc(x.className)}</strong></span><span class="tenant-sub">${esc(x.classId)}</span><span class="tenant-info"><span>${esc(K.expired.replace("{d}", fmtDate(toDate(x.expiresAt))))}</span><b class="cl-${esc(x.state)}">${esc(label[x.state] || x.state)}</b></span></div>`).join("") + `</div>`;
     } else if (adminTab === "reports") {
       const list = (adminData.reports || []).filter((r) => (filter === "all" || r.status === filter) && match(r.text, r.email, r.reply))
         .sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0));
@@ -789,6 +804,15 @@
     const card = e.target.closest("[data-class]"); if (card) openClassModal(card.dataset.class);
   });
 
+  $("#cleanup-box").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-cleanup]"); if (!b) return; const on = b.dataset.cleanup === "on";
+    if (on && !confirm(C.admin.cleanup.ask)) return;
+    b.disabled = true;
+    try {
+      await db.collection("settings").doc("cleanup").set(on ? { enabled: true, startAt: firebase.firestore.FieldValue.serverTimestamp() } : { enabled: false }, { merge: true });
+      adminData.cleanup = null; await renderAdmin(); indicator(C.admin.saved, "success");
+    } catch (er) { indicator(C.admin.failed + er.message, "error"); b.disabled = false; }
+  });
   async function markReport(btn) {
     btn.disabled = true;
     try {

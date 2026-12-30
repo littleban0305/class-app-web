@@ -11,15 +11,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@300;400;700;900&display=swap">
-  <link rel="stylesheet" href="styles.css?v=87">
-  <script src="content.js?v=89" defer></script>
+  <link rel="stylesheet" href="styles.css?v=88">
+  <script src="content.js?v=90" defer></script>
   <script src="firebase-config.js?v=1" defer></script>
   <script src="motion.js?v=5" defer></script>
   <script src="art.js?v=2" defer></script>
-  <script src="export.js?v=1" defer></script>
+  <script src="export.js?v=2" defer></script>
   <script src="flow.js?v=2" defer></script>
-  <script src="app.js?v=81" defer></script>
-  <script src="manage.js?v=19" defer></script>
+  <script src="app.js?v=82" defer></script>
+  <script src="manage.js?v=20" defer></script>
   <script src="story.js?v=7" defer></script>
 </head>
 <body class="no-nav">
@@ -199,6 +199,7 @@
           <button class="admin-tab" type="button" data-admin-tab="classes" data-t="admin.tabClasses"></button>
           <button class="admin-tab" type="button" data-admin-tab="teachers" data-t="admin.tabTeachers"></button>
           <button class="admin-tab" type="button" data-admin-tab="reports" id="tab-reports" hidden><span data-t="admin.tabReports"></span><span class="admin-badge" id="report-badge" hidden></span></button>
+          <button class="admin-tab" type="button" data-admin-tab="cleanup" data-t="admin.tabCleanup"></button>
         </div>
         <section class="admin-card" id="admin-panel">
           <div class="admin-toolbar">
@@ -207,6 +208,7 @@
             <span class="admin-count" id="admin-count"></span>
             <button class="btn btn-small btn-outline" id="admin-reload" type="button" data-t="admin.reload"></button>
           </div>
+          <div id="cleanup-box" hidden></div>
           <div id="admin-list"></div>
           <p class="admin-empty" id="admin-empty" hidden></p>
         </section>

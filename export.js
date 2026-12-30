@@ -8,9 +8,9 @@ window.ClassExport = (() => {
   const arr = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []), two = (n) => String(n).padStart(2, "0");
   const FIELDS = ["seats", "scheduleEntries", "timePeriods", "diaryEntries", "autoNotices", "attendanceRecords", "studentRecords", "reminders", "materialFolders"];
 
-  /** 到期後還能下載嗎：還沒到期或超過 7 天回傳 null */
-  function windowOf(exp) {
-    if (!exp) return null; const end = new Date(exp.getTime() + DAYS * DAY), now = Date.now();
+  /** 到期後還能下載嗎：還沒到期或超過 7 天回傳 null；startAt 是自動刪除的開啟時間，更早到期的班級從那天重新算 7 天 */
+  function windowOf(exp, startAt) {
+    if (!exp) return null; const end = new Date(Math.max(exp.getTime(), startAt ? startAt.getTime() : 0) + DAYS * DAY), now = Date.now();
     return exp.getTime() < now && now < end.getTime() ? { end, left: Math.max(1, Math.ceil((end - now) / DAY)) } : null;
   }
   // 按月拆開的紀錄照 pos 排回原本順序；沒有月份文件就用舊欄位

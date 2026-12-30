@@ -1119,3 +1119,7 @@ body:has(:is([data-page="apply"], [data-page="profile"], [data-page="report"]):n
 .save-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 28px; align-items: center; padding: 22px 24px; border-radius: 24px; background: #cfe0ff; } .save-box h4 { margin: 0 0 4px; font-size: 22px; } .save-box p { margin: 0; } .save-box .msg { grid-column: 1 / -1; color: var(--text); } .save-box .msg:empty { display: none; }
 .save-btns { display: flex; gap: 12px; } .save-btns .btn { display: grid; gap: 2px; height: auto; padding: 12px 22px; line-height: 1.4; } .save-btns small { font-size: 14px; font-weight: 400; } .save-btns .btn-outline { background: #fff; }
 @media (max-width: 1000px) { .save-box { grid-template-columns: minmax(0, 1fr); } .save-btns .btn { flex: 1; } } @media (max-width: 560px) { .save-box { padding: 18px; } .save-btns { flex-direction: column; } }
+
+/* ==================== v1.0.4：到期清理 ==================== */
+.cl-head { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 18px; padding: 20px 24px; border-radius: 22px; background: var(--surface-2); } .cl-head.on { background: #ffd3e0; } .cl-head > div > b { font-size: 21px; } .cl-head p { margin: 4px 0 0; } .cl-head .btn { flex: none; } .cl-head .btn-outline { background: #fff; } .cl-item { cursor: default; } .cl-due, .cl-failed { color: #b3203f; }
+@media (max-width: 760px) { .cl-head { flex-direction: column; align-items: stretch; padding: 18px; } }

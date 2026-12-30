@@ -57,7 +57,14 @@ service cloud.firestore {
         && exists(planPath(classId))
         && get(planPath(classId)).data.ownerUid == request.auth.uid
         && get(planPath(classId)).data.expiresAt is timestamp
-        && get(planPath(classId)).data.expiresAt + duration.value(7, 'd') > request.time;
+        && (get(planPath(classId)).data.expiresAt + duration.value(7, 'd') > request.time || purgeJustOn());
+    }
+
+    // 自動刪除剛打開的 7 天內：更早到期的班級也可以再下載一次
+    function purgeJustOn() {
+      let p = /databases/$(database)/documents/settings/cleanup;
+      return exists(p) && get(p).data.enabled == true && get(p).data.startAt is timestamp
+        && get(p).data.startAt + duration.value(7, 'd') > request.time;
     }
 
     function trialAppPath(uid) {
@@ -108,6 +115,12 @@ service cloud.firestore {
     match /settings/{id} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // 每天清理到期班級的結果（GitHub 排程寫入）：只有管理員能看
+    match /cleanup/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
 
     // 老師的完善資料：只有本人能讀寫；管理員可以讀
