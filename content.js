@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v1.0.4",
+  version: "v1.0.5",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -74,6 +74,19 @@ window.CONTENT = {
     reply: "Email 或 LINE ID", note: "會一起附上網站版本和瀏覽器資訊，方便找出原因。",
     submit: "送出", sending: "送出中…", sent: "已收到回報", fail: "送出失敗：{e}"
   },
+  // 申請刪除帳號和資料（#delete）：管理員核准後，由每天 00:00 的清理程式刪除
+  remove: {
+    title: "申請刪除資料", back: "← 個人頁面", qWhat: "想刪除什麼？", qSure: "送出前，請先確認",
+    account: "帳號和全部資料", accountDesc: "包含所有班級、個人資料和申請紀錄", classDesc: "只刪除這個班級，保留帳號",
+    listClass: ["名單、座位、課表和聯絡簿", "簽到、登記、評分、投票和詢問", "方案會同時結束，剩餘天數不保留"],
+    listAccount: ["上面列出的所有班級資料和方案", "稱呼、學校、聯絡方式等個人資料", "方案申請和問題回報紀錄"],
+    willClass: "會刪除「{c}」的：", willAccount: "會刪除：", noClass: "你的帳號和登入資料", screen: "教室大屏電腦裡的資料要另外清除。",
+    save: "先下載資料", saveDesc: "刪除後無法復原，也無法再下載。", agree: "我了解刪除後無法復原", needAgree: "請先勾選「我了解刪除後無法復原」",
+    submit: "送出申請", sending: "送出中…", sent: "已收到申請", fail: "送出失敗：{e}",
+    me: "刪除帳號和資料", meDesc: "可以只刪除一個班級，或刪除帳號和全部資料。送出後 7 個工作日內處理。", start: "申請刪除", again: "再次申請",
+    what: "申請刪除：{x}", undo: "撤回申請", undoAsk: "確定要撤回刪除申請嗎？", undone: "已撤回申請", oldClass: "班級 {id}",
+    state: { new: "{d} 送出，處理前可以撤回。", approved: "申請已核准，資料會在下一個 00:00 刪除。", failed: "處理中，完成後會更新狀態。", cleared: "資料已刪除，正在移除登入帳號。", done: "資料已經刪除。", rejected: "這次申請沒有核准，資料都還在。有問題可以回報。" }
+  },
   flow: { next: "下一題", prev: "上一題", count: "第 {n} 題，共 {t} 題", need: "請先填「{x}」", bad: "「{x}」的格式不正確", agree: "請先閱讀並勾選同意服務條款", edit: "修改", pick: "請先選一個" },
   me: {
     title: "個人頁面", edit: "編輯資料", back: "← 個人頁面", editTitle: "編輯資料",
@@ -92,11 +105,18 @@ window.CONTENT = {
     used: "這個帳號已經使用過試用", hasClass: "你已經有班級，請到「我的班級」查看",
     needHomeroom: "只有班導可以試用，請先在個人資料勾選「我是班導」"
   },
-  // 試用結束後登入跳出的視窗
+  // 首頁的試用時間條：[第幾天, 說明]
+  timeline: {
+    marks: [[1, "開始試用"], [11, "提醒你快到期"], [14, "試用結束"], [21, "優惠結束"]], day: "第 {n} 天", today: "今天",
+    use: "VIP 全部功能", deal: "購買優惠：年繳 8 折、月繳 9 折",
+    now: "試用還有 {n} 天", ended: "試用已結束，優惠還有 {n} 天", see: "看優惠方案"
+  },
+  // 試用結束前 3 天內、試用結束後登入跳出的視窗
   offer: {
     title: "試用已結束，要繼續使用嗎？",
     desc: "7 天內購買，第一期年繳 8 折、月繳 9 折",
     left: "優惠還剩 {t}",
+    soonDays: 3, soonTitle: "試用再 {n} 天就結束了", soonDesc: "{d} 結束後，雲端功能會停止。現在購買可以接著使用，第一期年繳 8 折、月繳 9 折。",
     buy: "看優惠方案", later: "之後再說"
   },
   profile: {
@@ -139,23 +159,24 @@ window.CONTENT = {
     classId: "班級代碼", joinKey: "加入碼", plan: "方案", expires: "到期日",
     expired: "已到期", daysLeft: "還有 {n} 天",
     trialNow: "VIP 試用中", after: "之後是 {plan}",
-    buying: "購買申請審核中：{plan}", buyOffer: "購買（優惠中）",
+    buying: "購買申請審核中：{plan}", buyOffer: "用優惠價購買",
     manage: "進入班級管理", download: "下載大屏軟體", oldManage: "舊版教師後台",
-    howto: "第一次開啟大屏軟體時，輸入班級代碼和加入碼即可連線，之後的設定都在這個網站調整。",
+    howto: "第一次開啟大屏時，輸入這兩組代碼",
     reapply: "重新申請", renew: "續約或升級"
   },
   admin: {
     title: "管理",
     notAdmin: "你不是管理員",
     uidHint: "你的帳號 UID（要設成管理員，在 Firebase Console 建 admins/這串 UID）：",
-    tabApps: "申請", tabClasses: "班級", tabTeachers: "老師", tabReports: "回報", tabCleanup: "到期清理",
+    tabApps: "申請", tabClasses: "班級", tabTeachers: "老師", tabReports: "回報", tabRemovals: "刪除申請", tabCleanup: "到期清理",
     reload: "重新整理", reloaded: "已更新", loading: "讀取中…", saved: "已儲存", failed: "失敗：",
-    search: { apps: "搜尋學校、班級、老師", classes: "搜尋班級代碼、學校", teachers: "搜尋名字、學校、Email", reports: "搜尋內容、Email", cleanup: "搜尋學校、班級代碼" },
+    search: { apps: "搜尋學校、班級、老師", classes: "搜尋班級代碼、學校", teachers: "搜尋名字、學校、Email", reports: "搜尋內容、Email", removals: "搜尋 Email、學校", cleanup: "搜尋學校、班級代碼" },
     filters: {
       apps: [["pending", "待審核"], ["approved", "已開通"], ["rejected", "不通過"], ["all", "全部"]],
       classes: [["all", "全部"], ["active", "使用中"], ["soon", "7 天內到期"], ["expired", "已到期"]],
       teachers: [["all", "全部"], ["homeroom", "班導"], ["subject", "科任"]],
       reports: [["new", "未處理"], ["done", "已處理"], ["all", "全部"]],
+      removals: [["open", "處理中"], ["new", "待核准"], ["done", "已刪除"], ["rejected", "不核准"], ["all", "全部"]],
       cleanup: [["all", "全部"], ["due", "準備刪除"], ["wait", "7 天內"], ["pending", "續約審核中"], ["deleted", "已刪除"], ["failed", "刪除失敗"]]
     },
     count: "{n} 筆",
@@ -164,6 +185,13 @@ window.CONTENT = {
     done: "已開通，班級代碼和加入碼已經給老師", empty: "沒有資料",
     daysLeft: "剩 {n} 天", expired: "已到期", trial: "試用", trialNow: "VIP 試用中", after: "之後是 {plan}",
     selfTrial: "自助試用", offerPrice: "優惠價",
+    removals: {
+      state: { new: "待核准", approved: "等待刪除", failed: "刪除失敗", cleared: "待移除帳號", done: "已刪除", rejected: "不核准" },
+      due: "請在 {d} 前處理", sentAt: "{d} 申請", account: "帳號和全部資料", none: "沒有班級", gone: "已移除 Email",
+      approve: "核准刪除", retry: "重新刪除", reject: "不核准", cancel: "取消核准", finish: "已移除帳號",
+      approvedHint: "會在下一個 00:00 刪除，在那之前可以取消。", failedHint: "上次沒有刪除完成，可以再試一次。", clearedHint: "資料已刪除。最後請到 Firebase 搜尋這個 Email，刪除登入帳號。", openAuth: "開啟 Firebase",
+      ask: "核准後，下一個 00:00 會永久刪除，無法復原：\n\n{x}\n{e}\n\n確定要核准嗎？", changed: "這筆申請剛剛有變更，請重新整理後再確認"
+    },
     cleanup: {
       on: "自動刪除已開啟", off: "自動刪除已關閉", onDesc: "{d} 開啟。到期超過 7 天的班級，每天凌晨會刪除雲端資料。", offDesc: "每天只列出名單，不會刪除資料。",
       turnOn: "開啟自動刪除", turnOff: "關閉自動刪除", last: "上次檢查：{t}", never: "還沒有檢查紀錄", stopped: "準備刪除的班級超過 20 個，這次全部沒有刪除，請先確認名單。", expired: "{d} 到期",
@@ -185,6 +213,7 @@ window.CONTENT = {
       ["免費試用與優惠", "班導可以免費試用 VIP 14 天，不需付款，每個帳號限用一次。從試用開始到試用結束後 7 天內購買，第一期年繳 8 折、月繳 9 折。試用結束後若未購買，雲端功能會停止；VIP 專屬的設定（例如自訂名稱、圖示）需升級 VIP 才能繼續使用。"],
       ["開通與續約", "確認付款後開通，到期日顯示在「我的班級」。到期前可以續約或升級。"],
       ["到期後的資料", "方案或試用到期後 7 天內，班導可以從「我的班級」下載班級資料。超過 7 天，雲端上的班級資料會自動刪除，無法復原；老師帳號和申請紀錄會保留。續約申請審核期間不會刪除。"],
+      ["申請刪除", "可以從「個人頁面」申請刪除班級，或刪除帳號和全部資料，我們會在 7 個工作日內處理。刪除後無法復原。"],
       ["資料使用", "班級資料（學生姓名、紀錄）只用來提供本服務，不會提供給其他人。"],
       ["加入碼", "請勿將加入碼提供給班級以外的人。如發現異常使用，我們可以停止服務。"],
       ["條款修改", "條款如有修改，會在網站上公告。"]

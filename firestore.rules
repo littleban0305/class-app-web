@@ -181,6 +181,32 @@ service cloud.firestore {
         && request.resource.data.status in ['new', 'done'];
     }
 
+    // 申請刪除帳號和資料：每個帳號一筆（文件 id＝uid）。老師送出、處理前可以撤回；
+    // 管理員只能改處理狀態；真正的刪除由 GitHub 每天的清理程式做
+    match /deletions/{uid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if isAdmin();
+      function request_ok() {
+        let d = request.resource.data;
+        return signedIn() && request.auth.uid == uid
+          && d.keys().hasOnly(['uid', 'email', 'scope', 'classId', 'status', 'createdAt'])
+          && d.uid == uid && d.email == request.auth.token.email
+          && d.status == 'new' && d.createdAt == request.time
+          && ((d.scope == 'account' && d.classId == '')
+            || (d.scope == 'class' && d.classId is string && d.classId.matches('^[a-z0-9_-]{2,30}$')
+              && exists(planPath(d.classId)) && get(planPath(d.classId)).data.ownerUid == uid));
+      }
+      allow create: if request_ok();
+      allow update: if (request_ok() && resource.data.status in ['done', 'rejected'])
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'email'])
+          && (request.resource.data.email == resource.data.email || request.resource.data.status == 'done')
+          && ((request.resource.data.status == 'approved' && resource.data.status in ['new', 'failed'])
+            || (request.resource.data.status == 'rejected' && resource.data.status == 'new')
+            || (request.resource.data.status == 'new' && resource.data.status == 'approved')
+            || (request.resource.data.status == 'done' && resource.data.status == 'cleared' && request.resource.data.email == '')));
+      allow delete: if signedIn() && request.auth.uid == uid && resource.data.status == 'new';
+    }
+
     match /classes/{classId} {
       // 班級主文件（公開資料）
       allow get: if canUse(classId) || ownerGrace(classId);

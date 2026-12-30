@@ -11,15 +11,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@300;400;700;900&display=swap">
-  <link rel="stylesheet" href="styles.css?v=88">
-  <script src="content.js?v=90" defer></script>
+  <link rel="stylesheet" href="styles.css?v=89">
+  <script src="content.js?v=91" defer></script>
   <script src="firebase-config.js?v=1" defer></script>
   <script src="motion.js?v=5" defer></script>
   <script src="art.js?v=2" defer></script>
   <script src="export.js?v=2" defer></script>
-  <script src="flow.js?v=2" defer></script>
-  <script src="app.js?v=82" defer></script>
-  <script src="manage.js?v=20" defer></script>
+  <script src="flow.js?v=3" defer></script>
+  <script src="app.js?v=83" defer></script>
+  <script src="manage.js?v=21" defer></script>
   <script src="story.js?v=7" defer></script>
 </head>
 <body class="no-nav">
@@ -71,8 +71,8 @@
       </section>
       <section class="days" id="days">
         <h2 id="days-title"></h2>
-        <ol id="days-row" aria-hidden="true"></ol>
-        <a class="btn btn-big" href="#trial" data-t="home.cta2"></a>
+        <div class="tl" id="days-row"></div>
+        <a class="btn btn-big" id="days-btn" href="#trial"></a>
       </section>
     </section>
 
@@ -122,6 +122,20 @@
       </div>
     </section>
 
+    <!-- 申請刪除帳號和資料 -->
+    <section class="page" data-page="delete" hidden>
+      <div class="flow" id="flow-delete">
+        <header class="fl-top"><a class="back-link" href="#me" data-t="remove.back"></a><h2 data-t="remove.title"></h2></header>
+        <form id="delete-form">
+          <section class="fs" data-step="what" data-tone="pink"><h3 data-t="remove.qWhat"></h3><div id="dl-what" class="fl-tiles" role="radiogroup"></div></section>
+          <section class="fs" data-step="sure" data-tone="sky"><h3 data-t="remove.qSure"></h3><div class="dl-sure"><div id="dl-list"></div><div id="dl-save"></div></div><label class="check dl-agree"><input type="checkbox" name="agree" required><span data-t="remove.agree"></span></label></section>
+          <div class="fl-bar"><p class="msg" id="delete-msg" role="alert"></p>
+            <button type="button" class="fl-prev"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><div class="fl-dots"></div><span class="fl-count" aria-live="polite"></span>
+            <button class="btn btn-big btn-danger" type="submit" id="dl-go" data-t="remove.submit"></button><button type="button" class="btn btn-big fl-next"><span></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+        </form>
+      </div>
+    </section>
+
     <!-- 個人頁面（照 ShareACC） -->
     <section class="page" data-page="me" hidden>
       <header class="hd"><h2 data-t="me.title"></h2><span class="hd-art" data-art="me"></span></header>
@@ -144,6 +158,7 @@
             <div class="account-heading"><h3 data-t="me.basic"></h3></div>
             <ul class="kv-list" id="me-basic"></ul>
           </section>
+          <section class="card" id="me-remove"></section>
         </div>
       </div>
     </section>
@@ -199,6 +214,7 @@
           <button class="admin-tab" type="button" data-admin-tab="classes" data-t="admin.tabClasses"></button>
           <button class="admin-tab" type="button" data-admin-tab="teachers" data-t="admin.tabTeachers"></button>
           <button class="admin-tab" type="button" data-admin-tab="reports" id="tab-reports" hidden><span data-t="admin.tabReports"></span><span class="admin-badge" id="report-badge" hidden></span></button>
+          <button class="admin-tab" type="button" data-admin-tab="removals"><span data-t="admin.tabRemovals"></span><span class="admin-badge" id="removal-badge" hidden></span></button>
           <button class="admin-tab" type="button" data-admin-tab="cleanup" data-t="admin.tabCleanup"></button>
         </div>
         <section class="admin-card" id="admin-panel">
@@ -287,8 +303,8 @@
   <!-- 試用結束後登入跳出：7 天優惠倒數 -->
   <div class="modal-backdrop" id="offer-modal" hidden>
     <section class="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="offer-title">
-      <h2 id="offer-title" data-t="offer.title"></h2>
-      <p class="confirm-desc" data-t="offer.desc"></p>
+      <h2 id="offer-title"></h2>
+      <p class="confirm-desc" id="offer-desc"></p>
       <p class="offer-left" id="offer-left"></p>
       <div class="confirm-actions">
         <button class="btn btn-outline" id="offer-later" type="button" data-t="offer.later"></button>

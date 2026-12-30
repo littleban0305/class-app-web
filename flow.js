@@ -26,13 +26,13 @@ window.Flow = (() => {
       const bad = [...step.querySelectorAll("input, select, textarea")].find((x) => !x.checkValidity() || (x.required && x.type !== "checkbox" && !x.value.trim()));
       if (bad) {
         const name = bad.closest("label") && bad.closest("label").querySelector("span");
-        return [bad.type === "checkbox" ? T.agree : (bad.value.trim() ? T.bad : T.need).replace("{x}", name ? name.textContent.replace(/（.*）/, "") : ""), bad];
+        return [bad.type === "checkbox" ? bad.dataset.need || T.agree : (bad.value.trim() ? T.bad : T.need).replace("{x}", name ? name.textContent.replace(/（.*）/, "") : ""), bad];
       }
       const m = opt.check ? opt.check(step) : ""; return m ? [m, null] : null;
     }
     function stop([text, el]) {
       msg.textContent = text; cur.classList.remove("shake"); void cur.offsetWidth; cur.classList.add("shake");
-      until = performance.now() + 350; if (el) el.focus({ preventScroll: true });
+      until = performance.now() + 350; if (el) { el.focus({ preventScroll: true }); if (cur.scrollHeight > cur.clientHeight + 6) el.scrollIntoView({ block: "center" }); }
     }
     function move(to) {
       const was = at(), dir = list().indexOf(to) >= was ? 1 : -1; if (to === cur) return;

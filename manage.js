@@ -1,4 +1,4 @@
-// 班級管理（#manage?c=班級代碼&t=分頁）v1.0.4
+// 班級管理（#manage?c=班級代碼&t=分頁）v1.0.5
 // 取代原本的 Flutter 教師後台，分階段搬過來。讀寫的資料格式跟大屏 App（class_app）完全一樣：
 // - classes/{班級}：公開資料（大屏看的），寫的時候只 merge 有改的欄位
 // - classes/{班級}/private/state：教師完整資料，一樣只 merge 有改的欄位

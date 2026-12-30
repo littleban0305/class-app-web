@@ -1,4 +1,4 @@
-// 班級軟體網站 v1.0.4
+// 班級軟體網站 v1.0.5
 // 頁面用網址 # 切換（跟 ShareACC 一樣一頁式），Firebase 用 compat 版
 (() => {
   const C = window.CONTENT;
@@ -13,7 +13,7 @@
 
 
   let auth = null, db = null, user = null, isAdmin = false, billing = "month", authReady = false;
-  const NEED_LOGIN = ["report", "plans", "apply", "my", "admin", "profile", "me", "trial", "manage"];
+  const NEED_LOGIN = ["report", "delete", "plans", "apply", "my", "admin", "profile", "me", "trial", "manage"];
   const NEED_PROFILE = ["apply", "my", "me", "trial", "manage"]; // 方案頁可以先逛；按「前往結帳」（申請頁）才要先完善資料 // 這幾頁要先完善資料
   let profile = null; // users/{uid}
   let hasClass = false; // 有申請過（審核中或已開通）才顯示「我的班級」
@@ -55,7 +55,17 @@
   const canTrial = () => !mine.trialApp && !hasClass;
   const fmtLeft = (ms) => { const d = Math.floor(ms / DAY), h = Math.floor((ms % DAY) / 3600000); return d > 0 ? `${d} 天 ${h} 小時` : h > 0 ? `${h} 小時` : "不到 1 小時"; };
   // 首頁兩個按鈕、方案頁最上面的「免費試用」卡片
+  // 首頁的試用時間條：還沒試用看流程；試用中、優惠期間標出今天；已經購買就不顯示
+  function renderDays() {
+    const L = C.timeline, all = 14 + (C.plans.offer.days || 7), i = user ? trialInfo() : null, on = !!(i && i.offer), at = on ? Math.min(all, Math.max(0, all - (i.end - Date.now()) / DAY)) : 0;
+    $("#days").hidden = !!user && !on && !canTrial();
+    $("#days-title").innerHTML = phrase(!on ? C.home.perks[6] : i.trialing ? L.now.replace("{n}", Math.ceil((i.exp - Date.now()) / DAY)) : L.ended.replace("{n}", Math.ceil((i.end - Date.now()) / DAY)));
+    $("#days-row").innerHTML = `<ol>${L.marks.map(([d, t], k) => `<li class="${on && at >= (d === 1 ? 0 : d) ? "past" : ""}" style="--d:${d === 1 ? 0 : d / all};--i:${k}"><b>${esc(L.day.replace("{n}", d))}</b><span>${esc(t)}</span></li>`).join("")}</ol>
+      <div class="tl-bars"><p style="--w:${14 / all}">${esc(L.use)}</p><p style="--w:1">${esc(L.deal)}</p>${on ? `<i style="--d:${at / all}"><span>${esc(L.today)}</span></i>` : ""}</div>`;
+    $("#days-btn").textContent = on ? L.see : C.home.cta2; $("#days-btn").href = on ? "#plans" : "#trial";
+  }
   function renderTrialUI() {
+    renderDays();
     const P = C.plans, K = P.trialCard, H = C.home, card = $("#plans-trial"), info = user ? trialInfo() : null;
     // 首頁：已經有方案（審核中、試用中、已開通）→「管理班級」「個人頁面」；不然「看方案」「免費試用」
     const has = !!user && hasClass, a = $("#home-cta"), b = $("#home-trial");
@@ -121,11 +131,15 @@
       $("#trial-msg").textContent = e.code === "permission-denied" ? C.trial.used : C.admin.failed + e.message;
     } finally { btn.disabled = false; }
   });
-  // 試用結束後登入：跳優惠視窗（每次開網站最多一次；已送出購買申請就不跳）
+  // 試用結束前 3 天內、試用結束後登入：跳提醒視窗（每次開網站最多一次；已送出購買申請就不跳）
   function maybeShowOffer() {
     const i = trialInfo();
-    if (!i || !i.offer || i.trialing || i.buying) return;
+    const O = C.offer, days = i ? Math.ceil((i.exp - Date.now()) / DAY) : 0;
+    if (!i || !i.offer || i.buying || (i.trialing && days > O.soonDays)) return;
+    if (/^#(plans|apply|delete)/.test(pendingHash || location.hash)) return; // 正在看方案、訂購時不要打斷
     try { if (sessionStorage.getItem("offerShown")) return; sessionStorage.setItem("offerShown", "1"); } catch (e) { /* 不能存就照樣跳 */ }
+    $("#offer-title").textContent = i.trialing ? O.soonTitle.replace("{n}", days) : O.title;
+    $("#offer-desc").textContent = i.trialing ? O.soonDesc.replace("{d}", fmtDate(i.exp)) : O.desc;
     $("#offer-left").textContent = C.offer.left.replace("{t}", fmtLeft(i.end - Date.now()));
     $("#offer-modal").hidden = false; document.body.classList.add("lock");
   }
@@ -155,8 +169,7 @@
     // 購買福利：前六項各配一個小場景，最後放「即將推出」
     $("#perks").innerHTML = ART.tiles.map((svg, i) => `<article class="tile t${i + 1}" data-mo><h3>${phrase(C.home.perks[i])}</h3>${svg}</article>`).join("")
       + (!C.soon.show ? "" : `<a class="tile t7" data-mo href="#soon"><h3>${phrase(C.soon.banner)}</h3><b class="btn btn-outline">${esc(C.soon.bannerBtn)}</b>${ART.plane}</a>`);
-    $("#days-title").innerHTML = phrase(C.home.perks[6]);
-    $("#days-row").innerHTML = Array.from({ length: 14 }, (_, i) => `<li style="--i:${i}">${i + 1}</li>`).join("");
+    renderDays();
     $$("[data-art]").forEach((el) => { el.innerHTML = ART.head[el.dataset.art]; });
     $("#terms-box").innerHTML = C.terms.body.map(([t, p]) => `<section><h3>${esc(t)}</h3><p>${esc(p)}</p></section>`).join("");
   }
@@ -245,13 +258,14 @@
     const page = $(`[data-page="${name}"]`) ? name : "home";
     const changed = page !== shown; shown = page;
     $$(".page").forEach((p) => (p.hidden = p.dataset.page !== page));
-    $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.route === page || (page === "profile" && a.dataset.route === "me") || (page === "manage" && a.dataset.route === "my")));
+    $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.route === page || (["profile", "delete"].includes(page) && a.dataset.route === "me") || (page === "manage" && a.dataset.route === "my")));
     const top = () => window.scrollTo({ top: 0, behavior: "instant" });
     top(); if (changed) requestAnimationFrame(() => { top(); requestAnimationFrame(top); }); // 上一頁還在平滑捲動時，再歸零一次
     if (page === "apply") openApply(params);
     if (page === "profile") renderProfile();
     if (page === "me") renderMe();
     if (page === "report") openReport();
+    if (page === "delete") openRemove();
     if (page === "my") renderMy();
     if (page === "admin") renderAdmin();
     if (page === "manage" && window.ClassManage) window.ClassManage.open(params);
@@ -434,7 +448,60 @@
     const kv = (k, v) => `<li><span>${esc(k)}</span><strong>${esc(v || "-")}</strong></li>`;
     $("#me-basic").innerHTML = kv(M.county, p.county) + kv(M.school, p.school) + kv(M.contact, p.contact);
     if (p.subject) $("#me-basic").insertAdjacentHTML("beforeend", `<li><span>${esc(C.me.subjectTitle)}</span><div class="chips">${(p.subjects || []).map((x) => `<span class="chip"><span class="on">${esc(x)}</span></span>`).join("")}</div></li>`);
+    renderRemoval();
   }
+
+  // ---------- 申請刪除（deletions/{uid}，每個帳號同時只有一筆） ----------
+  // 狀態：new 待核准 → approved 等 00:00 刪除 → done；刪帳號會先到 cleared（等管理員移除登入帳號）；rejected 不核准、failed 刪除失敗
+  let removal = null; const REMOVE_OPEN = ["new", "approved", "failed", "cleared"];
+  async function loadRemoval() { const d = await db.collection("deletions").doc(user.uid).get(); removal = d.exists ? d.data() : null; }
+  const myClasses = () => mine.apps.filter((a, i, L) => a.status === "approved" && L.findIndex((x) => x.status === "approved" && x.classId === a.classId) === i);
+  const removeName = (r) => { if (r.scope === "account") return C.remove.account; const a = mine.apps.find((x) => x.classId === r.classId); return a ? `${a.school} ${a.className}` : C.remove.oldClass.replace("{id}", r.classId); };
+  async function renderRemoval() {
+    const box = $("#me-remove"), R = C.remove, uid = user.uid;
+    try { await Promise.all([loadMine(), loadRemoval()]); } catch (e) { box.hidden = true; return; }
+    if (!user || user.uid !== uid) return;
+    const r = removal, open = r && REMOVE_OPEN.includes(r.status); box.hidden = false;
+    box.innerHTML = `<div class="account-heading"><h3>${esc(R.me)}</h3></div>${r ? `<p><b>${esc(R.what.replace("{x}", removeName(r)))}</b></p><p>${esc((R.state[r.status] || "").replace("{d}", fmtDate(toDate(r.createdAt))))}</p>` : `<p>${esc(R.meDesc)}</p>`}
+      ${open ? (r.status === "new" ? `<button type="button" class="btn btn-small btn-outline" id="dl-undo">${esc(R.undo)}</button>` : "") : `<a class="btn btn-small btn-outline" href="#delete">${esc(r ? R.again : R.start)}</a>`}`;
+  }
+  $("#me-remove").addEventListener("click", async (e) => {
+    const b = e.target.closest("#dl-undo"); if (!b || !confirm(C.remove.undoAsk)) return; b.disabled = true;
+    try { await db.collection("deletions").doc(user.uid).delete(); adminData.removals = null; toast(C.remove.undone); } catch (er) { toast(er.message); }
+    renderRemoval();
+  });
+  function drawRemove() {
+    const R = C.remove, v = ($("#dl-what input:checked") || {}).value; if (!v) return;
+    const all = v === "account", list = all ? myClasses() : myClasses().filter((a) => a.classId === v), names = list.map((a) => `${a.school} ${a.className}`);
+    const items = all ? [...(names.length ? names : []), ...R.listAccount.slice(names.length ? 0 : 1)] : R.listClass;
+    $("#dl-list").innerHTML = `<b>${esc(all ? R.willAccount : R.willClass.replace("{c}", names[0] || v))}</b><ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${names.length ? `<p>${esc(R.screen)}</p>` : ""}`;
+    // 方案還有效，或到期後還在下載期限內，才拿得到資料
+    const can = list.filter((a) => { const x = toDate(a.expiresAt); return x && (x > new Date() || ClassExport.windowOf(x, purgeAt)); }), X = C.export;
+    $("#dl-save").hidden = !can.length;
+    $("#dl-save").innerHTML = `<b>${esc(R.save)}</b><p>${esc(R.saveDesc)}</p>${can.map((a) => `<div class="dl-row" data-save="${esc(a.classId)}">${can.length > 1 ? `<strong>${esc(a.className)}</strong>` : ""}<button type="button" class="btn btn-small" data-kind="html"><span>${esc(X.read)}</span></button><button type="button" class="btn btn-small btn-outline" data-kind="json"><span>${esc(X.backup)}</span></button><p class="msg" role="status"></p></div>`).join("")}`;
+  }
+  Flow.make("delete", $("#flow-delete"), { check: (s) => (s.dataset.step === "what" && !$("#dl-what input:checked") ? C.flow.pick : ""), enter: (s) => { if (s.dataset.step === "sure") drawRemove(); } });
+  async function openRemove() {
+    const f = $("#delete-form"), R = C.remove; f.reset(); f.elements.agree.dataset.need = R.needAgree; $("#dl-what").innerHTML = "";
+    const tile = (v, t, s) => `<label class="opt"><input type="radio" name="what" value="${esc(v)}"><span><b>${esc(t)}</b><small>${esc(s)}</small></span></label>`;
+    try {
+      await Promise.all([loadMine(), loadRemoval()]);
+      if (removal && REMOVE_OPEN.includes(removal.status)) { location.hash = "#me"; return; }
+      $("#dl-what").innerHTML = myClasses().map((a) => tile(a.classId, `${a.school} ${a.className}`, R.classDesc)).join("") + tile("account", R.account, R.accountDesc);
+    } catch (e) { $("#delete-msg").textContent = R.fail.replace("{e}", e.message); }
+  }
+  $("#dl-what").addEventListener("change", () => { $("#delete-form").elements.agree.checked = false; });
+  $("#delete-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const f = ev.target, R = C.remove, btn = $("#dl-go"), v = f.elements.what.value; if (!user || !v) return;
+    btn.disabled = true; btn.textContent = R.sending; $("#delete-msg").textContent = "";
+    try {
+      await db.collection("deletions").doc(user.uid).set({ uid: user.uid, email: user.email || "", scope: v === "account" ? "account" : "class", classId: v === "account" ? "" : v, status: "new", createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      adminData.removals = null;
+      Motion.done(R.sent, btn, () => { f.reset(); location.hash = "#me"; });
+    } catch (e) { $("#delete-msg").textContent = R.fail.replace("{e}", e.message); }
+    finally { btn.disabled = false; btn.textContent = R.submit; }
+  });
 
   // ---------- 完善資料（users/{uid}）：可以同時是班導和科任 ----------
   let schoolList = null; // schools.json：{ 縣市: [學校, ...] }
@@ -592,8 +659,8 @@
     finally { btn.disabled = false; btn.textContent = A.submit; }
   });
 
-  $("#my-box").addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-kind]"); if (!b) return;
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-save] [data-kind]"); if (!b) return;
     const box = b.closest("[data-save]"), X = C.export, msg = $(".msg", box), label = $("span", b), app = mine.apps.find((x) => x.classId === box.dataset.save && x.status === "approved"); if (!app) return;
     b.disabled = true; label.textContent = X.busy; msg.textContent = "";
     try { await ClassExport.run(db, app, b.dataset.kind); msg.textContent = X.done; }
@@ -642,29 +709,21 @@
         const buying = g.find((x) => x !== a && x.status === "pending");
         const exp = toDate(a.expiresAt);
         const days = exp ? Math.ceil((exp - Date.now()) / 86400000) : null;
-        const expText = exp ? `${fmtDate(exp)}（${exp < Date.now() ? M.expired : M.daysLeft.replace("{n}", days)}）` : "-";
         const approved = a.status === "approved";
         const isTrial = approved && a.trialActive, save = approved ? ClassExport.windowOf(exp, purgeAt) : null, X = C.export;
         const offer = info && info.offer && info.app.classId === a.classId && !buying;
         const planName = (x) => `${(x.plan || "").toUpperCase()} ${x.billing === "year" ? "年繳" : "月繳"}`;
-        return `<div class="card class-card">
-          <div class="row"><h3 style="margin:0">${esc(a.school)} ${esc(a.className)}</h3><span class="status ${esc(a.status)}">${esc(M.status[a.status] || a.status)}</span></div>
-          <div class="kv">
-            ${approved ? `<div><b>${esc(M.classId)}</b><span>${esc(a.classId)}</span></div>` : ""}
-            ${approved ? `<div><b>${esc(M.joinKey)}</b><span>${esc(a.joinKey || "-")}</span></div>` : ""}
-            <div><b>${esc(M.plan)}</b><span>${isTrial ? `${esc(M.trialNow)}${a.afterPlan ? `<small class="after">${esc(M.after.replace("{plan}", a.afterPlan.toUpperCase()))}</small>` : ""}` : esc((a.plan || "").toUpperCase())}</span></div>
-            ${approved ? `<div><b>${esc(M.expires)}</b><span style="font-size:17px">${esc(expText)}</span></div>` : ""}
-          </div>
-          ${buying ? `<p class="offer-line">${esc(M.buying.replace("{plan}", planName(buying)))}</p>` : ""}
-          ${offer ? `<p class="offer-line">${esc(info.trialing ? C.plans.trialOffer : C.plans.offerLeft.replace("{t}", fmtLeft(info.end - Date.now())))}</p>` : ""}
+        const left = exp && exp > Date.now() ? days : 0;
+        return `<div class="card class-card ${approved ? "" : "simple"}">
+          <div class="cc-top"><div class="cc-name"><p>${esc(a.school)}</p><h3>${esc(a.className)}</h3><span class="status ${esc(a.status)}">${esc(M.status[a.status] || a.status)}</span>
+            ${approved ? `<a class="btn btn-big" href="#manage?c=${encodeURIComponent(a.classId)}">${esc(M.manage)}</a>` : a.status === "rejected" ? `<a class="btn btn-outline" href="#plans">${esc(M.reapply)}</a>` : ""}</div>
+          ${approved ? `<div class="cc-screen"><div class="cc-panel"><p>${esc(M.howto)}</p><dl><div><dt>${esc(M.classId)}</dt><dd>${esc(a.classId)}</dd></div><div><dt>${esc(M.joinKey)}</dt><dd>${esc(a.joinKey || "-")}</dd></div></dl><a href="${esc(window.CLASS_APP_DOWNLOAD_URL)}">${esc(M.download)}</a></div></div>` : ""}</div>
           ${save ? `<section class="save-box" data-save="${esc(a.classId)}"><div><h4>${esc(X.title)}</h4><p><b>${esc(X.left.replace("{d}", fmtDate(save.end)).replace("{n}", save.left))}</b></p>${purgeAt ? `<p>${esc(X.purge)}</p>` : ""}<p>${esc(X.desc)}</p></div>
             <div class="save-btns"><button type="button" class="btn" data-kind="html"><span>${esc(X.read)}</span><small>${esc(X.readHint)}</small></button><button type="button" class="btn btn-outline" data-kind="json"><span>${esc(X.backup)}</span><small>${esc(X.backupHint)}</small></button></div><p class="msg" role="status"></p></section>` : ""}
-          ${approved ? `<p class="muted" style="margin:0">${esc(M.howto)}</p>
-          <div class="row">
-            <a class="btn" href="#manage?c=${encodeURIComponent(a.classId)}">${esc(M.manage)}</a>
-            <a class="btn btn-outline" href="${esc(window.CLASS_APP_DOWNLOAD_URL)}">${esc(M.download)}</a>
-            ${buying ? "" : `<a class="btn ${offer ? "" : "btn-ghost"}" href="#plans">${esc(offer ? M.buyOffer : M.renew)}</a>`}
-          </div>` : a.status === "rejected" ? `<div class="row"><a class="btn btn-outline" href="#plans">${esc(M.reapply)}</a></div>` : ""}
+          <div class="cc-plan ${approved && !left ? "over" : ""}"><div class="cc-plan-name"><b>${isTrial ? esc(M.trialNow) : esc((a.plan || "").toUpperCase())}</b>${isTrial && a.afterPlan ? `<small>${esc(M.after.replace("{plan}", a.afterPlan.toUpperCase()))}</small>` : ""}</div>
+            ${approved ? `<div><b>${esc(left ? M.daysLeft.replace("{n}", left) : M.expired)}</b><small>${esc(M.expires)} ${esc(fmtDate(exp))}</small></div>` : ""}
+            ${buying ? `<p>${esc(M.buying.replace("{plan}", planName(buying)))}</p>` : offer ? `<p>${esc(info.trialing ? C.plans.trialOffer : C.plans.offerLeft.replace("{t}", fmtLeft(info.end - Date.now())))}</p>` : ""}
+            ${approved && !buying ? `<a class="btn btn-outline" href="#plans">${esc(offer ? M.buyOffer : M.renew)}</a>` : ""}</div>
         </div>`;
       }).join("");
     } catch (e) { box.innerHTML = `<div class="card"><p class="msg">讀取失敗：${esc(e.message)}</p></div>`; }
@@ -689,8 +748,13 @@
       const [set, last] = await Promise.all([db.collection("settings").doc("cleanup").get(), db.collection("cleanup").doc("latest").get()]);
       return (adminData.cleanup = { set: set.data() || {}, last: last.exists ? last.data() : null });
     }
+    if (tab === "removals") {
+      const [s] = await Promise.all([db.collection("deletions").get(), loadAdmin("apps")]);
+      adminData.removals = s.docs.map((d) => ({ id: d.id, ...d.data() })); updateBadge(); return adminData.removals;
+    }
     const snap = await db.collection(col).get();
     adminData[tab] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (tab === "classes") adminData.classes = adminData.classes.filter((c) => !c.removed); // 帳號已刪除的班級只留到期日，不用列
     if (tab === "apps" || tab === "reports") updateBadge();
     return adminData[tab];
   }
@@ -698,6 +762,7 @@
     const n = (adminData.apps || []).filter((a) => a.status === "pending").length, b = $("#admin-badge");
     b.textContent = n; b.hidden = !n;
     const r = (adminData.reports || []).filter((x) => x.status === "new").length; $("#report-badge").textContent = r; $("#report-badge").hidden = !r;
+    const x = (adminData.removals || []).filter((y) => ["new", "failed", "cleared"].includes(y.status)).length; $("#removal-badge").textContent = x; $("#removal-badge").hidden = !x;
   }
 
   async function renderAdmin() {
@@ -717,6 +782,7 @@
       await loadAdmin(adminTab);
       if (!adminData.apps) loadAdmin("apps").catch(() => {}); // 申請、回報分頁的數字徽章
       if (C.report.show && !adminData.reports) loadAdmin("reports").catch(() => {});
+      if (!adminData.removals) loadAdmin("removals").catch(() => {});
       drawAdminList();
     } catch (e) { $("#admin-list").innerHTML = `<p class="msg">${esc(A.failed + e.message)}</p>`; }
   }
@@ -762,6 +828,19 @@
           <span class="tenant-sub">${esc(c.school || "")} ${esc(c.className || "")}</span>
           <span class="tenant-info"><span>${esc(fmtDate(toDate(c.expiresAt)))}</span><b>${esc(left)}</b></span></button>`;
       }).join("") + `</div>`;
+    } else if (adminTab === "removals") {
+      const K = A.removals, order = { failed: 0, new: 1, cleared: 2, approved: 3 };
+      const list = (adminData.removals || []).filter((r) => (filter === "all" || (filter === "open" ? r.status in order : r.status === filter)) && match(r.email, r.classId, ...removalClasses(r)))
+        .sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || (toDate(a.createdAt) || 0) - (toDate(b.createdAt) || 0));
+      n = list.length;
+      const btn = (to, t, cls = "btn-outline") => `<button type="button" class="btn btn-small ${cls}" data-removal="${to}">${esc(t)}</button>`;
+      html = `<div class="rp-list">` + list.map((r) => {
+        const names = removalClasses(r), at = toDate(r.createdAt), all = r.scope === "account";
+        return `<article class="rp-item rm-item rm-${esc(r.status)}" data-id="${esc(r.id)}"><header><b>${esc(K.state[r.status] || r.status)}</b><time>${esc(K.sentAt.replace("{d}", fmtDate(at)))}</time></header>
+          <div><p class="rm-what">${esc(all ? K.account : names[0] || r.classId)}</p><p>${esc(r.email || K.gone)}</p>${all && r.status !== "done" && r.status !== "cleared" ? `<p>${esc(names.join("、") || K.none)}</p>` : ""}
+          ${r.status === "new" ? `<p><b>${esc(K.due.replace("{d}", fmtDate(workdays(at || new Date(), 7))))}</b></p>` : K[`${r.status}Hint`] ? `<p>${esc(K[`${r.status}Hint`])}</p>` : ""}</div>
+          <footer>${r.status === "new" ? btn("approved", K.approve, "btn-danger") + btn("rejected", K.reject) : r.status === "failed" ? btn("approved", K.retry, "btn-danger") : r.status === "approved" ? btn("new", K.cancel) : r.status === "cleared" ? `<a class="btn btn-small" href="https://console.firebase.google.com/project/class-app-public/authentication/users" target="_blank" rel="noopener">${esc(K.openAuth)}</a>` + btn("done", K.finish) : ""}</footer></article>`;
+      }).join("") + `</div>`;
     } else if (adminTab === "cleanup") {
       const K = A.cleanup, d = adminData.cleanup || { set: {}, last: null }, on = !!d.set.enabled, last = d.last, at = last && toDate(last.at), label = Object.fromEntries(A.filters.cleanup);
       $("#cleanup-box").innerHTML = `<div class="cl-head ${on ? "on" : ""}"><div><b>${esc(on ? K.on : K.off)}</b><p>${esc(on ? K.onDesc.replace("{d}", fmtDate(toDate(d.set.startAt) || new Date())) : K.offDesc)}</p><p>${esc(at ? K.last.replace("{t}", `${fmtDate(at)} ${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`) : K.never)}</p>${last && last.stopped ? `<p><b>${esc(K.stopped)}</b></p>` : ""}</div>
@@ -800,6 +879,7 @@
   $("#admin-reload").addEventListener("click", async () => { adminData[adminTab] = null; await renderAdmin(); indicator(C.admin.reloaded, "success"); });
   $("#admin-list").addEventListener("click", (e) => {
     const rp = e.target.closest("[data-report]"); if (rp) return markReport(rp);
+    const rm = e.target.closest("[data-removal]"); if (rm) return markRemoval(rm);
     const btn = e.target.closest("[data-act]"); if (btn) return adminAction(btn);
     const card = e.target.closest("[data-class]"); if (card) openClassModal(card.dataset.class);
   });
@@ -813,6 +893,22 @@
       adminData.cleanup = null; await renderAdmin(); indicator(C.admin.saved, "success");
     } catch (er) { indicator(C.admin.failed + er.message, "error"); b.disabled = false; }
   });
+  // 申請刪除的是哪些班級：只看這個帳號自己的申請紀錄
+  const removalClasses = (r) => [...new Set((adminData.apps || []).filter((a) => a.uid === r.id && a.status === "approved" && (r.scope === "account" || a.classId === r.classId)).map((a) => `${a.school} ${a.className}（${a.classId}）`))];
+  // 往後算 n 個工作日（只扣週六、週日）
+  function workdays(from, n) { const d = new Date(from); while (n) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) n--; } return d; }
+  async function markRemoval(btn) {
+    const id = btn.closest(".rp-item").dataset.id, to = btn.dataset.removal, K = C.admin.removals, r = adminData.removals.find((x) => x.id === id), names = removalClasses(r).join("、");
+    if (to === "approved" && !confirm(K.ask.replace("{x}", () => (r.scope === "account" ? K.account + (names ? `：${names}` : "") : names || r.classId)).replace("{e}", () => r.email))) return;
+    btn.disabled = true;
+    try {
+      // 老師可能剛撤回又改成別的內容：和畫面上看到的不一樣就不處理
+      const ref = db.collection("deletions").doc(id), s = await ref.get(), now = s.exists ? s.data() : {};
+      if (now.status !== r.status || now.scope !== r.scope || now.classId !== r.classId) throw new Error(K.changed);
+      const set = to === "done" ? { status: to, email: "" } : { status: to };
+      await ref.update(set); Object.assign(r, set); updateBadge(); drawAdminList(); indicator(C.admin.saved, "success");
+    } catch (e) { indicator(C.admin.failed + e.message, "error"); btn.disabled = false; }
+  }
   async function markReport(btn) {
     btn.disabled = true;
     try {
