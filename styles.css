@@ -1090,3 +1090,27 @@ body:has(:is([data-page="apply"], [data-page="profile"], [data-page="report"]):n
 @media (max-width: 760px) { #flow-report #rp-kinds { grid-template-columns: minmax(0, 1fr); gap: 10px; } #rp-kinds .opt span { min-height: 0; padding-block: 14px; } #rp-kinds .opt small { margin-top: 0; } }
 @media (max-width: 760px) and (max-height: 760px) { #flow-report .fl-art { display: none; } }
 @media (max-width: 760px) and (max-height: 760px) { #rp-kinds .opt small { display: none !important; } #rp-kinds .opt span { padding-block: 16px !important; } #rp-kinds .opt span::after { top: 12px; } #flow-report .fs { gap: 14px; } }
+
+/* ==================== v1.0.2：各種視窗大小、首頁箭頭 ====================
+   --zs／--zf／--ck 由 motion.js 依瀏覽器實際剩下的高度算出來，太矮就整個等比縮小 */
+.stage, body:not(.no-nav) .stage { zoom: var(--zs, 1); min-height: 0; height: calc((100vh - 68px - var(--ck, 0px)) / var(--zs, 1)); height: calc((100svh - 68px - var(--ck, 0px)) / var(--zs, 1)); }
+.flow, body:not(.no-nav) .flow { zoom: var(--zf, 1); min-height: 0; width: calc(100vw / var(--zf, 1)); margin: calc(-36px / var(--zf, 1)) 0 0 calc(50% - 50vw / var(--zf, 1)); height: calc((100vh - 68px) / var(--zf, 1)); height: calc((100svh - 68px) / var(--zf, 1)); --side: max(24px, calc(50vw / var(--zf, 1) - 566px)); }
+@media (max-width: 760px) {
+  .stage { height: calc((100svh - 60px - var(--ck, 0px)) / var(--zs, 1)); } body:not(.no-nav) .stage { height: calc((100svh - 130px - var(--ck, 0px)) / var(--zs, 1)); }
+  .flow, body:not(.no-nav) .flow { margin-top: calc(-24px / var(--zf, 1)); --side: 20px; } .flow { height: calc((100svh - 60px) / var(--zf, 1)); } body:not(.no-nav) .flow { height: calc((100svh - 130px) / var(--zf, 1)); }
+}
+.fs.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 44px), transparent); mask-image: linear-gradient(#000 calc(100% - 44px), transparent); }
+/* 上一個、下一個 */
+.st-dots { justify-items: center; right: 8px; } .st-dots .st-arrow { display: grid; place-items: center; width: 42px; height: 42px; margin: 6px 0; border: 2px solid currentColor; border-radius: 50%; transition: opacity .2s, transform .2s var(--out); } .st-dots .st-arrow::before { display: none; } .st-arrow svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .st-arrow:disabled { opacity: .25; cursor: default; } .st-arrow:not(:disabled):active { transform: scale(.9); }
+@media (hover: hover) { .st-arrow:not(:disabled):hover { transform: scale(1.08); } }
+.tall .st-dots { bottom: 5px; align-items: center; } .tall .st-dots .st-arrow { width: 42px; margin: 0 10px; } .tall .st-arrow svg { transform: rotate(-90deg); }
+/* 視窗不大時，Cookie 改成底部的小卡片，首頁動畫會讓出位置，不會被蓋住 */
+@media (max-height: 800px), (max-width: 1000px) {
+  .cookie { left: 0; right: 0; bottom: 10px; margin: 0 auto; width: max-content; max-width: calc(100vw - 24px); grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 9px 10px 9px 18px; border-radius: 22px; }
+  .cookie svg { width: 34px; } .cookie b { display: none; } .cookie p { margin: 0; font-size: 15px; line-height: 1.45; } .cookie-btns { grid-column: auto; } .cookie-btns .btn { white-space: nowrap; }
+}
+@media (max-width: 760px) { .cookie { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; } .cookie svg { display: none; } .cookie p { font-size: 14px; } .cookie-btns { grid-auto-flow: row; gap: 0; } .cookie-btns a { min-height: 0; padding: 4px 0 0; border: 0; background: none; box-shadow: none; font-size: 13px; text-decoration: underline; } body:not(.no-nav) .cookie { bottom: 78px; } }
+@media (min-width: 761px) and (max-width: 1240px) and (max-height: 620px) { #flow-report #rp-kinds { grid-template-columns: repeat(4, minmax(0, 1fr)); } #rp-kinds .opt span { min-height: 130px; } #rp-kinds .opt b { font-size: 22px; } }
+.story { padding-bottom: var(--ck, 0px); background: var(--band); transition: background .5s; }
+/* 手機橫放 */
+@media (max-height: 420px) and (min-width: 761px) { .st-hero h1 { font-size: 50px; } .st-hero .lead { margin-block: 8px 14px; } }

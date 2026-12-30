@@ -1,4 +1,4 @@
-// 首頁故事（v0.9.99）：滑一次前進一段，不管滑多快，動畫都照時間完整播完
+// 首頁故事（v1.0.2）：滑一次前進一段，不管滑多快，動畫都照時間完整播完
 // 整個畫面就是舞台：同一批 30 個座位從開場飛進教室、被抽中放大、排成簽到格、換上不同風格
 (() => {
   const H = window.CONTENT.home, $ = (s) => document.querySelector(s), q = (s) => [...document.querySelectorAll(s)];
@@ -26,9 +26,10 @@
     <div class="x-tap"></div>`;
   $("#st-caps").innerHTML = H.story.map(([t, d], i) => `<div class="st-cap c${i + 1}"><h2 aria-label="${esc(t)}">${chars(t)}</h2><p>${clause(d)}</p></div>`).join("");
   const lead = hero0.querySelector(".lead"); lead.innerHTML = clause(H.lead);
-  $("#st-dots").innerHTML = H.story.map(([t], i) => `<button type="button" data-i="${i}" aria-label="${esc(t)}"></button>`).join("");
+  const arrow = (d, t) => `<button type="button" class="st-arrow" data-dir="${d}" aria-label="${esc(t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 ${d > 0 ? "9l6 6 6-6" : "15l6-6 6 6"}"/></svg></button>`;
+  $("#st-dots").innerHTML = arrow(-1, H.prev) + H.story.map(([t], i) => `<button type="button" data-i="${i}" aria-label="${esc(t)}"></button>`).join("") + arrow(1, H.next);
   const el = (s) => $("#scene " + s), all = (s) => q("#scene " + s);
-  const stage = $("#stage"), hero = $("#st-hero"), seats = all(".x-seat"), names = all(".x-seat b"), nums = all(".x-seat small"), opts = all(".x-opt"), stars = all(".x-stars svg"), todo = all(".x-todo p"), msg = all(".x-msg i"), caps = q(".st-cap"), dots = q("#st-dots button");
+  const stage = $("#stage"), hero = $("#st-hero"), seats = all(".x-seat"), names = all(".x-seat b"), nums = all(".x-seat small"), opts = all(".x-opt"), stars = all(".x-stars svg"), todo = all(".x-todo p"), msg = all(".x-msg i"), caps = q(".st-cap"), dots = q("#st-dots [data-i]"), arrows = q("#st-dots .st-arrow");
   const letters = caps.map((n) => [...n.querySelectorAll("h2 i")]);
   const E = {}; for (const k of ["panel", "pod", "bar", "sign", "time", "rule", "sum", "vq", "rq", "book", "cover", "send", "now", "white", "msg", "phone", "tap"]) E[k] = el(".x-" + k);
   const prog = el(".x-prog i"), voted = el(".x-vq span"), typed = el(".p-msg span"), pbtn = el(".p-btn"), starBox = el(".x-stars"), todoBox = el(".x-todo");
@@ -53,7 +54,7 @@
   function measure() {
     if (!story.offsetParent) return;
     const W = stage.clientWidth, h = stage.clientHeight, tall = W < h * .95; stage.classList.toggle("tall", tall);
-    const pad = tall ? 18 : Math.max(48, W * .045), foot = tall ? 52 : Math.max(26, h * .05), gap = Math.max(18, h * .035);
+    const pad = tall ? 18 : Math.max(62, W * .045), foot = tall ? 62 : Math.max(26, h * .05), gap = Math.max(18, h * .035);
     const hOf = (i) => caps[i - 1].offsetHeight;
     // 把 30 個座位排進一塊區域，自動挑最大的排法
     const grid = (x, y, w, hh, list) => {
@@ -62,12 +63,12 @@
       return { at: seats.map((_, i) => [x + w / 2 + (i % cols - (cols - 1) / 2) * gx, y + hh / 2 + ((i / cols | 0) - (rows - 1) / 2) * gy, k, 0, 1]), box: [x + w / 2 - gx * cols / 2, y + hh / 2 - gy * rows / 2, gx * cols, gy * rows] };
     };
     // 開場：座位散在標題四周，不碰到字
-    const hw = hero.offsetWidth, hh = hero.offsetHeight, side = (W - hw) / 2 - (tall ? 24 : 68), band = (h - hh) / 2 - (tall ? 60 : 36);
+    const hw = hero.offsetWidth, hh = hero.offsetHeight, side = (W - hw) / 2 - (tall ? 24 : 68), band = (h - hh) / 2 - (tall ? 74 : 36);
     const best = [["s", 3, 5, Math.min(side / 3, h / 5)], ["t", 5, 3, Math.min(W / 5, band / 3)], ["t", 8, 2, Math.min(W / 8, band / 2)]].sort((a, b) => b[3] - a[3])[0], [kind, cols, rows, p] = best;
     const start = seats.map((_, i) => {
       const half = i % 2, j = i >> 1, cx = j % cols, cy = j / cols | 0, w = kind === "s" ? side : W, hh2 = kind === "s" ? h : band, r = (k) => Math.sin(i * 12.9 + k * 7.7);
       const n = Math.min(cols, 15 - cy * cols), x = w / n * (cx + .5) + r(1) * p * .05, y = hh2 / rows * (cy + .5) + r(2) * p * .05;
-      const ox = tall ? 0 : 44, oy = tall ? 42 : 14; return [kind === "s" ? (half ? W - ox - x : ox + x) : ox + x * (W - ox * 2) / W, kind === "t" ? (half ? h - oy - y : oy + y) : y, p * .76 / 140 * (1 + r(3) * .05), r(4) * 9, 1];
+      const ox = tall ? 0 : 56, oy = tall ? 58 : 14; return [kind === "s" ? (half ? W - ox - x : ox + x) : ox + x * (W - ox * 2) / W, kind === "t" ? (half ? h - oy - y : oy + y) : y, p * .74 / 140 * (1 + r(3) * .05), r(4) * 9, 1];
     });
     // 1、2：標題寫在講台上，座位鋪滿教室
     const podTop = tall ? 12 : Math.max(12, h * .025), inner = tall ? 16 : Math.max(16, h * .03), podH = Math.max(hOf(1), hOf(2)) + inner * 2;
@@ -121,7 +122,7 @@
       letters[i].forEach((x, j) => { const v = me ? e(260 + j * 55, 640 + j * 55) : 1; set(x, "opacity", String(cl(v * 2))); set(x, "transform", v === 1 ? "none" : `translateY(${(1 - back(v)) * 70}%)`); });
       set(n.lastElementChild, "opacity", String(me ? out(e(480, 900)) : 1));
     });
-    dots.forEach((d, i) => cls(d, "on", s === i + 1));
+    dots.forEach((d, i) => cls(d, "on", s === i + 1)); arrows.forEach((a, i) => { a.disabled = i ? s === N : s === 0; });
 
     // ---------- 座位 ----------
     const drag = s === 1 ? io(e(1750, 2300)) : 1, give = s === 1 ? io(e(1950, 2350)) : 1, zoom = s === 2 ? io(e(2480, 3080)) : 0;
@@ -199,8 +200,8 @@
     const run = (now) => { c = Math.max(0, now - t0); raf = c < D[s] ? requestAnimationFrame(run) : 0; draw(); };
     raf = requestAnimationFrame(run); c = 0; draw();
   }
-  Motion.swipe({ on: () => story.offsetParent, busy: () => !!raf, end: (dir) => (dir > 0 ? s === N : s === 0), go: (dir) => go(s + dir) });
-  $("#st-dots").addEventListener("click", (e) => { const d = e.target.closest("button"); if (d) { scrollTo({ top: 0 }); go(Number(d.dataset.i) + 1); } });
+  Motion.swipe({ on: () => story.offsetParent, busy: () => !!raf, end: (dir) => (dir > 0 ? s === N : s === 0), go: (dir) => go(s + dir), side: true });
+  $("#st-dots").addEventListener("click", (e) => { const d = e.target.closest("button"); if (d) { scrollTo({ top: 0 }); go(d.dataset.dir ? s + Number(d.dataset.dir) : Number(d.dataset.i) + 1); } });
   addEventListener("hashchange", () => { if ((location.hash || "#home") === "#home") { cancelAnimationFrame(raf); raf = 0; s = 0; prev = -1; c = 1e9; measure(); } });
   // 上方列跟著頁面顏色走，往下捲才變回白色
   const top = () => document.body.classList.toggle("scrolled", scrollY > 8);

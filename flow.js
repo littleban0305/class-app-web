@@ -9,10 +9,13 @@ window.Flow = (() => {
     let cur = list()[0], until = 0, timer = 0;
     form.noValidate = true; prev.setAttribute("aria-label", T.prev); next.querySelector("span").textContent = T.next;
     const at = () => Math.max(0, list().indexOf(cur));
+    // 這一題比畫面高時，下緣淡出，提醒還能往下捲
+    const more = () => cur.classList.toggle("more", cur.scrollTop + cur.clientHeight < cur.scrollHeight - 6);
+    root.querySelectorAll(".fs").forEach((x) => { x.addEventListener("scroll", more, { passive: true }); new ResizeObserver(more).observe(x); });
     function draw() {
       const L = list(); if (!L.includes(cur)) cur = L[0]; const i = L.indexOf(cur), last = i === L.length - 1;
       root.querySelectorAll(".fs").forEach((x) => { const on = x === cur; x.classList.toggle("on", on); x.classList.toggle("past", !on && !!(x.compareDocumentPosition(cur) & 4)); x.inert = !on; });
-      root.dataset.tone = cur.dataset.tone; root.dataset.at = cur.dataset.step; root.classList.toggle("last", last);
+      root.dataset.tone = cur.dataset.tone; root.dataset.at = cur.dataset.step; root.classList.toggle("last", last); requestAnimationFrame(more);
       prev.hidden = !i; next.hidden = last; send.hidden = !(last || (opt.save && opt.save()));
       count.textContent = `${i + 1} / ${L.length}`; count.setAttribute("aria-label", T.count.replace("{n}", i + 1).replace("{t}", L.length));
       if (dots.children.length !== L.length) dots.innerHTML = L.map((x, k) => `<button type="button" data-k="${k}"></button>`).join("");

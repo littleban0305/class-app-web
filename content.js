@@ -1,12 +1,13 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v1.0.1",
+  version: "v1.0.2",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
     titleA: "把班級事務",
     titleB: "放上教室大屏",
     lead: "座位表、簽到、投票和聯絡簿，都在同一個畫面。",
+    prev: "上一個動畫", next: "下一個動畫",
     perksTitle: "主要功能",
     perksBtn: "查看方案",
     perks: ["座位表、選號、投票、聯絡簿", "大屏簽到，自動標記遲到", "雲端儲存，換電腦也能用", "手機和電腦都能管理", "教師評分與即時通知", "軟體自動更新", "新班級免費試用 VIP 14 天"],

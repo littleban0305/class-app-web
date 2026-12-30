@@ -25,10 +25,20 @@ window.Motion = (() => {
     if (t.getAnimations({ subtree: true }).some((a) => a.playState === "running")) return; // 還在演就不打斷
     t.classList.add("again"); void t.offsetWidth; t.classList.remove("again");
   });
+  // 依瀏覽器實際剩下的高度（扣掉分頁列、網址列、書籤列）縮放首頁故事和逐題表單；太矮時整個等比縮小，不會被切掉
+  const root = document.documentElement, probe = document.createElement("i");
+  probe.style.cssText = "position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none"; document.body.append(probe);
+  const fit = () => {
+    const h = probe.offsetHeight, phone = innerWidth <= 760, bars = phone ? (document.body.classList.contains("no-nav") ? 60 : 130) : 68, ck = document.querySelector(".cookie:not(.bye)");
+    const low = ck && (h <= 800 || innerWidth <= 1000) ? ck.offsetHeight + 20 : 0, z = (need, min) => Math.max(min, Math.min(1, need)).toFixed(3);
+    root.style.setProperty("--ck", `${low}px`); root.style.setProperty("--zs", z((h - bars - low) / (phone ? 540 : 500), .55)); root.style.setProperty("--zf", z((h - bars) / (phone ? 560 : 590), phone ? .8 : .55));
+  };
+  new ResizeObserver(fit).observe(probe); addEventListener("resize", fit);
+  new MutationObserver(fit).observe(document.body, { childList: true, attributes: true, attributeFilter: ["class"] }); fit();
   return {
     count,
     // 滑一次走一步（首頁故事、訂購、填資料共用）：on 正在這一頁、busy 動畫中、end(方向) 已經到底、go(方向) 走一步
-    swipe({ on, busy, end, go }) {
+    swipe({ on, busy, end, go, side }) {
       const lock = () => document.body.classList.contains("lock"), here = () => on() && scrollY <= 1 && !lock();
       // 裡面有可以捲的區塊時先捲它，捲到底再滑一次才換
       const inner = (el, dir) => { for (; el && el !== document.body; el = el.parentElement) { if (el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(el).overflowY) && (dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 2 : el.scrollTop > 1)) return true; } return false; };
@@ -51,9 +61,17 @@ window.Motion = (() => {
       addEventListener("touchstart", (e) => { mode = here() && e.touches.length === 1 ? "wait" : ""; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; }, { passive: true });
       addEventListener("touchmove", (e) => {
         if (!mode) return;
-        const d = y0 - e.touches[0].clientY;
+        const d = y0 - e.touches[0].clientY, dx = e.touches[0].clientX - x0;
         if (mode === "wait") {
-          if (!d) return;
+          if (Math.abs(d) < 3 && Math.abs(dx) < 3) return;
+          if (side && Math.abs(dx) > Math.abs(d)) mode = "side"; // 左右滑：往右滑下一個，往左滑上一個
+        }
+        if (mode === "side") {
+          if (e.cancelable) e.preventDefault();
+          if (Math.abs(dx) > 40) { mode = "used"; if (!busy() && !end(Math.sign(dx))) go(Math.sign(dx)); }
+          return;
+        }
+        if (mode === "wait") {
           if (!busy() && (end(Math.sign(d)) || inner(e.target, Math.sign(d)))) { mode = ""; return; }
           mode = "step";
         }
@@ -61,7 +79,7 @@ window.Motion = (() => {
         if (mode === "step" && Math.abs(d) > 28 && Math.abs(d) > Math.abs(x0 - e.touches[0].clientX)) { mode = "used"; if (!busy()) go(Math.sign(d)); }
       }, { passive: false });
       addEventListener("keydown", (e) => {
-        const dir = { ArrowDown: 1, PageDown: 1, " ": e.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1 }[e.key];
+        const dir = { ArrowDown: 1, PageDown: 1, " ": e.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1, ...(side ? { ArrowRight: 1, ArrowLeft: -1 } : {}) }[e.key];
         if (!dir || !here() || e.target.closest("input, textarea, select") || (e.key === " " && e.target.closest("button, a"))) return;
         if (!busy() && end(dir)) return;
         e.preventDefault(); if (!busy() && !e.repeat) go(dir);
