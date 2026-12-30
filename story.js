@@ -54,7 +54,7 @@
   function measure() {
     if (!story.offsetParent) return;
     const W = stage.clientWidth, h = stage.clientHeight, tall = W < h * .95; stage.classList.toggle("tall", tall);
-    const pad = tall ? 18 : Math.max(62, W * .045), foot = tall ? 62 : Math.max(26, h * .05), gap = Math.max(18, h * .035);
+    const side0 = $("#st-dots").offsetWidth + 20, pad = tall ? 18 : Math.max(62, side0, W * .045), foot = tall ? 62 : Math.max(26, h * .05), gap = Math.max(18, h * .035);
     const hOf = (i) => caps[i - 1].offsetHeight;
     // 把 30 個座位排進一塊區域，自動挑最大的排法
     const grid = (x, y, w, hh, list) => {
@@ -63,12 +63,12 @@
       return { at: seats.map((_, i) => [x + w / 2 + (i % cols - (cols - 1) / 2) * gx, y + hh / 2 + ((i / cols | 0) - (rows - 1) / 2) * gy, k, 0, 1]), box: [x + w / 2 - gx * cols / 2, y + hh / 2 - gy * rows / 2, gx * cols, gy * rows] };
     };
     // 開場：座位散在標題四周，不碰到字
-    const hw = hero.offsetWidth, hh = hero.offsetHeight, side = (W - hw) / 2 - (tall ? 24 : 68), band = (h - hh) / 2 - (tall ? 74 : 36);
+    const hw = hero.offsetWidth, hh = hero.offsetHeight, side = (W - hw) / 2 - (tall ? 24 : side0 + 6), band = (h - hh) / 2 - (tall ? 74 : 36);
     const best = [["s", 3, 5, Math.min(side / 3, h / 5)], ["t", 5, 3, Math.min(W / 5, band / 3)], ["t", 8, 2, Math.min(W / 8, band / 2)]].sort((a, b) => b[3] - a[3])[0], [kind, cols, rows, p] = best;
     const start = seats.map((_, i) => {
       const half = i % 2, j = i >> 1, cx = j % cols, cy = j / cols | 0, w = kind === "s" ? side : W, hh2 = kind === "s" ? h : band, r = (k) => Math.sin(i * 12.9 + k * 7.7);
       const n = Math.min(cols, 15 - cy * cols), x = w / n * (cx + .5) + r(1) * p * .05, y = hh2 / rows * (cy + .5) + r(2) * p * .05;
-      const ox = tall ? 0 : 56, oy = tall ? 58 : 14; return [kind === "s" ? (half ? W - ox - x : ox + x) : ox + x * (W - ox * 2) / W, kind === "t" ? (half ? h - oy - y : oy + y) : y, p * .74 / 140 * (1 + r(3) * .05), r(4) * 9, 1];
+      const ox = tall ? 0 : side0 - 6, oy = tall ? 58 : 14; return [kind === "s" ? (half ? W - ox - x : ox + x) : ox + x * (W - ox * 2) / W, kind === "t" ? (half ? h - oy - y : oy + y) : y, p * .74 / 140 * (1 + r(3) * .05), r(4) * 9, 1];
     });
     // 1、2：標題寫在講台上，座位鋪滿教室
     const podTop = tall ? 12 : Math.max(12, h * .025), inner = tall ? 16 : Math.max(16, h * .03), podH = Math.max(hOf(1), hOf(2)) + inner * 2;
@@ -81,6 +81,11 @@
     [rest.slice(0, 15), rest.slice(15)].forEach((list, second) => {
       const bw = tall ? W - pad * 2 : (W - Math.max(cw, E.bar.offsetWidth)) / 2 - pad - Math.min(gap, 22), bh = tall ? (bigH - cw) / 2 - 12 : h - roomY - foot, x0 = tall ? pad : second ? W - pad - bw : pad, y0 = tall ? (second ? roomY + bigH - bh : roomY) : roomY;
       // 一邊 5 個最像原本的座位表，優先用
+      if (tall && Math.min(bw / 8, bh / 2) < 58) { // 手機太小：只留前後各一兩排，名字才看得清楚
+        const [n, m] = [[6, 2], [5, 2], [6, 1], [5, 1]].find(([a, b]) => Math.min(bw / a, bh / b) >= 52) || [5, 1], p = Math.min(bw / n, bh / m, 84), w = Math.min(bw / n, p * 1.2);
+        const show = second ? list.slice(-n * m) : list.slice(0, n * m); list.forEach((i) => { pick[i] = [...room.at[i].slice(0, 4), 0]; });
+        show.forEach((i, k) => { pick[i] = [x0 + bw / 2 + (k % n - (n - 1) / 2) * w, y0 + bh / 2 + ((k / n | 0) - (m - 1) / 2) * p, p * .88 / 140, 0, 1]; }); return;
+      }
       const fit = (k) => Math.min(bw / k, bh / Math.ceil(15 / k)) * (k === 5 && !tall ? 1.3 : 1), cols = (tall ? [5, 8] : [2, 3, 4, 5]).sort((a, b) => fit(b) - fit(a))[0], rows = Math.ceil(15 / cols), p = Math.min(bw / cols, bh / rows), px2 = Math.min(bw / cols, p * 1.16), py = Math.min(bh / rows, p * 1.16);
       list.sort((a, b) => Math.round((room.at[a][1] - room.at[b][1]) / 9) || room.at[a][0] - room.at[b][0]).forEach((i, k) => { const r = k / cols | 0, n = Math.min(cols, list.length - r * cols); pick[i] = [x0 + bw / 2 + (k % cols - (n - 1) / 2) * px2, y0 + bh / 2 + (r - (rows - 1) / 2) * py, p * .88 / 140, 0, 1]; });
     });

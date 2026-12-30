@@ -29,9 +29,10 @@ window.Motion = (() => {
   const root = document.documentElement, probe = document.createElement("i");
   probe.style.cssText = "position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none"; document.body.append(probe);
   const fit = () => {
-    const h = probe.offsetHeight, phone = innerWidth <= 760, bars = phone ? (document.body.classList.contains("no-nav") ? 60 : 130) : 68, ck = document.querySelector(".cookie:not(.bye)");
+    const h = probe.offsetHeight, phone = innerWidth <= 760, flat = phone && h <= 480 && innerWidth > h, nav = document.body.classList.contains("no-nav") ? 0 : flat ? 52 : 70, bars = phone ? 60 + nav : 68, form = flat ? 60 : bars, // 手機橫拿時選單變矮，填資料時收起來
+       ck = document.querySelector(".cookie:not(.bye)");
     const low = ck && (h <= 800 || innerWidth <= 1000) ? ck.offsetHeight + 20 : 0, z = (need, min) => Math.max(min, Math.min(1, need)).toFixed(3);
-    root.style.setProperty("--ck", `${low}px`); root.style.setProperty("--zs", z((h - bars - low) / (phone ? 540 : 500), .55)); root.style.setProperty("--zf", z((h - bars) / (phone ? 560 : 590), phone ? .8 : .55));
+    root.style.setProperty("--ck", `${low}px`); root.style.setProperty("--zs", z((h - bars - low) / (phone ? 540 : 500), .55)); root.style.setProperty("--zf", z((h - form) / (flat ? 400 : phone ? 560 : 590), flat ? .7 : phone ? .8 : .55));
   };
   new ResizeObserver(fit).observe(probe); addEventListener("resize", fit);
   new MutationObserver(fit).observe(document.body, { childList: true, attributes: true, attributeFilter: ["class"] }); fit();

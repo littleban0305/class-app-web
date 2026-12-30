@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v1.0.9",
+  version: "v1.0.10",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -44,7 +44,7 @@ window.CONTENT = {
       nowTag: "試用中", left: "剩 {n} 天", manage: "管理班級",
       endedName: "試用結束", seeOffer: "看年繳優惠"
     },
-    trialOffer: "現在購買享優惠：年繳 8 折、月繳 9 折",
+    trialOffer: "現在購買享優惠：年繳 8 折、月繳 9 折",
     offerLeft: "試用已結束，優惠剩餘 {t}", offerDesc: "年繳 8 折、月繳 9 折（第一期）",
     list: [
       { id: "go", name: "Go", month: 199, year: null, tag: "",

@@ -1159,3 +1159,27 @@ body:has(:is([data-page="apply"], [data-page="profile"], [data-page="report"]):n
 @media (max-width: 760px) { #dl-what .opt b { font-size: 22px; } }
 /* 選號：抽到的座位放大成黃色卡片 */
 .x-seat.won { border-color: #272343; border-width: 2px; } .x-seat.won small { font-weight: 500; }
+/* ==================== v1.0.10：手機版修正 ==================== */
+.toast { width: max-content; } .x-msg > div { max-width: 6.4em; } .tall .x-msg > div { margin-inline: auto; }
+@media (max-width: 1000px) { .cookie-btns:has(a) { grid-template-columns: auto; grid-auto-columns: auto; justify-items: center; } }
+@media (max-width: 760px) {
+  /* iPhone 點到小於 16px 的輸入框會自己放大整頁 */
+  #manage-panel :is(input:not([type=checkbox]):not([type=radio]), select, textarea), .modal :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { font-size: 16px; }
+  .icon-btn, .diary-card .rule-row .icon-btn { width: 42px; height: 42px; } .icon-btn svg { width: 22px; height: 22px; }
+  /* 文字自己一行，按鈕排在下面靠右 */
+  #manage-panel .rule-row { flex-wrap: wrap; justify-content: flex-end; gap: 4px 10px; padding-block: 12px; } #manage-panel .rule-row > .grow { flex: 1 1 calc(100% - 64px); min-width: 0; overflow-wrap: anywhere; } #manage-panel .rule-row > .muted { white-space: nowrap; }
+  /* 座位：六排一次看完 */
+  .card:has(> .seat-board) { padding-inline: 14px; } .seat-board { gap: 4px; padding: 8px 6px; border-radius: 20px; justify-content: safe center; } .seat-col { flex: 1 1 0; min-width: 43px; gap: 5px; } .seat-cell { height: 64px; padding: 4px 0; border-radius: 16px; gap: 0; } .seat-cell small { font-size: 15px; } .seat-cell b { font-size: clamp(12.5px, 3.5vw, 17px); }
+  .plan-card .checks li { word-break: keep-all; overflow-wrap: anywhere; } .plan-card.trial .checks li { max-width: none; text-wrap: wrap; } .plan-card.mo.in .checks li { transition-delay: calc(.15s + var(--k) * .07s); } .plan-card.mo.in .checks li::before { transition-delay: calc(.2s + var(--k) * .07s); }
+}
+/* 手機橫著拿：上下都很矮，首頁縮小後字要補大，填資料時收起下方選單 */
+@media (max-height: 480px) and (orientation: landscape) {
+  .stage:not(.tall) .st-cap p, .stage:not(.tall) .x-sign, .stage:not(.tall) .x-q { font-size: 25px; } .stage:not(.tall) .st-hero .lead { font-size: 25px; } .stage:not(.tall) .x-bar { font-size: 24px; } .x-send { font-size: 26px; } .x-go { font-size: 25px; }
+  .stage .hero-actions .btn { min-height: 74px; padding: 0 34px; border-radius: 26px; font-size: 26px; }
+  .st-dots .st-arrow { width: 70px; height: 70px; border-width: 3px; } .st-dots .st-arrow svg { width: 38px; height: 38px; } .st-dots button:not(.st-arrow) { height: 24px; }
+  .hd { min-height: 170px; }
+}
+@media (max-width: 760px) and (max-height: 480px) and (orientation: landscape) {
+  body:has(.page:not([hidden]) > .flow) .nav { display: none; } body:not(.no-nav) .flow { height: calc((100svh - 60px) / var(--zf, 1)); }
+  .nav { height: 52px; } .nav a { flex-direction: row; gap: 7px; height: 42px; margin: 5px 4px; border-radius: 14px; } body:not(.no-nav) .stage { height: calc((100svh - 112px - var(--ck, 0px)) / var(--zs, 1)); } .toast { bottom: 64px; }
+}
