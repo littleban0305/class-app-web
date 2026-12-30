@@ -61,10 +61,10 @@ window.Motion = (() => {
       addEventListener("touchstart", (e) => { mode = here() && e.touches.length === 1 ? "wait" : ""; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; }, { passive: true });
       addEventListener("touchmove", (e) => {
         if (!mode) return;
-        const d = y0 - e.touches[0].clientY, dx = e.touches[0].clientX - x0;
+        const d = y0 - e.touches[0].clientY, dx = x0 - e.touches[0].clientX;
         if (mode === "wait") {
           if (Math.abs(d) < 3 && Math.abs(dx) < 3) return;
-          if (side && Math.abs(dx) > Math.abs(d)) mode = "side"; // 左右滑：往右滑下一個，往左滑上一個
+          if (side && Math.abs(dx) > Math.abs(d)) mode = "side"; // 左右滑：往左滑下一個，往右滑上一個
         }
         if (mode === "side") {
           if (e.cancelable) e.preventDefault();
