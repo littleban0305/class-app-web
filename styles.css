@@ -1183,3 +1183,11 @@ body:has(:is([data-page="apply"], [data-page="profile"], [data-page="report"]):n
   body:has(.page:not([hidden]) > .flow) .nav { display: none; } body:not(.no-nav) .flow { height: calc((100svh - 60px) / var(--zf, 1)); }
   .nav { height: 52px; } .nav a { flex-direction: row; gap: 7px; height: 42px; margin: 5px 4px; border-radius: 14px; } body:not(.no-nav) .stage { height: calc((100svh - 112px - var(--ck, 0px)) / var(--zs, 1)); } .toast { bottom: 64px; }
 }
+/* 手機首頁：直接列出三個方案，「查看方案」移到最下面 */
+@media (max-width: 760px) {
+  .band-ink { display: flex; flex-direction: column; } .band-ink .band-row { display: contents; } .band-ink .band-row h2 { color: #fff; text-align: center; } .band-ink .band-row .btn { order: 2; margin-top: 18px; background: none; border: 1.5px solid #fff; box-shadow: none; color: #fff; }
+  .home-plans { order: 1; display: grid; gap: 24px; padding: 32px 0 0; } .home-plans .plan-tag { left: 18px; right: auto; top: -15px; }
+  .home-plans .plan-inner, .home-plans .plan-card.go .plan-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; align-items: center; padding: 24px 20px 20px; border-radius: 26px; }
+  .home-plans .plan-name { font-size: 22px; } .home-plans .plan-price { grid-column: 1; font-size: 34px; } .home-plans .plan-inner > .btn { grid-column: 2; grid-row: 1 / 3; min-height: 50px; margin: 0; padding: 0 18px; font-size: 16px; } .home-plans hr { display: none; }
+  .home-plans .checks { grid-column: 1 / -1; display: block; margin: 8px 0 0; font-size: 15px; line-height: 1.6; } .home-plans .checks li { display: inline; padding: 0; opacity: 1 !important; } .home-plans .checks li::before { display: none; } .home-plans .checks li:not(:last-child)::after { content: "、"; }
+}
