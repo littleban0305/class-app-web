@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v0.9.99",
+  version: "v1.0.0",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -297,9 +297,15 @@ window.CONTENT = {
   footer: "製作人 張以樂",
   // v0.9.91：頁尾快速跳頁
   footLinks: [
-    ["首頁", "#home"], ["方案", "#plans"], ["我的班級", "#my"], ["支持開發", "#support"],
-    ["即將推出", "#soon"], ["服務條款", "#terms"]
+    ["網站", [["首頁", "#home"], ["方案", "#plans"], ["我的班級", "#my"], ["支持開發", "#support"], ["即將推出", "#soon"]]],
+    ["說明", [["服務條款", "#terms"]]]
   ],
+  // 第一次進網站時左下角的小卡片；按「同意」後就不再出現
+  cookie: {
+    title: "Cookie 使用說明",
+    text: "這個網站會在瀏覽器儲存登入狀態和必要設定，沒有廣告或流量追蹤。",
+    ok: "同意", more: "查看說明"
+  },
   // v0.9.91：支持開發（抖內）。url 填好收款頁網址（綠界贊助頁、Buy Me a Coffee 等）按鈕才會打開
   support: {
     title: "支持開發",

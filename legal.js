@@ -32,6 +32,7 @@
       ["Cookie 是什麼", "Cookie 是網站存在瀏覽器裡的小型資料，常用來記住登入狀態或設定。瀏覽器的儲存空間也有類似用途，這裡一起說明。"],
       ["登入狀態", "登入後，Firebase 會在瀏覽器的儲存空間記住你的登入狀態，下次開啟不用重新登入。登出後就會清除。"],
       ["優惠提醒", "試用優惠的提醒視窗出現過之後，會記錄在這個分頁，避免重複跳出。關閉分頁就會清除。"],
+      ["同意紀錄", "按下 Cookie 小卡片的「同意」後，會在瀏覽器記住你已經同意，下次不再顯示。清除網站資料後會重新顯示。"],
       ["Google 登入", "使用 Google 帳號登入時，會開啟 Google 的登入視窗。Google 可能會在該視窗使用自己的 Cookie，並適用 Google 的隱私權政策。"],
       ["字型與程式", "網站從 Google 載入字型和 Firebase 程式。載入時，Google 會收到你的 IP 位址和瀏覽器資訊。"],
       ["廣告與追蹤", "網站沒有使用廣告或流量分析的 Cookie。之後如果加入，會先更新這份說明。"],
@@ -69,5 +70,5 @@
     old.before(el);
   }
   old.remove(); const box = document.createElement("div"); box.id = "terms-box"; box.hidden = true; document.body.append(box); // app.js 會寫入舊條款，這裡接住就好
-  C.footLinks.push(["隱私權政策", "#privacy"], ["Cookie 說明", "#cookies"], ["常見問答", "#faq"]);
+  C.footLinks[1][1] = [["常見問答", "#faq"], ["服務條款", "#terms"], ["隱私權政策", "#privacy"], ["Cookie 說明", "#cookies"]];
 })();

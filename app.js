@@ -1,4 +1,4 @@
-// 班級軟體網站 v0.9.99
+// 班級軟體網站 v1.0.0
 // 頁面用網址 # 切換（跟 ShareACC 一樣一頁式），Firebase 用 compat 版
 (() => {
   const C = window.CONTENT;
@@ -140,7 +140,7 @@
     $$("[data-t]").forEach((el) => { const v = get(el.dataset.t); if (typeof v === "string") el.textContent = v; });
     $("#ver").textContent = C.version;
     // v0.9.91：頁尾快速跳頁、支持開發、即將推出
-    $("#foot-links").innerHTML = C.footLinks.filter(([, h]) => h !== "#soon" || C.soon.show).map(([t, href]) => `<a href="${esc(href)}">${esc(t)}</a>`).join("");
+    $("#foot-links").innerHTML = C.footLinks.map(([g, links]) => `<div><b>${esc(g)}</b>${links.filter(([, h]) => h !== "#soon" || C.soon.show).map(([t, href]) => `<a href="${esc(href)}">${esc(t)}</a>`).join("")}</div>`).join("");
     $("#support-uses").innerHTML = C.support.uses.map((t) => `<li>${esc(t)}</li>`).join("");
     const sb = $("#support-btn");
     if (C.support.url) sb.href = C.support.url;
@@ -158,6 +158,16 @@
   }
 
 
+
+  // ---------- Cookie 小卡片 ----------
+  (() => {
+    const K = C.cookie; try { if (localStorage.getItem("cookieOk")) return; } catch (e) { /* 不能存就每次都顯示 */ }
+    const el = document.createElement("aside"); el.className = "cookie"; el.setAttribute("aria-label", K.title);
+    el.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M33 5a27 27 0 1 0 26 29 9 9 0 0 1-11-8 9 9 0 0 1-10-9 8 8 0 0 1-5-12z" fill="#ffd803" stroke="#272343" stroke-width="3" stroke-linejoin="round"/><g fill="#272343"><circle cx="24" cy="23" r="3.500"/><circle cx="20" cy="38" r="3.500"/><circle cx="35" cy="34" r="3"/><circle cx="34" cy="48" r="3.500"/><circle cx="48" cy="42" r="2.500"/></g></svg>
+      <div><b>${esc(K.title)}</b><p>${esc(K.text)}</p></div><div class="cookie-btns"><button type="button" class="btn btn-small">${esc(K.ok)}</button>${$('[data-page="cookies"]') ? `<a class="btn btn-small btn-outline" href="#cookies">${esc(K.more)}</a>` : ""}</div>`;
+    document.body.append(el);
+    el.querySelector("button").addEventListener("click", () => { try { localStorage.setItem("cookieOk", "1"); } catch (e) { /* 只關掉這一次 */ } el.classList.add("bye"); setTimeout(() => el.remove(), 350); });
+  })();
 
   // ---------- 方案卡片 ----------
   function renderPlans() {
