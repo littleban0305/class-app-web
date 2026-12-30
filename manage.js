@@ -271,7 +271,6 @@
       <div>
         <div class="manage-head"><h2 class="manage-title" style="margin:0">${esc(M.tabs[tab])}</h2><a class="btn btn-small btn-outline" href="#my">${esc(M.back)}</a></div>
         <div id="manage-panel"></div>
-        <p class="muted small manage-old">${esc(M.oldHint)}<a href="${esc(window.CLASS_APP_MANAGE_URL)}" target="_blank" rel="noopener">${esc(C.my.oldManage)}</a></p>
       </div></div>`;
     $$("[data-manage-tab]").forEach((b) => b.addEventListener("click", () => {
       const was = $(".side-tab.active", box()).getBoundingClientRect();

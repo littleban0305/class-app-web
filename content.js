@@ -160,7 +160,7 @@ window.CONTENT = {
     expired: "已到期", daysLeft: "還有 {n} 天",
     trialNow: "VIP 試用中", after: "之後是 {plan}",
     buying: "購買申請審核中：{plan}", buyOffer: "用優惠價購買",
-    manage: "進入班級管理", download: "下載大屏軟體", oldManage: "舊版教師後台",
+    manage: "進入班級管理", download: "下載大屏軟體",
     howto: "第一次開啟大屏時，輸入這兩組代碼",
     reapply: "重新申請", renew: "續約或升級"
   },
@@ -227,7 +227,6 @@ window.CONTENT = {
     notFound: "找不到這個班級，或還沒開通",
     joinFail: "連不上班級資料：{e}",
     expired: "方案已到期，續約後才能管理班級",
-    oldHint: "部分功能仍在舊版教師後台：",
     tabs: { roster: "名單", seats: "座位", attendance: "簽到", schedule: "課表", time: "時間", diary: "聯絡簿", vote: "投票", rating: "評分", materials: "教材", chat: "詢問", settings: "設定", appearance: "外觀" },
     groups: { people: "同學", lesson: "上課", interact: "互動", system: "大屏" },
     close: "關閉", cancel: "取消", save: "儲存",
