@@ -965,3 +965,40 @@ main { padding-bottom: 64px; } .card { padding: 22px 20px; } .hd { margin-top: -
 @media (max-width: 760px) { #ap-plans .opt span { padding: 14px 8px; } #ap-plans .opt small { font-size: 13px; white-space: nowrap; letter-spacing: -.02em; } .diary-card .rule-row { gap: 2px; } .diary-card .rule-row .icon-btn { width: 32px; } .diary-card .btn-small { padding: 0 12px; } }
 /* 平板：展示牆剛好排滿、首頁方案卡照樣三張並排 */
 @media (min-width: 761px) and (max-width: 1000px) { .t2, .t3 { grid-column: span 6; } .t4, .t5, .t6 { grid-column: span 4; } .t4 h3, .t5 h3, .t6 h3 { font-size: 18px; } .t2, .t3, .t4, .t5, .t6 { min-height: 0; gap: 22px; } .t4, .t5, .t6 { padding-inline: 20px; } .home-plans { display: grid; } .home-plans .plan-inner { padding-inline: 18px; } }
+
+/* ===== v0.9.97：不黏、不切、兩邊都有東西 ===== */
+/* 故事：彈窗後面柔焦，不會看到切一半的字；手機的大屏跟著內容改比例 */
+.u-dim { inset: -460px; background: rgba(39,35,67,.46); } .ui > :has(~ .u-dim) { transition: filter .3s; } .ui.soft > :has(~ .u-dim) { filter: blur(11px); }
+.st-cap p { margin-top: 8px; text-wrap: balance; } .support-card p { text-wrap: pretty; }
+@media (max-width: 760px) {
+  .screen { transition: aspect-ratio .5s var(--out); } .device { transition: translate .5s var(--out); }
+  .stage:is([data-s="3"], [data-s="5"]) .screen { aspect-ratio: 3 / 2; } .stage:is([data-s="4"], [data-s="6"], [data-s="7"], [data-s="8"]) .screen { aspect-ratio: 16 / 9; }
+  .stage:is([data-s="3"], [data-s="5"]) .device { translate: 0 84px; } .stage:is([data-s="4"], [data-s="6"], [data-s="7"], [data-s="8"]) .device { translate: 0 104px; } .stage[data-s="8"] .device { translate: 0 60px; } .stage[data-s="8"] .phone { translate: 6px 108px; }
+}
+/* 展示牆 */
+.tile { min-height: 0; gap: 26px; } .t1 { padding-top: 32px; } .t2 .art, .t3 .art { margin-bottom: 30px; } .t5 .art { margin-bottom: 20px; } .t6 .art { margin-bottom: 14px; }
+.t7 { min-height: 124px; } .t7 .art { width: 156px; bottom: auto; top: 50%; translate: 0 -50%; margin: 0; right: 32px; }
+/* 頁尾：左邊名稱、右邊連結 */
+@media (min-width: 761px) { .footer { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 24px; } .foot-links { justify-content: flex-end; } .foot-meta { grid-column: 1 / -1; } }
+/* 條款：左標題、右內容 */
+#terms-box { max-width: none; padding-block: clamp(12px, 2vw, 24px); } #terms-box section { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 8px 40px; padding: 24px 0; border-bottom: 1px solid var(--line); } #terms-box section:last-child { border: 0; } #terms-box h3 { margin: 0; font-size: 20px; line-height: 1.6; } #terms-box p { padding: 0; border: 0; max-width: 44em; }
+@media (max-width: 760px) { #terms-box section { grid-template-columns: minmax(0, 1fr); padding: 20px 0; } }
+/* 個人頁、填資料 */
+.kv-list li:has(.chips) { align-items: center; } .kv-list li > span:first-child { flex: none; } .kv-list .chips { justify-content: flex-end; margin: 0; } .account-main { display: grid; } .account-main > .card { height: 100%; }
+@media (min-width: 761px) { .pf-shell { grid-template-columns: 300px minmax(0, 1fr); gap: 40px; } }
+.admin-heading .hd-art { bottom: -6px; }
+/* 班級管理 */
+.manage-side { display: flex; flex-direction: column; gap: 14px; } .manage-class { margin-bottom: 0; } .manage-class small { display: block; margin-top: 2px; } .side-group { margin: 0; } .side-group > p { margin: 0 12px 4px; }
+#manage-panel .card h3 { margin: 0 0 14px; line-height: 1.35; } #manage-panel .card h3 + p.muted { margin: -6px 0 18px; } #manage-panel .form { max-width: none; } #manage-panel input[type="range"] { width: 100%; max-width: none; min-height: 0; height: 28px; margin: 6px 0; }
+#manage-panel .muted.center { max-width: none; } #manage-panel .rule-row { gap: 12px; } #manage-panel .card:not(.diary-card) .rule-row:is(:last-child, :has(+ .btn)) { border-bottom: 0; }
+#manage-panel .chips:has(.pill) { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; } #manage-panel .chips .pill { padding: 12px 16px; border-radius: 14px; }
+.rate-cards { display: flex; flex-wrap: wrap; } .rate-card { flex: 1 1 130px; } .rate-card.main { flex: 2 1 240px; }
+#rate-form > .row:first-child { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; } #rate-form > .row:first-child :is(select, input) { width: 100%; } #rate-form .check { margin: 0; padding: 9px 16px 9px 12px; border: 1.5px solid #cfcddd; border-radius: 14px; font-size: 16px; } #rate-form .check:has(:checked) { background: #fff6bf; border-color: var(--text); } #rate-form > .btn { justify-self: start; }
+.style-grid { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); } .style-pick { align-content: start; justify-content: stretch; } .style-sw { width: 100%; } .style-pick > * { margin-top: 0; }
+.bg-preview { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; height: auto; aspect-ratio: 2.4; padding: 20px; } .panel-sample { position: relative; inset: auto; width: auto; align-content: center; gap: 12px; padding: 16px; } .ps-seats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; width: 100%; } .ps-seats i { aspect-ratio: 1.15; border-radius: 28%; border: 1.5px solid var(--text); background: #dcebff; } .ps-seats i:nth-child(even) { background: #ffe1ec; }
+.bg-side { display: grid; align-content: center; justify-items: center; gap: 8px; } .bg-side b { font-size: clamp(32px, 5vw, 60px); font-weight: 300; line-height: 1.1; } .bg-side span { font-size: clamp(18px, 2.2vw, 26px); } .bg-side i { margin-top: 8px; padding: 10px 28px; border: 1.5px solid var(--text); border-radius: 14px; background: var(--accent); font-style: normal; font-weight: 700; white-space: nowrap; }
+.chat-rows { height: auto; min-height: 240px; max-height: min(52vh, 460px); }
+.diary-card::before { background-position: 0 0; background-repeat: round no-repeat, repeat; }
+.manage-grid { display: grid; columns: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; } .manage-grid > .card { margin: 0; } .manage-grid > .card:has(textarea) { grid-column: 1 / -1; order: 9; }
+@media (min-width: 1001px) { #manage-panel .card:has(> #mat-delay) { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: 40px; align-items: center; } #mat-delay { grid-column: 2; grid-row: 1 / 3; } .card:has(> #mat-delay) > p { margin-bottom: 0 !important; } }
+@media (max-width: 760px) { .manage-grid, #rate-form > .row:first-child { grid-template-columns: minmax(0, 1fr); } .manage-side { display: block; } .manage-class { margin-bottom: 14px; } .bg-preview { aspect-ratio: auto; gap: 12px; padding: 12px; } .panel-sample { padding: 12px 10px; } .ps-seats { gap: 4px; } .ps-seats i { border-width: 1px; } .bg-side i { padding: 8px 16px; } .chat-rows { min-height: 200px; } .t7 { min-height: 0; } .t7 .art { width: 120px; top: auto; translate: none; bottom: 18px; right: 18px; } }

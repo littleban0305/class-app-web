@@ -1,4 +1,4 @@
-// 班級軟體網站 v0.9.96
+// 班級軟體網站 v0.9.97
 // 頁面用網址 # 切換（跟 ShareACC 一樣一頁式），Firebase 用 compat 版
 (() => {
   const C = window.CONTENT;
@@ -154,7 +154,7 @@
     $("#days-title").innerHTML = phrase(C.home.perks[6]);
     $("#days-row").innerHTML = Array.from({ length: 14 }, (_, i) => `<li style="--i:${i}">${i + 1}</li>`).join("");
     $$("[data-art]").forEach((el) => { el.innerHTML = ART.head[el.dataset.art]; });
-    $("#terms-box").innerHTML = C.terms.body.map((p) => `<p>${esc(p)}</p>`).join("");
+    $("#terms-box").innerHTML = C.terms.body.map(([t, p]) => `<section><h3>${esc(t)}</h3><p>${esc(p)}</p></section>`).join("");
   }
 
 
@@ -415,8 +415,7 @@
     $("#me-email").textContent = user.email || "";
     const kv = (k, v) => `<li><span>${esc(k)}</span><strong>${esc(v || "-")}</strong></li>`;
     $("#me-basic").innerHTML = kv(M.county, p.county) + kv(M.school, p.school) + kv(M.contact, p.contact);
-    $("#me-subject-card").hidden = !p.subject;
-    $("#me-subjects").innerHTML = (p.subjects || []).map((x) => `<span class="chip"><span class="on">${esc(x)}</span></span>`).join("");
+    if (p.subject) $("#me-basic").insertAdjacentHTML("beforeend", `<li><span>${esc(C.me.subjectTitle)}</span><div class="chips">${(p.subjects || []).map((x) => `<span class="chip"><span class="on">${esc(x)}</span></span>`).join("")}</div></li>`);
   }
 
   // ---------- 完善資料（users/{uid}）：可以同時是班導和科任 ----------

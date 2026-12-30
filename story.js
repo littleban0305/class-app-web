@@ -1,4 +1,4 @@
-// 首頁故事（v0.9.95）：滑一次前進一段，不管滑多快，動畫都照時間完整播完
+// 首頁故事（v0.9.97）：滑一次前進一段，不管滑多快，動畫都照時間完整播完
 // 螢幕裡是照大屏軟體 1.5.0 的真實畫面重畫的（座標就是 1920×1080 的原尺寸，動作速度也照程式裡的數字）
 (() => {
   const H = window.CONTENT.home, $ = (s) => document.querySelector(s), q = (s) => [...document.querySelectorAll(s)];
@@ -125,7 +125,7 @@
     const f = s === 8 ? e(1800, 2450) : 0; set(plane, "opacity", f > 0 && f < 1 ? "1" : "0");
     set(plane, "transform", `translate(${-f * device.offsetWidth * .4}px, ${-Math.sin(f * Math.PI * .8) * device.offsetHeight * .75}px) rotate(${-f * 80}deg)`);
     const v8 = s === 8 ? e(2450, 2710) : prev === 8 ? bye : 0; set(E.notice, "opacity", String(v8)); set(E.notice, "transform", `scale(${.94 + .06 * back(v8)})`);
-    set(E.dim, "opacity", String(Math.max(p2, v3, v4, v5, v6, v8)));
+    const veil = Math.max(p2, v3, v4, v5, v6, v8); set(E.dim, "opacity", String(veil)); cls(ui, "soft", veil > .02);
     // 手指按下去的圈圈
     const TAP = { 2: [[430, 1216, 835], [1330, 689, 998]], 3: Array.from({ length: 8 }, (_, k) => [700 + k * 250, 707 + (k + 14) % 4 * 268, 222 + ((k + 14) / 4 | 0) * 101]), 4: [[430, 1372, 835], ...Array.from({ length: 7 }, (_, k) => [1000 + k * 170, 920 + [0, 1, 0, 0, 2, 0, 1][k] * 206, 805])], 5: [[400, 1529, 835], [1940, 1500, 137]], 6: [...Array.from({ length: 5 }, (_, i) => [800 + i * 150, 760 + i * 100, 536]), [2150, 960, 682]] }[s] || [];
     const tp = TAP.filter(([a]) => c >= a - 60 && c < a + 320).pop();

@@ -1,4 +1,4 @@
-// 班級管理（#manage?c=班級代碼&t=分頁）v0.9.93
+// 班級管理（#manage?c=班級代碼&t=分頁）v0.9.97
 // 取代原本的 Flutter 教師後台，分階段搬過來。讀寫的資料格式跟大屏 App（class_app）完全一樣：
 // - classes/{班級}：公開資料（大屏看的），寫的時候只 merge 有改的欄位
 // - classes/{班級}/private/state：教師完整資料，一樣只 merge 有改的欄位
@@ -952,7 +952,7 @@
         <h3>${esc(V.title)}</h3>
         <form class="form" id="display-form">
           <label class="check"><input type="checkbox" name="dark" ${look.darkMode ? "checked" : ""}>${esc(V.dark)}</label>
-          <label>${esc(V.diary)}：<b id="diary-v">${scale}%</b>
+          <label><span>${esc(V.diary)}：<b id="diary-v">${scale}%</b></span>
             <input type="range" name="diary" min="50" max="150" step="5" value="${scale}">
             <span class="muted small" id="diary-rows">${esc(fmt(V.diaryHint, { n: rowsOf(scale) }))}</span>
           </label>
@@ -995,7 +995,8 @@
       ${isPro() ? "" : proLock()}
       <p class="muted small">${esc(L.desc)}</p>
       <div class="bg-preview" id="bg-preview" ${bg ? `style="background-image:url(data:image/jpeg;base64,${bg})"` : ""}>
-        <div class="panel-sample" id="panel-sample">${esc(L.sample)}</div>
+        <div class="panel-sample" id="panel-sample"><b>${esc(L.sample)}</b><span class="ps-seats">${"<i></i>".repeat(18)}</span></div>
+        <div class="bg-side" aria-hidden="true"><b>09:00</b><span>${esc(L.lesson)}</span><i>${esc(L.go)}</i></div>
       </div>
       <div class="row" style="margin-top:14px">
         <button class="btn" type="button" id="bg-pick">${esc(L.pick)}</button>
@@ -1004,7 +1005,7 @@
       </div>
       <p class="muted small" id="bg-msg"></p>
       <form class="form" style="margin-top:18px">
-        <label>${esc(L.opacity)}：<b id="op-v">${Math.round(op * 100)}%</b>
+        <label><span>${esc(L.opacity)}：<b id="op-v">${Math.round(op * 100)}%</b></span>
           <input type="range" id="op" min="0" max="100" step="5" value="${Math.round(op * 100)}">
           <span class="muted small">${esc(L.opacityHint)}</span>
         </label>
