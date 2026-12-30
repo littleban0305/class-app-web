@@ -9,6 +9,7 @@ rules_version = '2';
 // - admins/{uid}：管理員名單（只能在 Firebase Console 手動新增）
 // - applications/{id}：官網的方案申請；老師只能看、只能新增自己的；審核只有管理員能做
 // - users/{uid}：老師的完善資料（身分可以同時是班導和科任）；只有本人能讀寫
+// - reports/{id}：官網「回報問題」的內容；只有管理員能看
 // - settings/chatbot：官網小幫手「小班」的設定；大家能讀，只有管理員能改
 // - 自助試用（v0.9.82）：班導按「免費試用 VIP 14 天」，同一個 batch 寫 applications/trial_{uid}、plans、classSecrets，
 //   不用審核；trial_{uid} 只能建立一次，所以每個帳號只能試用一次
@@ -137,6 +138,25 @@ service cloud.firestore {
         && request.resource.data.joinKey == getAfter(secretPath(request.resource.data.classId)).data.joinKey);
       // 審核（開通、不通過）只有管理員能做
       allow update, delete: if isAdmin();
+    }
+
+    // 回報問題（官網 #report）：有 Email 的帳號可以新增自己的回報；只有管理員能看、能改處理狀態
+    match /reports/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'kind', 'text', 'reply', 'version', 'device', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.kind in ['bug', 'idea', 'account', 'other']
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+        && request.resource.data.reply is string && request.resource.data.reply.size() > 0 && request.resource.data.reply.size() <= 100
+        && request.resource.data.version is string && request.resource.data.version.size() <= 20
+        && request.resource.data.device is string && request.resource.data.device.size() <= 300
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['new', 'done'];
     }
 
     match /classes/{classId} {

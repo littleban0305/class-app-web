@@ -1078,4 +1078,15 @@ body:has(:is([data-page="privacy"], [data-page="cookies"]):not([hidden])) { --ba
 body.lock .cookie { visibility: hidden; }
 @media (max-width: 760px) { .cookie { left: 16px; bottom: 16px; padding: 16px; border-radius: 22px; } body:not(.no-nav) .cookie { bottom: 86px; } }
 /* 訂購、填寫資料時先收起來，免得擋到下面的「下一題」 */
-body:has(:is([data-page="apply"], [data-page="profile"]):not([hidden])) .cookie { display: none; }
+body:has(:is([data-page="apply"], [data-page="profile"], [data-page="report"]):not([hidden])) .cookie { display: none; }
+
+/* ==================== v1.0.1：回報問題 ==================== */
+#rp-kinds { grid-template-columns: repeat(4, minmax(0, 1fr)); } .rp-reply { width: min(640px, 100%); display: grid; gap: 18px; } .rp-reply p { margin: 0; } .docs .legal a, .faq p a { color: inherit; font-weight: 700; }
+.rp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 16px; } .rp-item { display: grid; grid-template-rows: auto 1fr auto; gap: 12px; padding: 20px; border-radius: 22px; background: var(--surface-2); } .rp-item header { display: flex; justify-content: space-between; gap: 12px; } .rp-item time, .rp-item small { color: var(--muted); font-size: 14px; } .rp-item p { margin: 0; font-size: 17px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; } .rp-item footer { display: grid; gap: 8px; justify-items: start; font-size: 15px; overflow-wrap: anywhere; } .rp-item small { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 1000px) { #rp-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+#rp-kinds .opt span { padding-right: 58px; min-height: 130px; } #rp-kinds .opt b { font-size: clamp(20px, 1.8vw, 25px); line-height: 1.35; } #rp-kinds .opt small { margin-top: 6px; line-height: 1.5; }
+@media (max-width: 1240px) { #flow-report #rp-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; } }
+@media (min-width: 761px) and (max-width: 1240px) { #rp-kinds .opt span { min-height: 180px; align-content: center; } #rp-kinds .opt b { font-size: 28px; } }
+@media (max-width: 760px) { #flow-report #rp-kinds { grid-template-columns: minmax(0, 1fr); gap: 10px; } #rp-kinds .opt span { min-height: 0; padding-block: 14px; } #rp-kinds .opt small { margin-top: 0; } }
+@media (max-width: 760px) and (max-height: 760px) { #flow-report .fl-art { display: none; } }
+@media (max-width: 760px) and (max-height: 760px) { #rp-kinds .opt small { display: none !important; } #rp-kinds .opt span { padding-block: 16px !important; } #rp-kinds .opt span::after { top: 12px; } #flow-report .fs { gap: 14px; } }

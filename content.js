@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v1.0.0",
+  version: "v1.0.1",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -63,7 +63,17 @@ window.CONTENT = {
     sent: "申請已送出", fail: "送出失敗：{e}"
   },
   // 一題一題往下滑的頁面（訂購、填寫資料）
-  flow: { next: "下一題", prev: "上一題", count: "第 {n} 題，共 {t} 題", need: "請先填「{x}」", bad: "「{x}」的格式不正確", agree: "請先閱讀並勾選同意服務條款", edit: "修改" },
+  // 回報表單：Firestore 規則（reports）更新後，把 show 改成 true 才會出現
+  report: {
+    show: false,
+    title: "回報問題",
+    qKind: "想回報什麼？", qText: "發生了什麼事？", qReply: "要怎麼回覆你？",
+    kinds: [["bug", "功能有問題", "畫面異常、按鈕沒反應"], ["idea", "功能建議", "想增加或調整的功能"], ["account", "帳號和方案", "登入、申請、付款"], ["other", "其他", "其他問題或意見"]],
+    text: "內容", hint: { bug: "例如：在我的班級按「產生加入碼」，畫面沒有反應", idea: "例如：希望座位表可以列印", account: "例如：申請送出後沒有看到班級代碼", other: "" },
+    reply: "Email 或 LINE ID", note: "會一起附上網站版本和瀏覽器資訊，方便找出原因。",
+    submit: "送出", sending: "送出中…", sent: "已收到回報", fail: "送出失敗：{e}"
+  },
+  flow: { next: "下一題", prev: "上一題", count: "第 {n} 題，共 {t} 題", need: "請先填「{x}」", bad: "「{x}」的格式不正確", agree: "請先閱讀並勾選同意服務條款", edit: "修改", pick: "請先選一個" },
   me: {
     title: "個人頁面", edit: "編輯資料", back: "← 個人頁面", editTitle: "編輯資料",
     basic: "基本資料", county: "縣市", school: "學校", contact: "聯絡方式",
@@ -123,13 +133,14 @@ window.CONTENT = {
     title: "管理",
     notAdmin: "你不是管理員",
     uidHint: "你的帳號 UID（要設成管理員，在 Firebase Console 建 admins/這串 UID）：",
-    tabApps: "申請", tabClasses: "班級", tabTeachers: "老師",
+    tabApps: "申請", tabClasses: "班級", tabTeachers: "老師", tabReports: "回報",
     reload: "重新整理", reloaded: "已更新", loading: "讀取中…", saved: "已儲存", failed: "失敗：",
-    search: { apps: "搜尋學校、班級、老師", classes: "搜尋班級代碼、學校", teachers: "搜尋名字、學校、Email" },
+    search: { apps: "搜尋學校、班級、老師", classes: "搜尋班級代碼、學校", teachers: "搜尋名字、學校、Email", reports: "搜尋內容、Email" },
     filters: {
       apps: [["pending", "待審核"], ["approved", "已開通"], ["rejected", "不通過"], ["all", "全部"]],
       classes: [["all", "全部"], ["active", "使用中"], ["soon", "7 天內到期"], ["expired", "已到期"]],
-      teachers: [["all", "全部"], ["homeroom", "班導"], ["subject", "科任"]]
+      teachers: [["all", "全部"], ["homeroom", "班導"], ["subject", "科任"]],
+      reports: [["new", "未處理"], ["done", "已處理"], ["all", "全部"]]
     },
     count: "{n} 筆",
     approve: "開通", reject: "不通過", save: "儲存",
@@ -137,7 +148,7 @@ window.CONTENT = {
     done: "已開通，班級代碼和加入碼已經給老師", empty: "沒有資料",
     daysLeft: "剩 {n} 天", expired: "已到期", trial: "試用", trialNow: "VIP 試用中", after: "之後是 {plan}",
     selfTrial: "自助試用", offerPrice: "優惠價",
-    homeroom: "班導", subject: "科任"
+    homeroom: "班導", subject: "科任", markDone: "標示已處理", markNew: "改回未處理", replyTo: "回覆到"
   },
 
   login: {
@@ -298,7 +309,7 @@ window.CONTENT = {
   // v0.9.91：頁尾快速跳頁
   footLinks: [
     ["網站", [["首頁", "#home"], ["方案", "#plans"], ["我的班級", "#my"], ["支持開發", "#support"], ["即將推出", "#soon"]]],
-    ["說明", [["服務條款", "#terms"]]]
+    ["說明", [["回報問題", "#report"], ["服務條款", "#terms"]]]
   ],
   // 第一次進網站時左下角的小卡片；按「同意」後就不再出現
   cookie: {

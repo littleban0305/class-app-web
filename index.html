@@ -11,14 +11,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@300;400;700;900&display=swap">
-  <link rel="stylesheet" href="styles.css?v=84">
-  <script src="content.js?v=85" defer></script>
+  <link rel="stylesheet" href="styles.css?v=85">
+  <script src="content.js?v=86" defer></script>
   <script src="firebase-config.js?v=1" defer></script>
   <script src="motion.js?v=4" defer></script>
   <script src="art.js?v=2" defer></script>
   <script src="flow.js?v=1" defer></script>
-  <script src="app.js?v=78" defer></script>
-  <script src="manage.js?v=16" defer></script>
+  <script src="app.js?v=79" defer></script>
+  <script src="manage.js?v=17" defer></script>
   <script src="story.js?v=6" defer></script>
 </head>
 <body class="no-nav">
@@ -106,6 +106,21 @@
       </div>
     </section>
 
+    <!-- 回報問題（逐題） -->
+    <section class="page" data-page="report" hidden>
+      <div class="flow" id="flow-report">
+        <header class="fl-top"><h2 data-t="report.title"></h2></header>
+        <form id="report-form">
+          <section class="fs" data-step="kind" data-tone="sky"><h3 data-t="report.qKind"></h3><div id="rp-kinds" class="fl-tiles" role="radiogroup"></div></section>
+          <section class="fs" data-step="text" data-tone="pink"><h3 data-t="report.qText"></h3><div class="fl-note"><span class="fl-art" data-art="apply"></span><label><span data-t="report.text"></span><textarea name="text" rows="6" maxlength="1000" required></textarea></label></div></section>
+          <section class="fs" data-step="reply" data-tone="mint"><h3 data-t="report.qReply"></h3><div class="rp-reply"><label><span data-t="report.reply"></span><input name="reply" maxlength="100" required></label><p class="muted" data-t="report.note"></p></div></section>
+          <div class="fl-bar"><p class="msg" id="report-msg" role="alert"></p>
+            <button type="button" class="fl-prev"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><div class="fl-dots"></div><span class="fl-count" aria-live="polite"></span>
+            <button class="btn btn-big" type="submit" id="rp-go" data-t="report.submit"></button><button type="button" class="btn btn-big fl-next"><span></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+        </form>
+      </div>
+    </section>
+
     <!-- 個人頁面（照 ShareACC） -->
     <section class="page" data-page="me" hidden>
       <header class="hd"><h2 data-t="me.title"></h2><span class="hd-art" data-art="me"></span></header>
@@ -182,6 +197,7 @@
           <button class="admin-tab active" type="button" data-admin-tab="apps"><span data-t="admin.tabApps"></span><span class="admin-badge" id="admin-badge" hidden></span></button>
           <button class="admin-tab" type="button" data-admin-tab="classes" data-t="admin.tabClasses"></button>
           <button class="admin-tab" type="button" data-admin-tab="teachers" data-t="admin.tabTeachers"></button>
+          <button class="admin-tab" type="button" data-admin-tab="reports" id="tab-reports" hidden><span data-t="admin.tabReports"></span><span class="admin-badge" id="report-badge" hidden></span></button>
         </div>
         <section class="admin-card" id="admin-panel">
           <div class="admin-toolbar">

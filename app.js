@@ -1,4 +1,4 @@
-// 班級軟體網站 v1.0.0
+// 班級軟體網站 v1.0.1
 // 頁面用網址 # 切換（跟 ShareACC 一樣一頁式），Firebase 用 compat 版
 (() => {
   const C = window.CONTENT;
@@ -13,7 +13,7 @@
 
 
   let auth = null, db = null, user = null, isAdmin = false, billing = "month", authReady = false;
-  const NEED_LOGIN = ["plans", "apply", "my", "admin", "profile", "me", "trial", "manage"];
+  const NEED_LOGIN = ["report", "plans", "apply", "my", "admin", "profile", "me", "trial", "manage"];
   const NEED_PROFILE = ["apply", "my", "me", "trial", "manage"]; // 方案頁可以先逛；按「前往結帳」（申請頁）才要先完善資料 // 這幾頁要先完善資料
   let profile = null; // users/{uid}
   let hasClass = false; // 有申請過（審核中或已開通）才顯示「我的班級」
@@ -140,7 +140,7 @@
     $$("[data-t]").forEach((el) => { const v = get(el.dataset.t); if (typeof v === "string") el.textContent = v; });
     $("#ver").textContent = C.version;
     // v0.9.91：頁尾快速跳頁、支持開發、即將推出
-    $("#foot-links").innerHTML = C.footLinks.map(([g, links]) => `<div><b>${esc(g)}</b>${links.filter(([, h]) => h !== "#soon" || C.soon.show).map(([t, href]) => `<a href="${esc(href)}">${esc(t)}</a>`).join("")}</div>`).join("");
+    $("#foot-links").innerHTML = C.footLinks.map(([g, links]) => `<div><b>${esc(g)}</b>${links.filter(([, h]) => (h !== "#soon" || C.soon.show) && (h !== "#report" || C.report.show)).map(([t, href]) => `<a href="${esc(href)}">${esc(t)}</a>`).join("")}</div>`).join("");
     $("#support-uses").innerHTML = C.support.uses.map((t) => `<li>${esc(t)}</li>`).join("");
     const sb = $("#support-btn");
     if (C.support.url) sb.href = C.support.url;
@@ -217,7 +217,7 @@
   function route() {
     let [name, query] = (location.hash.slice(1) || "home").split("?");
     const params = new URLSearchParams(query || "");
-    if (name === "soon" && !C.soon.show) name = "home";
+    if ((name === "soon" && !C.soon.show) || (name === "report" && !C.report.show)) name = "home";
     if (name === "login") { openLogin(); history.replaceState(null, "", "#home"); }
     // 方案、申請、我的班級、管理都要先登入：沒登入就先回首頁、跳登入視窗，登入完再跳過去
     if (NEED_LOGIN.includes(name) && !user) {
@@ -247,6 +247,7 @@
     if (page === "apply") openApply(params);
     if (page === "profile") renderProfile();
     if (page === "me") renderMe();
+    if (page === "report") openReport();
     if (page === "my") renderMy();
     if (page === "admin") renderAdmin();
     if (page === "manage" && window.ClassManage) window.ClassManage.open(params);
@@ -587,6 +588,29 @@
     finally { btn.disabled = false; btn.textContent = A.submit; }
   });
 
+  // ---------- 回報問題 ----------
+  Flow.make("report", $("#flow-report"), { check: (s) => (s.dataset.step === "kind" && !$("#rp-kinds input:checked") ? C.flow.pick : "") });
+  function openReport() {
+    const f = $("#report-form");
+    if (!$("#rp-kinds input")) $("#rp-kinds").innerHTML = C.report.kinds.map(([v, t, s]) => `<label class="opt"><input type="radio" name="kind" value="${v}"><span><b>${esc(t)}</b><small>${esc(s)}</small></span></label>`).join("");
+    if (!f.elements.reply.value) f.elements.reply.value = (user && user.email) || "";
+  }
+  $("#rp-kinds").addEventListener("change", (e) => { $("#report-form [name=text]").placeholder = C.report.hint[e.target.value] || ""; });
+  $("#report-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const f = ev.target, R = C.report, btn = $("#rp-go"); if (!user) return;
+    btn.disabled = true; btn.textContent = R.sending; $("#report-msg").textContent = "";
+    try {
+      await db.collection("reports").add({
+        uid: user.uid, email: user.email || "", kind: f.elements.kind.value, text: f.elements.text.value.trim(), reply: f.elements.reply.value.trim(),
+        version: C.version, device: navigator.userAgent.slice(0, 300), status: "new", createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      adminData.reports = null;
+      Motion.done(R.sent, btn, () => { f.reset(); location.hash = "#home"; });
+    } catch (e) { $("#report-msg").textContent = R.fail.replace("{e}", e.message); }
+    finally { btn.disabled = false; btn.textContent = R.submit; }
+  });
+
   // ---------- 我的班級 ----------
   async function renderMy() {
     const box = $("#my-box");
@@ -645,15 +669,16 @@
 
   async function loadAdmin(tab, force) {
     if (adminData[tab] && !force) return adminData[tab];
-    const col = { apps: "applications", classes: "plans", teachers: "users" }[tab];
+    const col = { apps: "applications", classes: "plans", teachers: "users", reports: "reports" }[tab];
     const snap = await db.collection(col).get();
     adminData[tab] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    if (tab === "apps") updateBadge();
+    if (tab === "apps" || tab === "reports") updateBadge();
     return adminData[tab];
   }
   function updateBadge() {
     const n = (adminData.apps || []).filter((a) => a.status === "pending").length, b = $("#admin-badge");
     b.textContent = n; b.hidden = !n;
+    const r = (adminData.reports || []).filter((x) => x.status === "new").length; $("#report-badge").textContent = r; $("#report-badge").hidden = !r;
   }
 
   async function renderAdmin() {
@@ -662,6 +687,7 @@
     $("#admin-guard").innerHTML = isAdmin ? "" : `<div class="card center-card"><p>${esc(A.notAdmin)}</p><p class="muted">${esc(A.uidHint)}</p><p class="uid">${esc(user.uid)}</p></div>`;
     $("#admin-body").hidden = !isAdmin;
     if (!isAdmin) return;
+    $("#tab-reports").hidden = !C.report.show;
     $$("[data-admin-tab]").forEach((b) => b.classList.toggle("active", b.dataset.adminTab === adminTab));
     $("#admin-search").placeholder = A.search[adminTab];
     const f = $("#admin-filter"), keep = f.dataset.tab === adminTab ? f.value : null;
@@ -670,7 +696,8 @@
     $("#admin-list").innerHTML = `<p class="muted">${esc(A.loading)}</p>`;
     try {
       await loadAdmin(adminTab);
-      if (!adminData.apps) loadAdmin("apps").catch(() => {}); // 申請分頁的數字徽章
+      if (!adminData.apps) loadAdmin("apps").catch(() => {}); // 申請、回報分頁的數字徽章
+      if (C.report.show && !adminData.reports) loadAdmin("reports").catch(() => {});
       drawAdminList();
     } catch (e) { $("#admin-list").innerHTML = `<p class="msg">${esc(A.failed + e.message)}</p>`; }
   }
@@ -716,6 +743,15 @@
           <span class="tenant-sub">${esc(c.school || "")} ${esc(c.className || "")}</span>
           <span class="tenant-info"><span>${esc(fmtDate(toDate(c.expiresAt)))}</span><b>${esc(left)}</b></span></button>`;
       }).join("") + `</div>`;
+    } else if (adminTab === "reports") {
+      const list = (adminData.reports || []).filter((r) => (filter === "all" || r.status === filter) && match(r.text, r.email, r.reply))
+        .sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0));
+      n = list.length;
+      html = `<div class="rp-list">` + list.map((r) => `<article class="rp-item" data-id="${esc(r.id)}">
+          <header><b>${esc((C.report.kinds.find((k) => k[0] === r.kind) || [0, r.kind])[1])}</b><time>${esc(fmtDate(toDate(r.createdAt)))}</time></header>
+          <p class="rp-text">${esc(r.text)}</p>
+          <footer><span>${esc(A.replyTo)} ${esc(r.reply)}</span><small>${esc(r.email)}<br>${esc(r.version)} ${esc(r.device)}</small><button type="button" class="btn btn-small ${r.status === "new" ? "" : "btn-outline"}" data-report="${r.status === "new" ? "done" : "new"}">${esc(r.status === "new" ? A.markDone : A.markNew)}</button></footer>
+        </article>`).join("") + `</div>`;
     } else {
       const list = (adminData.teachers || []).filter((t) => (filter === "all" || (filter === "homeroom" && t.homeroom) || (filter === "subject" && t.subject)) && match(t.name, t.school, t.email, t.county))
         .sort((a, b) => String(a.school || "").localeCompare(String(b.school || ""), "zh-Hant"));
@@ -737,10 +773,20 @@
   $("#admin-filter").addEventListener("change", drawAdminList);
   $("#admin-reload").addEventListener("click", async () => { adminData[adminTab] = null; await renderAdmin(); indicator(C.admin.reloaded, "success"); });
   $("#admin-list").addEventListener("click", (e) => {
+    const rp = e.target.closest("[data-report]"); if (rp) return markReport(rp);
     const btn = e.target.closest("[data-act]"); if (btn) return adminAction(btn);
     const card = e.target.closest("[data-class]"); if (card) openClassModal(card.dataset.class);
   });
 
+  async function markReport(btn) {
+    btn.disabled = true;
+    try {
+      const id = btn.closest(".rp-item").dataset.id, status = btn.dataset.report;
+      await db.doc(`reports/${id}`).update({ status });
+      const r = (adminData.reports || []).find((x) => x.id === id); if (r) r.status = status;
+      updateBadge(); drawAdminList(); indicator(C.admin.saved, "success");
+    } catch (e) { indicator(C.admin.failed + e.message, "error"); btn.disabled = false; }
+  }
   async function adminAction(btn) {
     const card = btn.closest(".admin-item"), id = card.dataset.id, A = C.admin;
     btn.disabled = true;
