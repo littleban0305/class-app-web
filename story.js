@@ -1,4 +1,4 @@
-// 首頁故事（v1.0.2）：滑一次前進一段，不管滑多快，動畫都照時間完整播完
+// 首頁故事（v1.0.6）：滑一次前進一段，不管滑多快，動畫都照時間完整播完
 // 整個畫面就是舞台：同一批 30 個座位從開場飛進教室、被抽中放大、排成簽到格、換上不同風格
 (() => {
   const H = window.CONTENT.home, $ = (s) => document.querySelector(s), q = (s) => [...document.querySelectorAll(s)];
@@ -75,7 +75,16 @@
     px(E.pod, { top: podTop, height: podH });
     [1, 2].forEach((i) => px(caps[i - 1], { top: podTop + (podH - hOf(i)) / 2 }));
     const roomY = podTop + podH + gap, room = grid(pad, roomY, W - pad * 2, h - roomY - foot, [5, 6, 10]);
-    const barH = E.bar.offsetHeight + 16, bigH = h - roomY - foot - barH, big = [W / 2, roomY + bigH / 2, Math.min(bigH / 104, W * .76 / 96), 0, 1];
+    const barH = E.bar.offsetHeight + 16, bigH = h - roomY - foot - barH, big = [W / 2, roomY + bigH / 2, tall ? Math.min(bigH * .44, W * .56) / 140 : Math.min(bigH, W * .32) / 140, 0, 1];
+    // 抽到的人放大成中間的卡片，其他座位往兩邊讓開（手機往上下讓開）
+    const pick = [], cw = 140 * big[2], ax = tall ? 1 : 0, rest = seats.map((_, i) => i).filter((i) => i !== WIN).sort((a, b) => room.at[a][ax] - room.at[b][ax]);
+    [rest.slice(0, 15), rest.slice(15)].forEach((list, second) => {
+      const bw = tall ? W - pad * 2 : (W - Math.max(cw, E.bar.offsetWidth)) / 2 - pad - Math.min(gap, 22), bh = tall ? (bigH - cw) / 2 - 12 : h - roomY - foot, x0 = tall ? pad : second ? W - pad - bw : pad, y0 = tall ? (second ? roomY + bigH - bh : roomY) : roomY;
+      // 一邊 5 個最像原本的座位表，優先用
+      const fit = (k) => Math.min(bw / k, bh / Math.ceil(15 / k)) * (k === 5 && !tall ? 1.3 : 1), cols = (tall ? [5, 8] : [2, 3, 4, 5]).sort((a, b) => fit(b) - fit(a))[0], rows = Math.ceil(15 / cols), p = Math.min(bw / cols, bh / rows), px2 = Math.min(bw / cols, p * 1.16), py = Math.min(bh / rows, p * 1.16);
+      list.sort((a, b) => Math.round((room.at[a][1] - room.at[b][1]) / 9) || room.at[a][0] - room.at[b][0]).forEach((i, k) => { const r = k / cols | 0, n = Math.min(cols, list.length - r * cols); pick[i] = [x0 + bw / 2 + (k % cols - (n - 1) / 2) * px2, y0 + bh / 2 + (r - (rows - 1) / 2) * py, p * .88 / 140, 0, 1]; });
+    });
+    pick[WIN] = big;
     px(E.bar, { bottom: foot });
     // 3：左邊時間、右邊簽到；7：左邊座位、右邊時間（手機改成上下排）
     const pair = (i, box, left) => {
@@ -100,7 +109,7 @@
     px(caps[7], { top: y8 }); px(E.phone, { left: pl, top: pt, width: pw, height: ph });
     const m8 = y8 + hOf(8) + gap, mw = tall ? W - pad * 2 : pl - pad - gap * 3, mh = (tall ? pt - gap : h - foot) - m8;
     px(E.msg, { left: pad, top: m8, width: mw, height: mh }); set(E.msg, "fontSize", `${Math.min(mw / 6.4, mh / 2.8)}px`);
-    L = { W, h, tall, start, room: room.at, big, sign: sign.at, look: look.at, row, col, phone: [pl + pw / 2, pt + ph * .85], sendY: h - foot - (tall ? h * .06 : 0) - E.send.offsetHeight / 2, st, shift: tall ? [0, (m8 + h - foot - ph) / 2 - pt] : [(W * .62 - pw / 2) - pl, 0] };
+    L = { W, h, tall, start, room: room.at, pick, sign: sign.at, look: look.at, row, col, phone: [pl + pw / 2, pt + ph * .85], sendY: h - foot - (tall ? h * .06 : 0) - E.send.offsetHeight / 2, st, shift: tall ? [0, (m8 + h - foot - ph) / 2 - pt] : [(W * .62 - pw / 2) - pl, 0] };
     draw();
   }
 
@@ -111,7 +120,7 @@
     const at = (i, a, b) => cl((T(i) - a) / (b - a));
     if (stage.dataset.s !== String(s)) stage.dataset.s = s;
     const won = s === 2 && c >= WON, style = s === 7 && c >= 1200 ? Math.min(4, 1 + Math.floor((c - 1200) / 650)) : 0;
-    const tone = ["aqua", "aqua", c > 2560 ? "gold" : "aqua", "aqua", "sky", "night", "lav", ["page", "candy", "cute", "minimal", "esports"][style], c > 1900 ? "white" : "pink"][s];
+    const tone = ["aqua", "aqua", "aqua", "aqua", "sky", "night", "lav", ["page", "candy", "cute", "minimal", "esports"][style], c > 1900 ? "white" : "pink"][s];
     if (stage.dataset.tone !== tone) stage.dataset.tone = tone;
     cls(stage, "night", tone === "night" || tone === "esports");
     // 開場的標題
@@ -134,7 +143,7 @@
       if (!plan) g = [L.room[swap(i)][0], L.room[swap(i)][1] + 60, L.room[i][2] * .8, 0, 0];
       else if (s === 0) g = plan[i];
       else { const p1 = plan[i], p2 = plan[swap(i)], m = i === A ? drag : i === B ? give : 1; g = [mix(p1[0], p2[0], m), mix(p1[1], p2[1], m), p1[2] * (i === A && s === 1 ? 1 + .16 * Math.sin(Math.PI * drag) : i === hop ? 1.1 : 1), 0, 1]; }
-      if (s === 2 && zoom) { if (i === WIN) g = g.map((v, j) => mix(v, L.big[j], zoom)); else g[4] = 1 - cl(zoom * 2); }
+      if (s === 2 && zoom) { g = g.map((v, j) => mix(v, L.pick[swap(i)][j], j === 2 && i === WIN ? back(zoom) : zoom)); }
       const v = cur[i]; for (let j = 0; j < 4; j++) v[j] = mix(a[j], g[j], k); v[4] = mix(a[4], g[4], plan ? k : e(0, 260));
       if (plan && a[4] === 0) { v[0] = g[0]; v[1] = g[1] + (1 - out(k)) * 60; v[2] = g[2] * mix(.8, 1, out(k)); } // 從沒有座位的段落進來：直接在原位浮現
       show(n, v[4]); set(n, "transform", `translate(${(v[0] - 70).toFixed(1)}px, ${(v[1] - 69).toFixed(1)}px) rotate(${v[3].toFixed(2)}deg) scale(${v[2].toFixed(4)})`);
@@ -143,8 +152,8 @@
       const x = s === 0 ? (prev > 0 ? bye : 0) : s === 1 && prev === 0 ? out(e(700 + i * 22, 960 + i * 22)) : 1; set(names[i], "opacity", String(x)); set(nums[i], "transform", x === 1 ? "none" : `translateY(${(1 - x) * 24}px) scale(${1 + (1 - x) * .3})`);
     });
     // 1、2 講台
-    const pod = s === 1 || s === 2 ? (prev === 1 || prev === 2 ? 1 : out(e(150, 600))) * (1 - zoom) : prev === 1 || prev === 2 ? bye * (prev === 2 ? 0 : 1) : 0;
-    show(E.pod, pod); set(E.pod, "transform", `translate(-50%, ${s === 1 || s === 2 ? (1 - pod) * -40 : 0}px)`); cls(caps[1], "dark", s === 2 ? zoom < .5 : false);
+    const pod = s === 1 || s === 2 ? (prev === 1 || prev === 2 ? 1 : out(e(150, 600))) : prev === 1 || prev === 2 ? bye : 0;
+    show(E.pod, pod); set(E.pod, "transform", `translate(-50%, ${s === 1 || s === 2 ? (1 - pod) * -40 : 0}px)`); cls(caps[1], "dark", s === 2 || prev === 2);
     const bar = s === 2 ? out(e(3050, 3400)) : prev === 2 ? bye : 0; show(E.bar, bar); set(E.bar, "transform", `translate(-50%, ${(1 - bar) * 60}px)`);
     // 3 簽到：一格一格按，過 7:30 就算遲到
     const v3 = on(3, 350, 450); show(E.sign, v3); if (v3) {

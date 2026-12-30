@@ -1160,3 +1160,5 @@ body:has(:is([data-page="apply"], [data-page="profile"], [data-page="report"]):n
 @media (max-width: 560px) { .cc-plan .btn { order: 2; } .cc-panel p { font-size: 15px; } .cc-panel dl { gap: 8px; } .cc-panel dl div { padding-inline: 4px; } .cc-panel dd { font-size: 20px; } }
 @media (max-width: 1000px) { #dl-what.fl-tiles { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); max-width: 640px; margin-inline: auto; } #dl-what .opt span { min-height: 0; } #dl-what .opt b { font-size: 26px; } }
 @media (max-width: 760px) { #dl-what .opt b { font-size: 22px; } }
+/* 選號：抽到的座位放大成黃色卡片 */
+.x-seat.won { border-color: #272343; border-width: 2px; } .x-seat.won small { font-weight: 500; }
