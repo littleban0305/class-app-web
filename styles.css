@@ -1114,3 +1114,8 @@ body:has(:is([data-page="apply"], [data-page="profile"], [data-page="report"]):n
 .story { padding-bottom: var(--ck, 0px); background: var(--band); transition: background .5s; }
 /* 手機橫放 */
 @media (max-height: 420px) and (min-width: 761px) { .st-hero h1 { font-size: 50px; } .st-hero .lead { margin-block: 8px 14px; } }
+
+/* ==================== v1.0.3：到期後下載班級資料 ==================== */
+.save-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 28px; align-items: center; padding: 22px 24px; border-radius: 24px; background: #cfe0ff; } .save-box h4 { margin: 0 0 4px; font-size: 22px; } .save-box p { margin: 0; } .save-box .msg { grid-column: 1 / -1; color: var(--text); } .save-box .msg:empty { display: none; }
+.save-btns { display: flex; gap: 12px; } .save-btns .btn { display: grid; gap: 2px; height: auto; padding: 12px 22px; line-height: 1.4; } .save-btns small { font-size: 14px; font-weight: 400; } .save-btns .btn-outline { background: #fff; }
+@media (max-width: 1000px) { .save-box { grid-template-columns: minmax(0, 1fr); } .save-btns .btn { flex: 1; } } @media (max-width: 560px) { .save-box { padding: 18px; } .save-btns { flex-direction: column; } }

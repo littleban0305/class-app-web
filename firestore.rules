@@ -51,6 +51,15 @@ service cloud.firestore {
       return isMember(classId) && planActive(classId);
     }
 
+    // 到期後 7 天內：班級擁有者（申請的老師）只能讀，用來下載班級資料
+    function ownerGrace(classId) {
+      return signedIn()
+        && exists(planPath(classId))
+        && get(planPath(classId)).data.ownerUid == request.auth.uid
+        && get(planPath(classId)).data.expiresAt is timestamp
+        && get(planPath(classId)).data.expiresAt + duration.value(7, 'd') > request.time;
+    }
+
     function trialAppPath(uid) {
       return /databases/$(database)/documents/applications/$('trial_' + uid);
     }
@@ -161,7 +170,7 @@ service cloud.firestore {
 
     match /classes/{classId} {
       // 班級主文件（公開資料）
-      allow get: if canUse(classId);
+      allow get: if canUse(classId) || ownerGrace(classId);
       allow create, update: if canUse(classId);
       allow list, delete: if false;
 
@@ -188,6 +197,7 @@ service cloud.firestore {
       // 其他子集合（records、submissions、events、ratings、chat、appearance…）
       match /{sub}/{rest=**} {
         allow read, write: if sub != 'members' && canUse(classId);
+        allow read: if sub in ['private', 'records', 'submissions', 'ratings', 'chat', 'votes'] && ownerGrace(classId);
       }
     }
 

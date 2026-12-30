@@ -1,4 +1,4 @@
-// 班級管理（#manage?c=班級代碼&t=分頁）v1.0.2
+// 班級管理（#manage?c=班級代碼&t=分頁）v1.0.3
 // 取代原本的 Flutter 教師後台，分階段搬過來。讀寫的資料格式跟大屏 App（class_app）完全一樣：
 // - classes/{班級}：公開資料（大屏看的），寫的時候只 merge 有改的欄位
 // - classes/{班級}/private/state：教師完整資料，一樣只 merge 有改的欄位
@@ -238,7 +238,7 @@
       if (!app) { box().innerHTML = `<div class="card center-card"><p>${esc(M.notFound)}</p><a class="btn" href="#my">${esc(M.back)}</a></div>`; return; }
       if (!id) { history.replaceState(null, "", `#manage?c=${encodeURIComponent(app.classId)}`); }
       const exp = toDate(app.expiresAt);
-      if (exp && exp < new Date()) { box().innerHTML = `<div class="card center-card"><p>${esc(M.expired)}</p><a class="btn" href="#plans">${esc(C.my.renew)}</a></div>`; return; }
+      if (exp && exp < new Date()) { box().innerHTML = `<div class="card center-card"><p>${esc(M.expired)}</p><div class="row" style="justify-content:center"><a class="btn" href="#plans">${esc(C.my.renew)}</a>${window.ClassExport && ClassExport.windowOf(exp) ? `<a class="btn btn-outline" href="#my">${esc(C.export.title)}</a>` : ""}</div></div>`; return; }
       await D.ensureMember(app.classId, app.joinKey);
       const [pub, priv, look] = await Promise.all([D.loadPublic(app.classId), D.loadPrivate(app.classId), D.loadLook(app.classId)]);
       stopWatch();

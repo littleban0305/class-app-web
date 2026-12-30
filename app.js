@@ -1,4 +1,4 @@
-// 班級軟體網站 v1.0.2
+// 班級軟體網站 v1.0.3
 // 頁面用網址 # 切換（跟 ShareACC 一樣一頁式），Firebase 用 compat 版
 (() => {
   const C = window.CONTENT;
@@ -588,6 +588,15 @@
     finally { btn.disabled = false; btn.textContent = A.submit; }
   });
 
+  $("#my-box").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-kind]"); if (!b) return;
+    const box = b.closest("[data-save]"), X = C.export, msg = $(".msg", box), label = $("span", b), app = mine.apps.find((x) => x.classId === box.dataset.save && x.status === "approved"); if (!app) return;
+    b.disabled = true; label.textContent = X.busy; msg.textContent = "";
+    try { await ClassExport.run(db, app, b.dataset.kind); msg.textContent = X.done; }
+    catch (er) { msg.textContent = X.fail.replace("{e}", er.message || er); }
+    finally { b.disabled = false; label.textContent = b.dataset.kind === "html" ? X.read : X.backup; }
+  });
+
   // ---------- 回報問題 ----------
   Flow.make("report", $("#flow-report"), { check: (s) => (s.dataset.step === "kind" && !$("#rp-kinds input:checked") ? C.flow.pick : "") });
   function openReport() {
@@ -629,9 +638,9 @@
         const buying = g.find((x) => x !== a && x.status === "pending");
         const exp = toDate(a.expiresAt);
         const days = exp ? Math.ceil((exp - Date.now()) / 86400000) : null;
-        const expText = exp ? `${fmtDate(exp)}（${days < 0 ? M.expired : M.daysLeft.replace("{n}", days)}）` : "-";
+        const expText = exp ? `${fmtDate(exp)}（${exp < Date.now() ? M.expired : M.daysLeft.replace("{n}", days)}）` : "-";
         const approved = a.status === "approved";
-        const isTrial = approved && a.trialActive;
+        const isTrial = approved && a.trialActive, save = approved ? ClassExport.windowOf(exp) : null, X = C.export;
         const offer = info && info.offer && info.app.classId === a.classId && !buying;
         const planName = (x) => `${(x.plan || "").toUpperCase()} ${x.billing === "year" ? "年繳" : "月繳"}`;
         return `<div class="card class-card">
@@ -644,6 +653,8 @@
           </div>
           ${buying ? `<p class="offer-line">${esc(M.buying.replace("{plan}", planName(buying)))}</p>` : ""}
           ${offer ? `<p class="offer-line">${esc(info.trialing ? C.plans.trialOffer : C.plans.offerLeft.replace("{t}", fmtLeft(info.end - Date.now())))}</p>` : ""}
+          ${save ? `<section class="save-box" data-save="${esc(a.classId)}"><div><h4>${esc(X.title)}</h4><p><b>${esc(X.left.replace("{d}", fmtDate(save.end)).replace("{n}", save.left))}</b></p><p>${esc(X.desc)}</p></div>
+            <div class="save-btns"><button type="button" class="btn" data-kind="html"><span>${esc(X.read)}</span><small>${esc(X.readHint)}</small></button><button type="button" class="btn btn-outline" data-kind="json"><span>${esc(X.backup)}</span><small>${esc(X.backupHint)}</small></button></div><p class="msg" role="status"></p></section>` : ""}
           ${approved ? `<p class="muted" style="margin:0">${esc(M.howto)}</p>
           <div class="row">
             <a class="btn" href="#manage?c=${encodeURIComponent(a.classId)}">${esc(M.manage)}</a>
