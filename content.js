@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v1.0.12",
+  version: "v1.0.13",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -49,7 +49,7 @@ window.CONTENT = {
     list: [
       { id: "go", name: "Go", month: 199, year: null, tag: "",
         points: ["座位表、選號、投票", "聯絡簿、課表、簽到", "大屏通知", "PIN 碼和安全功能"] },
-      { id: "pro", name: "Pro", month: 399, year: 4299, tag: "最多人選",
+      { id: "pro", name: "Pro", month: 399, year: 4299, tag: "推薦",
         points: ["Go 的全部功能", "雲端儲存、網頁管理", "教師詢問、教師評分", "即時通知", "自動開啟電子書和 Chrome"] },
       { id: "vip", name: "VIP", month: 499, year: 5399, tag: "",
         points: ["Pro 的全部功能", "解鎖所有功能", "自訂軟體名稱和圖示"] }
