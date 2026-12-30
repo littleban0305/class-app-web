@@ -7,5 +7,5 @@ window.CLASS_APP_FIREBASE_CONFIG = {
   messagingSenderId: "465745738374",
   appId: "1:465745738374:web:3a66c0e64e6afc372c2f07"
 };
-// 大屏 Windows 版下載
-window.CLASS_APP_DOWNLOAD_URL = "https://github.com/littleban0305/class-app-updater/releases/latest/download/class_app.zip";
+// 大屏 Windows 版下載網址；空白時「我的班級」不顯示下載連結，公開版發布後再填
+window.CLASS_APP_DOWNLOAD_URL = "";

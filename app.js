@@ -1,4 +1,4 @@
-// 班級軟體網站 v1.0.6
+// 班級軟體網站 v1.0.7
 // 頁面用網址 # 切換（跟 ShareACC 一樣一頁式），Firebase 用 compat 版
 (() => {
   const C = window.CONTENT;
@@ -721,7 +721,7 @@
         return `<div class="card class-card ${approved ? "" : "simple"}">
           <div class="cc-top"><div class="cc-name"><p>${esc(a.school)}</p><h3>${esc(a.className)}</h3><span class="status ${esc(a.status)}">${esc(M.status[a.status] || a.status)}</span>
             ${approved ? `<a class="btn btn-big" href="#manage?c=${encodeURIComponent(a.classId)}">${esc(M.manage)}</a>` : a.status === "rejected" ? `<a class="btn btn-outline" href="#plans">${esc(M.reapply)}</a>` : ""}</div>
-          ${approved ? `<div class="cc-screen"><div class="cc-panel"><p>${esc(M.howto)}</p><dl><div><dt>${esc(M.classId)}</dt><dd>${esc(a.classId)}</dd></div><div><dt>${esc(M.joinKey)}</dt><dd>${esc(a.joinKey || "-")}</dd></div></dl><a href="${esc(window.CLASS_APP_DOWNLOAD_URL)}">${esc(M.download)}</a></div></div>` : ""}</div>
+          ${approved ? `<div class="cc-screen"><div class="cc-panel"><p>${esc(M.howto)}</p><dl><div><dt>${esc(M.classId)}</dt><dd>${esc(a.classId)}</dd></div><div><dt>${esc(M.joinKey)}</dt><dd>${esc(a.joinKey || "-")}</dd></div></dl>${window.CLASS_APP_DOWNLOAD_URL ? `<a href="${esc(window.CLASS_APP_DOWNLOAD_URL)}">${esc(M.download)}</a>` : ""}</div></div>` : ""}</div>
           ${save ? `<section class="save-box" data-save="${esc(a.classId)}"><div><h4>${esc(X.title)}</h4><p><b>${esc(X.left.replace("{d}", fmtDate(save.end)).replace("{n}", save.left))}</b></p>${purgeAt ? `<p>${esc(X.purge)}</p>` : ""}<p>${esc(X.desc)}</p></div>
             <div class="save-btns"><button type="button" class="btn" data-kind="html"><span>${esc(X.read)}</span><small>${esc(X.readHint)}</small></button><button type="button" class="btn btn-outline" data-kind="json"><span>${esc(X.backup)}</span><small>${esc(X.backupHint)}</small></button></div><p class="msg" role="status"></p></section>` : ""}
           <div class="cc-plan ${approved && !left ? "over" : ""}"><div class="cc-plan-name"><b>${isTrial ? esc(M.trialNow) : esc((a.plan || "").toUpperCase())}</b>${isTrial && a.afterPlan ? `<small>${esc(M.after.replace("{plan}", a.afterPlan.toUpperCase()))}</small>` : ""}</div>
