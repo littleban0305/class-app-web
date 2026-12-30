@@ -1191,3 +1191,10 @@ body:has(:is([data-page="apply"], [data-page="profile"], [data-page="report"]):n
   .home-plans .plan-name { font-size: 22px; } .home-plans .plan-price { grid-column: 1; font-size: 34px; } .home-plans .plan-inner > .btn { grid-column: 2; grid-row: 1 / 3; min-height: 50px; margin: 0; padding: 0 18px; font-size: 16px; } .home-plans hr { display: none; }
   .home-plans .checks { grid-column: 1 / -1; display: block; margin: 8px 0 0; font-size: 15px; line-height: 1.6; } .home-plans .checks li { display: inline; padding: 0; opacity: 1 !important; } .home-plans .checks li::before { display: none; } .home-plans .checks li:not(:last-child)::after { content: "、"; }
 }
+/* v1.0.14：只剩 GO、PRO 兩個方案 */
+.plan-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .plan-cards > .plan-card:only-child { grid-column: 1 / -1; }
+.plan-card.go.mo:not(.in) { transform: translate(52%, 40px) rotate(-7deg); } .plan-card.pro.mo:not(.in) { transform: translate(-52%, 40px) rotate(7deg); }
+@media (min-width: 1001px) { .plan-cards .plan-card .plan-inner { padding: 36px 40px 34px; } .plan-cards .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; } }
+@media (min-width: 761px) and (max-width: 1000px) { .plan-cards .plan-card .plan-inner { padding: 28px 22px 24px; } .plan-cards > .plan-card:only-child .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; } }
+@media (max-width: 760px) { .plan-cards { grid-template-columns: minmax(0, 1fr); } .plan-card.go.mo:not(.in), .plan-card.pro.mo:not(.in) { transform: translateY(40px); } }
+@media (min-width: 761px) { #ap-plans.fl-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

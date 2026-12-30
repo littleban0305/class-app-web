@@ -1,6 +1,6 @@
 // 網站上所有文字都在這裡（跟 ShareACC 一樣：改文案只改這個檔）
 window.CONTENT = {
-  version: "v1.0.13",
+  version: "v1.0.14",
   brand: "班級軟體",
   nav: { home: "首頁", plans: "方案", my: "我的班級", admin: "管理", terms: "服務條款", login: "登入 / 註冊", logout: "登出" },
   home: {
@@ -10,7 +10,7 @@ window.CONTENT = {
     prev: "上一個動畫", next: "下一個動畫",
     perksTitle: "主要功能",
     perksBtn: "查看方案",
-    perks: ["座位表、選號、投票、聯絡簿", "大屏簽到，自動標記遲到", "雲端儲存，換電腦也能用", "手機和電腦都能管理", "教師評分與即時通知", "軟體自動更新", "新班級免費試用 VIP 14 天"],
+    perks: ["座位表、選號、投票、聯絡簿", "大屏簽到，自動標記遲到", "雲端儲存，換電腦也能用", "手機和電腦都能管理", "教師評分與大屏通知", "軟體自動更新", "新班級免費試用 PRO 14 天"],
     cta: "查看方案",
     cta2: "免費試用",
     manage: "管理班級", me: "個人頁面", // 已經有方案時首頁兩個按鈕
@@ -29,7 +29,7 @@ window.CONTENT = {
   },
   plans: {
     title: "選擇方案",
-    lead: "所有方案都有 PIN 碼和安全功能。新班級可以免費試用 VIP 14 天。",
+    lead: "所有方案都有 PIN 碼和安全功能。新班級可以免費試用 PRO 14 天。",
     month: "月繳", year: "年繳",
     perMonth: "／月", perYear: "／年", noYear: "沒有年繳",
     choose: "前往結帳",
@@ -39,7 +39,7 @@ window.CONTENT = {
     // 方案頁最上面的「免費試用」卡片
     trialCard: {
       name: "免費試用", price: "NT$0", per: "／14 天",
-      points: ["可使用 VIP 全部功能", "不需綁定信用卡", "每個帳號限用一次"],
+      points: ["可使用 PRO 全部功能", "不需綁定信用卡", "每個帳號限用一次"],
       btn: "免費試用",
       nowTag: "試用中", left: "剩 {n} 天", manage: "管理班級",
       endedName: "試用結束", seeOffer: "看年繳優惠"
@@ -47,12 +47,10 @@ window.CONTENT = {
     trialOffer: "現在購買享優惠：年繳 8 折、月繳 9 折",
     offerLeft: "試用已結束，優惠剩餘 {t}", offerDesc: "年繳 8 折、月繳 9 折（第一期）",
     list: [
-      { id: "go", name: "Go", month: 199, year: null, tag: "",
-        points: ["座位表、選號、投票", "聯絡簿、課表、簽到", "大屏通知", "PIN 碼和安全功能"] },
-      { id: "pro", name: "Pro", month: 399, year: 4299, tag: "推薦",
-        points: ["Go 的全部功能", "雲端儲存、網頁管理", "教師詢問、教師評分", "即時通知", "自動開啟電子書和 Chrome"] },
-      { id: "vip", name: "VIP", month: 499, year: 5399, tag: "",
-        points: ["Pro 的全部功能", "解鎖所有功能", "自訂軟體名稱和圖示"] }
+      { id: "go", name: "GO", month: 199, year: null, tag: "",
+        points: ["座位表、課表、簽到", "單人選號、雙選項投票", "查看當天的聯絡簿", "教師評分", "手動傳送大屏通知", "雲端儲存、網頁管理"] },
+      { id: "pro", name: "PRO", month: 399, year: 4299, tag: "推薦",
+        points: ["GO 的全部功能", "記錄不乖和遲到", "多人選號、多選項投票", "查看以前的聯絡簿", "詢問、即時通知、排程通知", "自動開啟電子書和 Chrome", "自訂評分、背景和美術風格"] }
     ]
   },
   apply: {
@@ -96,10 +94,10 @@ window.CONTENT = {
     roleHomeroom: "班導", roleSubject: "科任老師",
     providerGoogle: "Google 帳號", providerEmail: "電子郵件帳號"
   },
-  // 按「免費試用 VIP 14 天」跳出的確認視窗（不用審核，按「開始」馬上開通）
+  // 按「免費試用 PRO 14 天」跳出的確認視窗（不用審核，按「開始」馬上開通）
   trial: {
     title: "開始 14 天免費試用？",
-    desc: "試用期間可使用 VIP 全部功能，不需綁定信用卡。每個帳號限用一次。",
+    desc: "試用期間可使用 PRO 全部功能，不需綁定信用卡。每個帳號限用一次。",
     start: "開始試用", cancel: "取消",
     done: "已開通，請到「我的班級」查看班級代碼和加入碼",
     used: "這個帳號已經使用過試用", hasClass: "你已經有班級，請到「我的班級」查看",
@@ -108,7 +106,7 @@ window.CONTENT = {
   // 首頁的試用時間條：[第幾天, 說明]
   timeline: {
     marks: [[1, "開始試用"], [11, "到期前提醒"], [14, "試用結束"], [21, "優惠結束"]], day: "第 {n} 天", today: "今天",
-    use: "免費使用 VIP 全部功能", more: "優惠多留 7 天", deal: "這 21 天內購買，第一期年繳 8 折、月繳 9 折",
+    use: "免費使用 PRO 全部功能", more: "優惠多留 7 天", deal: "這 21 天內購買，第一期年繳 8 折、月繳 9 折",
     now: "試用還有 {n} 天", ended: "試用已結束，優惠還有 {n} 天", see: "看優惠方案"
   },
   // 試用結束前 3 天內、試用結束後登入跳出的視窗
@@ -158,7 +156,7 @@ window.CONTENT = {
     status: { pending: "審核中", approved: "已開通", rejected: "未通過" },
     classId: "班級代碼", joinKey: "加入碼", plan: "方案", expires: "到期日",
     expired: "已到期", daysLeft: "還有 {n} 天",
-    trialNow: "VIP 試用中", after: "之後是 {plan}",
+    trialNow: "PRO 試用中", after: "之後是 {plan}",
     buying: "購買申請審核中：{plan}", buyOffer: "用優惠價購買",
     manage: "進入班級管理", download: "下載大屏軟體",
     howto: "第一次開啟大屏時，輸入這兩組代碼",
@@ -183,7 +181,7 @@ window.CONTENT = {
     approve: "開通", reject: "不通過", save: "儲存",
     expiresAt: "到期日", joinKey: "加入碼",
     done: "已開通，班級代碼和加入碼已經給老師", empty: "沒有資料",
-    daysLeft: "剩 {n} 天", expired: "已到期", trial: "試用", trialNow: "VIP 試用中", after: "之後是 {plan}",
+    daysLeft: "剩 {n} 天", expired: "已到期", trial: "試用", trialNow: "PRO 試用中", after: "之後是 {plan}",
     selfTrial: "自助試用", offerPrice: "優惠價",
     removals: {
       state: { new: "待核准", approved: "等待刪除", failed: "刪除失敗", cleared: "待移除帳號", done: "已刪除", rejected: "不核准" },
@@ -210,7 +208,7 @@ window.CONTENT = {
     title: "服務條款",
     body: [
       ["服務內容", "本服務提供教室大屏軟體和網頁管理功能，各方案的內容以方案頁為準。"],
-      ["免費試用與優惠", "班導可以免費試用 VIP 14 天，不需付款，每個帳號限用一次。從試用開始到試用結束後 7 天內購買，第一期年繳 8 折、月繳 9 折。試用結束後若未購買，雲端功能會停止；VIP 專屬的設定（例如自訂名稱、圖示）需升級 VIP 才能繼續使用。"],
+      ["免費試用與優惠", "班導可以免費試用 PRO 14 天，不需付款，每個帳號限用一次。從試用開始到試用結束後 7 天內購買，第一期年繳 8 折、月繳 9 折。試用結束後若未購買，雲端功能會停止。若購買 GO，PRO 專屬的設定（例如自訂背景和美術風格）會停用。"],
       ["開通與續約", "確認付款後開通，到期日顯示在「我的班級」。到期前可以續約或升級。"],
       ["到期後的資料", "方案或試用到期後 7 天內，班導可以從「我的班級」下載班級資料。超過 7 天，雲端上的班級資料會自動刪除，無法復原；老師帳號和申請紀錄會保留。續約申請審核期間不會刪除。"],
       ["申請刪除", "可以從「個人頁面」申請刪除班級，或刪除帳號和全部資料，我們會在 7 個工作日內處理。刪除後無法復原。"],

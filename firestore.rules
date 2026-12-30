@@ -5,13 +5,13 @@ rules_version = '2';
 // - classSecrets/{classId}：加入碼（joinKey: string）；App 讀不到，只拿來比對；只有管理員能寫
 // - classes/{classId}/members/{uid}：已加入這個班級的裝置（輸入正確加入碼才建立得了）
 // - classes/{classId}/joinCodes/{code}：一次性加入碼（老師在網站產生，expiresAt 前有效；大屏加入後刪掉）
-// - classes/{classId}/**：必須是這班的成員，而且方案是 Pro／VIP、還沒到期，才能讀寫
+// - classes/{classId}/**：必須是這班的成員，而且方案還沒到期，才能讀寫
 // - admins/{uid}：管理員名單（只能在 Firebase Console 手動新增）
 // - applications/{id}：官網的方案申請；老師只能看、只能新增自己的；審核只有管理員能做
 // - users/{uid}：老師的完善資料（身分可以同時是班導和科任）；只有本人能讀寫
 // - reports/{id}：官網「回報問題」的內容；只有管理員能看
 // - settings/chatbot：官網小幫手「小班」的設定；大家能讀，只有管理員能改
-// - 自助試用（v0.9.82）：班導按「免費試用 VIP 14 天」，同一個 batch 寫 applications/trial_{uid}、plans、classSecrets，
+// - 自助試用（v0.9.82）：班導按「免費試用 PRO 14 天」，同一個 batch 寫 applications/trial_{uid}、plans、classSecrets，
 //   不用審核；trial_{uid} 只能建立一次，所以每個帳號只能試用一次
 
 service cloud.firestore {
@@ -39,7 +39,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/classes/$(classId)/members/$(request.auth.uid));
     }
 
-    // 方案是 Pro 或 VIP，而且到期日還沒到
+    // 方案是 GO 或 PRO（vip 是舊資料，當成 PRO），而且到期日還沒到
     function planActive(classId) {
       return exists(planPath(classId))
         && get(planPath(classId)).data.plan in ['go', 'pro', 'vip']
@@ -91,9 +91,9 @@ service cloud.firestore {
         || isAdmin()
         || (signedIn() && resource != null && resource.data.ownerUid == request.auth.uid);
       allow list: if isAdmin();
-      // 老師自助試用：只能新開（不能蓋掉別人的班級）、VIP、試用中、最多 14 天、是自己的
+      // 老師自助試用：只能新開（不能蓋掉別人的班級）、PRO（vip 給還沒更新的舊網頁用）、試用中、最多 14 天、是自己的
       allow create: if isAdmin() || (newTrial(classId)
-        && request.resource.data.plan == 'vip'
+        && request.resource.data.plan in ['pro', 'vip']
         && request.resource.data.trialActive == true
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.expiresAt is timestamp
@@ -151,7 +151,7 @@ service cloud.firestore {
         && request.resource.data.status == 'approved'
         && request.resource.data.trial == true
         && request.resource.data.trialActive == true
-        && request.resource.data.plan == 'vip'
+        && request.resource.data.plan in ['pro', 'vip']
         && request.resource.data.classId is string
         && request.resource.data.classId.matches('^[a-z0-9_-]{2,30}$')
         && existsAfter(planPath(request.resource.data.classId))

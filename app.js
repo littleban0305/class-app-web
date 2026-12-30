@@ -1,4 +1,4 @@
-// 班級軟體網站 v1.0.13
+// 班級軟體網站 v1.0.14
 // 頁面用網址 # 切換（跟 ShareACC 一樣一頁式），Firebase 用 compat 版
 (() => {
   const C = window.CONTENT;
@@ -20,10 +20,11 @@
   let pendingHash = ""; // 沒登入時想去的頁面，登入完成後自動跳過去
 
   // ---------- 免費試用（不用審核）、試用優惠 ----------
-  // 試用：按按鈕直接開通 VIP 14 天（applications/trial_{uid}、plans、classSecrets 一起寫，規則擋每帳號一次）
+  // 試用：按按鈕直接開通 PRO 14 天（applications/trial_{uid}、plans、classSecrets 一起寫，規則擋每帳號一次）
   // 優惠：試用開始到試用結束後 7 天，第一期年繳 8 折、月繳 9 折
   let mine = { apps: [], trialApp: null }; // 自己的 applications（新的在前面）
   const DAY = 86400000;
+  const planLabel = (p) => (!p ? "" : p === "go" ? "GO" : "PRO"); // 只有兩個方案；舊資料的 vip 當成 PRO
   const offerPrice = (n, bill) => Math.round(n * ((C.plans.offer || {})[bill === "year" ? "year" : "month"] || 1));
   const newClassId = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => "abcdefghjkmnpqrstuvwxyz23456789"[n % 31]).join("");
   // 班級管理（manage.js）用的小接口
@@ -99,7 +100,7 @@
     renderPlans();
   };
   $("#plans-trial").addEventListener("click", (e) => { if (e.target.closest("[data-see-year]")) showYear(); });
-  // 按「免費試用 VIP 14 天」：檢查能不能試用 → 確認視窗
+  // 按「免費試用 PRO 14 天」：檢查能不能試用 → 確認視窗
   function askTrial() {
     const T = C.trial;
     if (mine.trialApp) { toast(T.used); return; }
@@ -119,11 +120,11 @@
       const batch = db.batch();
       batch.set(db.doc(`applications/trial_${user.uid}`), {
         uid: user.uid, email: user.email || "", school: p.school || "", className, classId,
-        teacher: p.name || "", contact: p.contact || "", plan: "vip", billing: "month",
+        teacher: p.name || "", contact: p.contact || "", plan: "pro", billing: "month",
         trial: true, selfTrial: true, trialActive: true, afterPlan: "", note: "",
         status: "approved", joinKey: key, expiresAt: exp, createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
-      batch.set(db.doc(`plans/${classId}`), { plan: "vip", expiresAt: exp, trialActive: true, afterPlan: "", afterBilling: "", ownerUid: user.uid, school: p.school || "", className, selfTrial: true });
+      batch.set(db.doc(`plans/${classId}`), { plan: "pro", expiresAt: exp, trialActive: true, afterPlan: "", afterBilling: "", ownerUid: user.uid, school: p.school || "", className, selfTrial: true });
       batch.set(db.doc(`classSecrets/${classId}`), { joinKey: key });
       await batch.commit();
       await loadMine();
@@ -219,7 +220,7 @@
       return `<div data-id="${p.id}" class="plan-card ${p.id} ${off ? "offer" : ""}">
         ${off ? `<span class="plan-tag offer">${esc(P.offerTag)}</span>` : p.tag ? `<span class="plan-tag">${esc(p.tag)}</span>` : ""}
         <div class="plan-inner">
-          <div class="plan-name">${p.id === "vip" ? `<svg class="crown" viewBox="0 0 24 24"><path d="M3 18l2-10 5 5 2-7 2 7 5-5 2 10z"/></svg>` : ""}${esc(p.name)}</div>
+          <div class="plan-name">${esc(p.name)}</div>
           ${priceHtml}
           <hr>
           <ul class="checks">${p.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
@@ -716,7 +717,7 @@
         const approved = a.status === "approved";
         const isTrial = approved && a.trialActive, save = approved ? ClassExport.windowOf(exp, purgeAt) : null, X = C.export;
         const offer = info && info.offer && info.app.classId === a.classId && !buying;
-        const planName = (x) => `${(x.plan || "").toUpperCase()} ${x.billing === "year" ? "年繳" : "月繳"}`;
+        const planName = (x) => `${planLabel(x.plan)} ${x.billing === "year" ? "年繳" : "月繳"}`;
         const left = exp && exp > Date.now() ? days : 0;
         return `<div class="card class-card ${approved ? "" : "simple"}">
           <div class="cc-top"><div class="cc-name"><p>${esc(a.school)}</p><h3>${esc(a.className)}</h3><span class="status ${esc(a.status)}">${esc(M.status[a.status] || a.status)}</span>
@@ -724,7 +725,7 @@
           ${approved ? `<div class="cc-screen"><div class="cc-panel"><p>${esc(M.howto)}</p><dl><div><dt>${esc(M.classId)}</dt><dd>${esc(a.classId)}</dd></div><div><dt>${esc(M.joinKey)}</dt><dd>${esc(a.joinKey || "-")}</dd></div></dl>${window.CLASS_APP_DOWNLOAD_URL ? `<a href="${esc(window.CLASS_APP_DOWNLOAD_URL)}">${esc(M.download)}</a>` : ""}</div></div>` : ""}</div>
           ${save ? `<section class="save-box" data-save="${esc(a.classId)}"><div><h4>${esc(X.title)}</h4><p><b>${esc(X.left.replace("{d}", fmtDate(save.end)).replace("{n}", save.left))}</b></p>${purgeAt ? `<p>${esc(X.purge)}</p>` : ""}<p>${esc(X.desc)}</p></div>
             <div class="save-btns"><button type="button" class="btn" data-kind="html"><span>${esc(X.read)}</span><small>${esc(X.readHint)}</small></button><button type="button" class="btn btn-outline" data-kind="json"><span>${esc(X.backup)}</span><small>${esc(X.backupHint)}</small></button></div><p class="msg" role="status"></p></section>` : ""}
-          <div class="cc-plan ${approved && !left ? "over" : ""}"><div class="cc-plan-name"><b>${isTrial ? esc(M.trialNow) : esc((a.plan || "").toUpperCase())}</b>${isTrial && a.afterPlan ? `<small>${esc(M.after.replace("{plan}", a.afterPlan.toUpperCase()))}</small>` : ""}</div>
+          <div class="cc-plan ${approved && !left ? "over" : ""}"><div class="cc-plan-name"><b>${isTrial ? esc(M.trialNow) : esc(planLabel(a.plan))}</b>${isTrial && a.afterPlan ? `<small>${esc(M.after.replace("{plan}", planLabel(a.afterPlan)))}</small>` : ""}</div>
             ${approved ? `<div><b>${esc(left ? M.daysLeft.replace("{n}", left) : M.expired)}</b><small>${esc(M.expires)} ${esc(fmtDate(exp))}</small></div>` : ""}
             ${buying ? `<p>${esc(M.buying.replace("{plan}", planName(buying)))}</p>` : offer ? `<p>${esc(info.trialing ? C.plans.trialOffer : C.plans.offerLeft.replace("{t}", fmtLeft(info.end - Date.now())))}</p>` : ""}
             ${approved && !buying ? `<a class="btn btn-outline" href="#plans">${esc(offer ? M.buyOffer : M.renew)}</a>` : ""}</div>
@@ -806,11 +807,11 @@
         return `<article class="order-card status-${esc(a.status)} admin-item" data-id="${esc(a.id)}">
           <div class="order-head"><strong>${esc(a.school)} ${esc(a.className)}</strong><span class="status ${esc(a.status)}">${esc(C.my.status[a.status] || a.status)}</span></div>
           <div class="meta">${esc(a.teacher)}｜${esc(a.contact)}｜${esc(a.email)}<br>
-            代碼 <b>${esc(a.classId)}</b>｜${a.selfTrial ? `${esc(A.selfTrial)} VIP 14 天` : `${esc((a.afterPlan || a.plan || "").toUpperCase())} ${a.billing === "year" ? "年繳" : "月繳"}${a.trial ? `｜${esc(A.trial)} VIP` : ""}`}｜${esc(fmtDate(toDate(a.createdAt)))}
+            代碼 <b>${esc(a.classId)}</b>｜${a.selfTrial ? `${esc(A.selfTrial)} PRO 14 天` : `${esc(planLabel(a.afterPlan || a.plan))} ${a.billing === "year" ? "年繳" : "月繳"}${a.trial ? `｜${esc(A.trial)} PRO` : ""}`}｜${esc(fmtDate(toDate(a.createdAt)))}
             ${a.price != null ? `<br>${a.offer ? `${esc(A.offerPrice)} ${money(a.price)}（原價 ${money(a.listPrice)}）` : money(a.price)}` : ""}
             ${a.note ? `<br>備註：${esc(a.note)}` : ""}</div>
           <div class="edit">
-            <label>${esc(C.apply.plan)}<select name="plan">${["go", "pro", "vip"].map((p) => `<option value="${p}" ${(a.status === "pending" && a.trial ? "vip" : a.plan) === p ? "selected" : ""}>${p.toUpperCase()}</option>`).join("")}</select></label>
+            <label>${esc(C.apply.plan)}<select name="plan">${["go", "pro"].map((p) => `<option value="${p}" ${(a.status === "pending" && a.trial ? "PRO" : planLabel(a.plan)) === planLabel(p) ? "selected" : ""}>${planLabel(p)}</option>`).join("")}</select></label>
             <label>${esc(A.expiresAt)}<input type="date" name="exp" value="${isoDate(exp)}"></label>
             <label>${esc(A.joinKey)}<input name="key" value="${esc(a.joinKey || keyOfClass(a.classId) || randomKey())}" maxlength="20"></label>
             <button class="btn btn-small" data-act="approve">${esc(a.status === "approved" ? A.save : A.approve)}</button>
@@ -828,7 +829,7 @@
         const d = daysLeft(toDate(c.expiresAt));
         const left = d === null ? "-" : d < 0 ? A.expired : A.daysLeft.replace("{n}", d);
         return `<button class="tenant-card ${d !== null && d < 0 ? "expired" : d !== null && d <= 7 ? "soon" : ""}" type="button" data-class="${esc(c.id)}">
-          <span class="tenant-head"><strong>${esc(c.id)}</strong><span class="plan-chip ${esc(c.plan)}">${esc((c.plan || "").toUpperCase())}${c.trialActive ? " 試用" : ""}</span></span>
+          <span class="tenant-head"><strong>${esc(c.id)}</strong><span class="plan-chip ${planLabel(c.plan).toLowerCase()}">${esc(planLabel(c.plan))}${c.trialActive ? " 試用" : ""}</span></span>
           <span class="tenant-sub">${esc(c.school || "")} ${esc(c.className || "")}</span>
           <span class="tenant-info"><span>${esc(fmtDate(toDate(c.expiresAt)))}</span><b>${esc(left)}</b></span></button>`;
       }).join("") + `</div>`;
@@ -935,9 +936,10 @@
         const key = $("[name=key]", card).value.trim();
         if (!key || isNaN(exp)) throw new Error("到期日和加入碼都要填");
         const ts = firebase.firestore.Timestamp.fromDate(exp);
-        // 試用：先開 VIP 14 天，記下之後要改成的方案（老師申請時選的）；付錢後管理員在班級視窗按「轉正式」
+        // 試用：先開 PRO 14 天，記下之後要改成的方案（老師申請時選的）；付錢後管理員在班級視窗按「轉正式」
         const afterPlan = app.afterPlan || app.plan, afterBilling = app.billing || "month";
-        const trialActive = app.status === "pending" ? !!app.trial && plan === "vip" : !!app.trialActive && plan === "vip";
+        const sameDay = isoDate(toDate(app.expiresAt) || new Date(0)) === $("[name=exp]", card).value; // 到期日沒改才算還在試用
+        const trialActive = plan === "pro" && (app.status === "pending" ? !!app.trial : !!app.trialActive && sameDay);
         const batch = db.batch();
         batch.set(db.doc(`plans/${app.classId}`), { plan, expiresAt: ts, school: app.school, className: app.className, ownerUid: app.uid, trialActive, afterPlan, afterBilling }, { merge: true });
         batch.set(db.doc(`classSecrets/${app.classId}`), { joinKey: key });
@@ -961,14 +963,14 @@
     const f = $("#class-form");
     $("#class-modal-title").textContent = c.id;
     $("#class-modal-sub").textContent = `${c.school || ""} ${c.className || ""}`;
-    f.plan.value = c.plan || "pro";
+    f.plan.value = c.plan === "go" ? "go" : "pro";
     f.exp.value = isoDate(toDate(c.expiresAt) || new Date());
     f.key.value = ""; $("#class-msg").textContent = "";
     // 試用中：顯示之後的方案，「轉正式」一鍵改成老師選的方案＋繳費期間
     const tb = $("#class-trial");
     tb.hidden = !c.trialActive;
     $("#class-trial-convert").hidden = !c.afterPlan; // 自助試用沒有事先選方案，等老師送購買申請再開通
-    if (c.trialActive) $("#class-trial-text").textContent = c.afterPlan ? `VIP 試用中，之後是 ${c.afterPlan.toUpperCase()}（${c.afterBilling === "year" ? "年繳" : "月繳"}）` : "VIP 試用中（老師還沒買方案）";
+    if (c.trialActive) $("#class-trial-text").textContent = c.afterPlan ? `PRO 試用中，之後是 ${planLabel(c.afterPlan)}（${c.afterBilling === "year" ? "年繳" : "月繳"}）` : "PRO 試用中（老師還沒買方案）";
     $("#class-modal").hidden = false; document.body.classList.add("lock");
   }
   const closeClassModal = () => { $("#class-modal").hidden = true; document.body.classList.remove("lock"); };
@@ -980,7 +982,7 @@
   }));
   $("#class-trial-convert").addEventListener("click", () => {
     const c = classEditing, f = $("#class-form"); if (!c) return;
-    f.plan.value = c.afterPlan || "pro";
+    f.plan.value = c.afterPlan === "go" ? "go" : "pro";
     const d = new Date(); d.setDate(d.getDate() + (c.afterBilling === "year" ? 365 : 31));
     f.exp.value = isoDate(d);
   });
@@ -990,7 +992,7 @@
     try {
       const ts = firebase.firestore.Timestamp.fromDate(new Date(f.exp.value + "T23:59:59"));
       // 改了方案或到期日 → 試用結束（轉正式）；只改加入碼就還是試用
-      const trialActive = !!c.trialActive && f.plan.value === "vip" && isoDate(toDate(c.expiresAt) || new Date()) === f.exp.value;
+      const trialActive = !!c.trialActive && f.plan.value === "pro" && isoDate(toDate(c.expiresAt) || new Date()) === f.exp.value;
       const batch = db.batch();
       batch.set(db.doc(`plans/${c.id}`), { plan: f.plan.value, expiresAt: ts, trialActive }, { merge: true });
       if (f.key.value.trim()) batch.set(db.doc(`classSecrets/${c.id}`), { joinKey: f.key.value.trim() });

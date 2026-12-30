@@ -1,4 +1,4 @@
-// 班級管理（#manage?c=班級代碼&t=分頁）v1.0.13
+// 班級管理（#manage?c=班級代碼&t=分頁）v1.0.14
 // 取代原本的 Flutter 教師後台，分階段搬過來。讀寫的資料格式跟大屏 App（class_app）完全一樣：
 // - classes/{班級}：公開資料（大屏看的），寫的時候只 merge 有改的欄位
 // - classes/{班級}/private/state：教師完整資料，一樣只 merge 有改的欄位
@@ -943,7 +943,7 @@
         <ul class="kv-list">
           <li><span>${esc(M.info.classId)}</span><strong>${esc(cls.id)}</strong></li>
           <li><span>${esc(M.info.joinKey)}</span><strong>${esc(a.joinKey || "-")}</strong></li>
-          <li><span>${esc(M.info.plan)}</span><strong>${esc(a.trialActive ? C.my.trialNow : (a.plan || "").toUpperCase())}</strong></li>
+          <li><span>${esc(M.info.plan)}</span><strong>${esc(a.trialActive ? C.my.trialNow : !a.plan ? "" : a.plan === "go" ? "GO" : "PRO")}</strong></li>
           <li><span>${esc(M.info.expires)}</span><strong>${esc(fmtDate(exp))}</strong></li>
         </ul>
       </section>
@@ -1048,7 +1048,7 @@
 
   // ---------- 1.2.0：方案、加入碼、班規、評分設定、投票 ----------
   const P = M.plus;
-  /** PRO（或試用、VIP）才能用的功能；沒有方案資料時不鎖 */
+  /** PRO（含試用、舊資料的 vip）才能用的功能；沒有方案資料時不鎖 */
   const isPro = () => { const a = cls.app || {}; return !!a.trialActive || !a.plan || a.plan === "pro" || a.plan === "vip"; };
   const proBadge = () => `<span class="pro-badge">${esc(P.pro)}</span>`;
   const proLock = () => `<p class="muted small pro-lock">${proBadge()} ${esc(P.proOnly)}</p>`;
